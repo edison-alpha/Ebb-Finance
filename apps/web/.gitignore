@@ -3,5 +3,4 @@ node_modules
 next-env.d.ts
 *.tsbuildinfo
 
-# moebIcon Pro is licensed per person and must not reach a public repository.
-vendor/
+# vendor/ holds moebIcon Pro, which is licensed per person: this repository must stay private.
