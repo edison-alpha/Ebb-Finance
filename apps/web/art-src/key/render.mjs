@@ -1,0 +1,10 @@
+import { createRequire } from "module"; import fs from "fs";
+const R = new URL("../../", import.meta.url).pathname.replace(/^\/(\w:)/, "$1");
+const { chromium } = createRequire(R + "package.json")("playwright-core");
+const paths = [...fs.readFileSync(R + "components/icons/brand.tsx", "utf8").split("markPaths")[1].split("];")[0].matchAll(/"(M[^"]+)"/g)].map(m => m[1]);
+const b = await chromium.launch({ channel: "msedge", args: ["--enable-unsafe-swiftshader"] }); const p = await b.newPage();
+p.on("console", m => ["error", "warning"].includes(m.type()) && console.log(m.text().slice(0, 300))); p.on("pageerror", e => console.log("ERR", e.message));
+await p.route("http://key.test/**", (r) => { const u = new URL(r.request().url()).pathname; if (u === "/") return r.fulfill({ contentType: "text/html", body: fs.readFileSync("key.html", "utf8").replace("PATHS", JSON.stringify(paths)) }); if (u.startsWith("/three/")) return r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(R + "node_modules" + u, "utf8") }); r.fulfill({ status: 204 }); });
+await p.goto("http://key.test/"); const o = await (await p.waitForFunction(() => window.out, null, { timeout: 50000 })).jsonValue();
+fs.writeFileSync("key.webp", Buffer.from(o.url.split(",")[1], "base64")); console.log(o.w, o.h, o.trimmed, fs.statSync("key.webp").size);
+await p.setViewportSize({ width: 720, height: 720 }); await p.setContent(`<body style="margin:0;background:#1501a6;display:grid;place-items:center;height:100vh"><img src="${o.url}">`); await p.waitForTimeout(300); await p.screenshot({ path: "preview.png" }); await b.close();

@@ -1,0 +1,130 @@
+// The pricing rules from the PRD, run on demo numbers. Nothing here touches a chain.
+import { type IssuerClock, issuerClock } from "@/lib/issuer-clock";
+import { NAV } from "@/lib/site";
+
+export const FEE_BPS = 1;
+export const QUOTE_SECONDS = 60;
+export const MAX_FILLS = 4;
+
+/** A standing offer to buy. Its discount is a fixed part plus a yearly rate over the wait. */
+export type Bid = {
+  id: string;
+  who: string;
+  usdc: number;
+  /** Basis points taken whatever the wait. */
+  base: number;
+  /** Basis points per year of waiting: 300 is 3% a year. */
+  rate: number;
+};
+
+export type Fill = { who: string; usdc: number; bps: number };
+
+export type Quote = {
+  shares: number;
+  /** What the shares are worth at NAV. */
+  gross: number;
+  fills: Fill[];
+  /** Value that meets waiting buyers at NAV. */
+  crossed: number;
+  fee: number;
+  /** Everything the seller gives up, fee included, over the part that is filled. */
+  bps: number;
+  out: number;
+  waitDays: number;
+  /** Value that nobody is bidding for right now. */
+  short: number;
+};
+
+/** Days until the issuer pays: a day after it can take the request. Null is a page still loading. */
+export const clockWait = (clock: IssuerClock | null) => ((!clock || clock.open ? 0 : clock.left) + 86_400) / 86_400;
+export const waitDays = (now: number) => clockWait(issuerClock(now));
+
+/** The discount of a bid, in basis points. It shrinks by itself as the wait gets shorter. */
+export const bidBps = (bid: Pick<Bid, "base" | "rate">, wait: number) => bid.base + (bid.rate * wait) / 365;
+
+export const atNav = (bid: Pick<Bid, "base" | "rate">) => bid.base === 0 && bid.rate === 0;
+
+/** Cheapest first. Equal bids keep the order they came in. */
+export const ranked = (bids: Bid[], wait: number) => [...bids].sort((a, b) => bidBps(a, wait) - bidBps(b, wait));
+
+export function quoteAt(shares: number, bids: Bid[], wait: number): Quote {
+  const gross = shares * NAV;
+  let left = gross;
+  const fills: Fill[] = [];
+  for (const bid of ranked(bids, wait)) {
+    if (fills.length === MAX_FILLS) break;
+    const bps = bidBps(bid, wait);
+    // The bid's USDC buys a little more than its own size in shares.
+    const take = Math.min(left, bid.usdc / (1 - bps / 10_000));
+    if (take < 0.01) continue;
+    fills.push({ who: bid.who, usdc: take, bps });
+    left -= take;
+  }
+  const filled = gross - left;
+  const discount = fills.reduce((sum, f) => sum + (f.usdc * f.bps) / 10_000, 0);
+  const fee = (filled * FEE_BPS) / 10_000;
+  return {
+    shares,
+    gross,
+    fills,
+    crossed: fills.reduce((sum, f) => sum + (f.bps === 0 ? f.usdc : 0), 0),
+    fee,
+    bps: filled ? ((discount + fee) / filled) * 10_000 : 0,
+    out: filled - discount - fee,
+    waitDays: wait,
+    short: left < 0.01 ? 0 : left,
+  };
+}
+
+export const quote = (shares: number, bids: Bid[], now: number) => quoteAt(shares, bids, waitDays(now));
+
+/** Shares to sell for a wanted payout. The discount is small, so a few rounds settle it. */
+export function sharesFor(usdc: number, bids: Bid[], wait: number) {
+  let shares = usdc;
+  for (let i = 0; i < 12; i++) shares += usdc - quoteAt(shares, bids, wait).out;
+  return shares;
+}
+
+/** Something the visitor left standing. The money or shares stay in their wallet. */
+export type Order = {
+  id: number;
+  side: "sell" | "buy";
+  /** LXF for a sale, USDC for a purchase. */
+  amount: number;
+  base: number;
+  rate: number;
+  createdAt: number;
+  expiresAt: number;
+  /** Placed from the receipt of an exit, to get back in. */
+  ticket?: boolean;
+};
+
+export type Trade = {
+  id: number;
+  side: "sell" | "buy";
+  shares: number;
+  /** What the visitor was paid, or what they paid. */
+  usdc: number;
+  bps: number;
+  fee: number;
+  fills: Fill[];
+  createdAt: number;
+  tx: string;
+  /** Set once bought shares were handed to the issuer at NAV. */
+  redeemed?: { at: number; tx: string };
+};
+
+/** Looks like a hash, says what it is. */
+export const simHash = () =>
+  "sim-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+export const money = (n: number, digits = 2) => n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** Basis points as a percentage: 7.7 becomes "0.077%". */
+export const pctText = (bps: number) => `${(bps / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 })}%`;
+export const daysText = (days: number) => `${days.toFixed(1)} ${days.toFixed(1) === "1.0" ? "day" : "days"}`;
+export const when = (ms: number) =>
+  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms) + " WIB";
+export const day = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(ms);
+
+/** What the buyers of a quote take off, without the Ebb fee. */
+export const discountBps = (q: Quote) => (q.gross - q.short > 0 ? ((q.gross - q.short - q.out - q.fee) / (q.gross - q.short)) * 10_000 : 0);

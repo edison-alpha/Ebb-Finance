@@ -1,0 +1,76 @@
+"use client";
+
+import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
+import Link from "next/link";
+import { useState } from "react";
+import { Orders } from "@/components/app/book";
+import { Figures, Page, Pair, Panel, Segmented, TradePill } from "@/components/app/ui";
+import { day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
+import { useDemo } from "@/lib/app/store";
+import { useNow } from "@/lib/app/use-now";
+
+const empty = {
+  all: { text: "Nothing has moved yet. Your first sale or purchase shows up here.", href: "/exit", action: "Sell fund shares" },
+  sell: { text: "You have not sold any shares yet.", href: "/exit", action: "Sell fund shares" },
+  buy: { text: "You have not bought any shares yet.", href: "/earn", action: "Get in line to buy" },
+};
+
+const sum = (trades: Trade[], key: "usdc" | "shares") => trades.reduce((n, t) => n + t[key], 0);
+
+export default function ActivityPage() {
+  const demo = useDemo();
+  const now = useNow();
+  const [filter, setFilter] = useState<keyof typeof empty>("all");
+  const trades = demo.trades.filter((t) => filter === "all" || t.side === filter);
+  const sold = demo.trades.filter((t) => t.side === "sell");
+
+  return (
+    <Page title="Your activity" body="What you sold, what you bought, and what is still waiting.">
+      {demo.ready && demo.trades.length > 0 && (
+        <div className="grain relative isolate rounded-card bg-ultra p-5 text-white sm:px-7 sm:py-6">
+          <div className="relative">
+            <Figures
+              items={[
+                ["From your sales", `${money(sum(sold, "usdc"), 0)} USDC`],
+                ["Shares bought", `${money(sum(demo.trades.filter((t) => t.side === "buy"), "shares"), 0)} LXF`],
+                ...(sold.length ? [["Average cost of selling", pctText(sold.reduce((n, t) => n + t.bps * t.shares, 0) / sum(sold, "shares"))] as [string, string]] : []),
+              ]}
+            />
+          </div>
+        </div>
+      )}
+
+      <Orders wait={now === null ? 1 : waitDays(now)} />
+
+      <Panel className="flex flex-col gap-3 !p-3 sm:!p-4">
+        <Segmented label="Filter activity" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "sell", label: "Sold" }, { value: "buy", label: "Bought" }]} />
+        {!demo.ready ? (
+          <p className="p-6 text-muted">Loading your activity…</p>
+        ) : trades.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 p-10 text-center">
+            <p className="text-muted">{empty[filter].text}</p>
+            <Link href={empty[filter].href} className="inline-flex min-h-11 items-center text-brand underline">{empty[filter].action}</Link>
+          </div>
+        ) : (
+          <ul>
+            {trades.map((t) => (
+              <li key={t.id}>
+                <Link href={`/claims/${t.id}`} className="group flex items-center gap-3 rounded-[16px] px-3 py-3.5 transition-colors hover:bg-paper">
+                  <Pair side={t.side} />
+                  <span className="tabular min-w-0 flex-1 text-[16px]">
+                    <span className="font-medium">{t.side === "sell" ? `+${money(t.usdc)} USDC` : `+${money(t.shares)} LXF`}</span>
+                    <span className="block text-[14px] text-muted">
+                      {day(t.createdAt)}, {t.side === "sell" ? `cost ${pctText(t.bps)}` : t.bps ? `${pctText(t.bps)} off` : "at full price"}
+                    </span>
+                  </span>
+                  <TradePill trade={t} />
+                  <ChevronRightIcon size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-1" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </Page>
+  );
+}

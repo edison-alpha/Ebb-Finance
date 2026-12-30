@@ -1,0 +1,108 @@
+"use client";
+
+import { CheckIcon } from "@moebicon/pro/icons/check";
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Figures } from "@/components/app/ui";
+import { daysText, money, pctText, type Quote } from "@/lib/app/model";
+import { FIRST_ID, useDemo } from "@/lib/app/store";
+import { NAV } from "@/lib/site";
+
+const go = "btn btn-white inline-flex min-h-12 items-center justify-center rounded-[14px] bg-white px-5 text-[15px] font-medium text-brand hover:bg-[#e8e6ff] disabled:opacity-60";
+const quiet = "btn btn-glass inline-flex min-h-12 items-center justify-center rounded-[14px] bg-white/12 px-5 text-[15px] font-medium text-white hover:bg-white/20";
+
+/** The first thing on Home: what Ebb does or what you hold, then the one thing to do next.
+ *  The three steps tick themselves off from what the visitor really did, and leave once all are done. */
+export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
+  const demo = useDemo();
+  const did = (side: "sell" | "buy") => demo.orders.some((o) => o.side === side) || demo.trades.some((t) => t.side === side && t.id >= FIRST_ID);
+  const steps: { title: string; body: string; done: boolean; action: ReactNode }[] = [
+    {
+      title: "Open a demo account",
+      body: "You get 250,000 test shares and 50,000 test dollars. No wallet, no sign-up.",
+      done: demo.connected,
+      action: <button type="button" disabled={!demo.ready} onClick={demo.connect} className={go}>Open demo account</button>,
+    },
+    {
+      title: "Sell some shares",
+      body: "See who buys them, what it costs, and the money arriving.",
+      done: demo.connected && did("sell"),
+      action: <Link href="/exit?amount=10000" className={go}>Sell 10,000 shares</Link>,
+    },
+    {
+      title: "Get in line to buy back",
+      body: "Only needed the cash for a while? Offer to buy again at full price.",
+      done: demo.connected && did("buy"),
+      action: <Link href="/earn" className={go}>Get in line</Link>,
+    },
+  ];
+  const next = steps.findIndex((s) => !s.done);
+
+  return (
+    <div className="grain relative isolate overflow-hidden rounded-[28px] bg-ultra text-white">
+      <div className="relative">
+        {/* Beside the text the wave fades out before it reaches the words; on a phone it runs in below them. */}
+        <div className="absolute inset-0 overflow-hidden md:[mask-image:linear-gradient(90deg,transparent_440px,#000_620px)]">
+          <Image
+            src="/art/wave.webp"
+            alt=""
+            width={1792}
+            height={768}
+            sizes="(min-width: 1280px) 1080px, (min-width: 768px) 770px, 450px"
+            loading="eager"
+            className="absolute -bottom-8 -right-3 h-[190px] w-auto max-w-none [mask-composite:intersect] [mask-image:linear-gradient(90deg,transparent_8%,#000_42%),linear-gradient(transparent_4%,#000_30%,#000_74%,transparent_96%)] md:-right-1 md:h-[330px] xl:-bottom-14 xl:h-[460px]"
+          />
+        </div>
+        <div className={`relative flex flex-col items-start gap-6 p-5 pb-[148px] transition-opacity duration-300 sm:px-8 sm:pt-8 md:pb-8 lg:p-10 ${demo.ready ? "" : "opacity-0"}`}>
+          {demo.connected ? (
+            <header>
+              <h1 className="text-[16px] text-white/85">Your account</h1>
+              <p className="tabular pt-1 text-[clamp(44px,5.4vw,68px)] font-light leading-none tracking-[-0.045em]">${money(demo.lxf * NAV + demo.usdc, 0)}</p>
+              <p className="max-w-[40ch] pt-3 text-[15px] text-white/85">Test money. LXF is a made-up fund, and one share is worth one dollar.</p>
+            </header>
+          ) : (
+            <header>
+              <h1 className="display max-w-[12ch] text-[clamp(38px,4.6vw,58px)]">Sell fund shares, any day</h1>
+              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">Funds pay out only in office hours. Here, someone who wants your shares pays you now, even on a Sunday.</p>
+            </header>
+          )}
+
+          <Figures
+            items={
+              demo.connected
+                ? [["Fund shares", `${money(demo.lxf, 0)} LXF`], ["Digital dollars", `${money(demo.usdc, 0)} USDC`], ["Orders waiting", String(demo.orders.length)]]
+                : [[`Sell ${money(amount, 0)} LXF now, cost`, q ? pctText(q.bps) : "…"], ["Or wait for the fund", q ? daysText(q.waitDays) : "…"]]
+            }
+          />
+
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2.5">
+              {next < 0 ? <Link href="/exit" className={go}>Sell shares</Link> : steps[next].action}
+              {next < 0 ? <Link href="/earn" className={quiet}>Buy shares</Link> : <Link href="/proof" className={quiet}>Is it safe?</Link>}
+            </div>
+            {next >= 0 && <p className="max-w-[44ch] text-[14px] text-white/85">{steps[next].body}</p>}
+          </div>
+        </div>
+      </div>
+
+      {next >= 0 && (
+        <section aria-label="Try it in three steps" className={`relative border-t border-white/20 bg-ultra/60 transition-opacity duration-300 ${demo.ready ? "" : "opacity-0"}`}>
+          <ol className="grid grid-cols-3 divide-x divide-white/20">
+            {steps.map((step, i) => (
+              <li key={step.title} aria-current={i === next ? "step" : undefined} className="flex gap-2.5 px-3 py-4 max-sm:flex-col sm:items-center sm:gap-3 sm:px-8 lg:px-10">
+                <span className={`tabular grid size-7 shrink-0 place-items-center rounded-full text-[14px] font-medium ${step.done ? "bg-aqua text-ink" : i === next ? "bg-white text-brand" : "border border-white/45 text-white/85"}`}>
+                  {step.done ? <CheckIcon size={16} strokeWidth={2.8} /> : i + 1}
+                </span>
+                <span className={`text-[14px] leading-snug sm:text-[15px] ${i === next ? "font-medium" : "text-white/85"}`}>
+                  {step.title}
+                  {step.done && <span className="sr-only">, done</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+}

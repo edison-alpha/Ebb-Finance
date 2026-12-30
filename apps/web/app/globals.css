@@ -1,0 +1,290 @@
+@import "tailwindcss";
+
+@custom-variant pin (@media (min-width: 1024px) and (min-height: 680px));
+
+/* Room for the floating notes around the exit widget. */
+@custom-variant notes (@media (min-width: 1280px) and (min-height: 680px));
+
+@theme {
+  --color-ultra: #1501a6;
+  --color-brand: #1900a7;
+  --color-ink: #07061a;
+  --color-text: #0b0a1f;
+  --color-muted: #5e5c7a;
+  --color-paper: #f3f2fa;
+  --color-line: #dedbee;
+  --color-aqua: #8af0ff;
+  --color-amber: #ffb35c;
+  --color-mint: #0e9f6e;
+  --color-mint-soft: #e3f7ee;
+
+  --font-sans: var(--font-geologica), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-control: 18px;
+  --radius-card: 24px;
+  --radius-stage: 32px;
+
+  --ease-ebb: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 96px;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-variation-settings: "CRSV" 0, "SHRP" 0;
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-aqua);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-aqua);
+    outline-offset: 3px;
+  }
+  .on-paper :focus-visible {
+    outline-color: var(--color-brand);
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+@utility shell {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5.56vw, 80px);
+}
+
+@utility section-pad {
+  padding-block: clamp(80px, 8.9vw, 128px);
+}
+
+@utility display {
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* Buttons carry a hairline of inner light on top and shade at the bottom.
+   Pressing one turns the shade around, so it sinks in. */
+@utility btn {
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s var(--ease-ebb),
+    scale 0.3s var(--ease-ebb);
+  &:active {
+    scale: 0.975;
+    box-shadow: var(--btn-pressed);
+  }
+}
+@utility btn-white {
+  --btn-pressed: inset 0 1px 4px #1501a64d;
+  box-shadow: inset 0 -1px 2px #1501a633;
+}
+@utility btn-glass {
+  --btn-pressed: inset 0 1px 5px #07061a80;
+  box-shadow: inset 0 1px 1px #ffffff40, inset 0 -1px 1px #ffffff14;
+}
+@utility btn-brand {
+  --btn-pressed: inset 0 1px 5px #07061a99;
+  box-shadow: inset 0 1px 1px #ffffff47, inset 0 -1px 2px #07061a59;
+}
+@utility btn-paper {
+  --btn-pressed: inset 0 1px 4px #0b0a1f33;
+  box-shadow: inset 0 -1px 2px #0b0a1f1f, 0 0 0 1px #0b0a1f14;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The week's tide runs in from Monday when Home opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .week-tide {
+    animation: tide-in 1.6s var(--ease-ebb) both;
+  }
+}
+@keyframes tide-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* A dialog comes up from below, like everything else that rises here. */
+.surface[open] {
+  animation: surface 0.45s var(--ease-ebb);
+}
+.surface-key {
+  animation: surface-key 0.9s var(--ease-ebb) 0.1s backwards;
+}
+@keyframes surface-key {
+  from {
+    transform: translateY(70%) rotate(14deg);
+  }
+}
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* Ultramarine grain, as in the Figma background. */
+@utility grain {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/art/grain.png") 0 0 / 220px;
+    opacity: 0.55;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+}
+
+/* Text that GSAP reveals stays hidden until its split is ready. The head
+   script adds .motion only when JS runs and motion is allowed. */
+.motion [data-reveal] {
+  visibility: hidden;
+}
+
+.blur-line {
+  will-change: filter, transform, opacity;
+}
+
+.progressive-blur {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  mask-image: linear-gradient(#000 20%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.spotlight {
+  position: relative;
+  transition:
+    border-color 0.4s,
+    box-shadow 0.4s var(--ease-ebb);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(340px circle at var(--x, 50%) var(--y, 50%), #1900a712, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s;
+    pointer-events: none;
+  }
+  &:hover {
+    border-color: #1900a740;
+    box-shadow: 0 24px 50px -34px #1900a766;
+    &::after {
+      opacity: 1;
+    }
+  }
+}
+
+/* A glint crossing the chosen bid. */
+.sheen {
+  background: linear-gradient(90deg, transparent, #ffffff4d, transparent);
+  animation: sheen 2.2s var(--ease-ebb) infinite;
+}
+@keyframes sheen {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 320% 0;
+  }
+}
+
+.dash-flow {
+  background: repeating-linear-gradient(90deg, #1900a759 0 7px, transparent 7px 13px);
+  animation: dash 0.8s linear infinite;
+}
+@keyframes dash {
+  to {
+    background-position: 13px 0;
+  }
+}
+
+.tide {
+  animation: tide linear infinite;
+}
+@keyframes tide {
+  to {
+    transform: translateX(var(--period));
+  }
+}
+
+/* While the walkthrough is pinned, everything but the current step goes out of
+   focus. Touching the widget brings all of it back. */
+.focus-panel {
+  transition:
+    filter 0.6s var(--ease-ebb),
+    opacity 0.6s var(--ease-ebb);
+}
+@media (min-width: 1024px) and (min-height: 680px) {
+  [data-stage]:not(:hover, :focus-within) .focus-panel[data-on="false"] {
+    filter: blur(3px);
+    opacity: 0.42;
+  }
+}
+
+/* Shown by the head script, before the first paint. */
+.splash-screen {
+  display: none;
+}
+.splash .splash-screen {
+  display: block;
+}
+.splash-screen [data-part],
+.splash-screen [data-word] {
+  opacity: 0;
+}
+
+/* Folded details open smoothly where the browser can, and at once where it cannot. */
+@media (prefers-reduced-motion: no-preference) {
+  .more {
+    interpolate-size: allow-keywords;
+  }
+  .more::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.35s var(--ease-ebb),
+      content-visibility 0.35s allow-discrete;
+  }
+  .more[open]::details-content {
+    height: auto;
+  }
+}

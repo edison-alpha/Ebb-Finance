@@ -1,0 +1,7 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+
+# moebIcon Pro is licensed per person and must not reach a public repository.
+vendor/
