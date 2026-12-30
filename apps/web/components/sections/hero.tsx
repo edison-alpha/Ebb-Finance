@@ -92,7 +92,7 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className="grain relative isolate overflow-clip bg-ultra text-white lg:h-(--hh) lg:[--hh:clamp(560px,100svh-32px,72vw)] lg:[--top:calc(60px+(var(--hh)-130px-var(--w)*.343)*.62)] lg:[--w:min(120vw,calc((var(--hh)-130px)*2.917))]"
+      className="grain relative isolate overflow-clip bg-ultra text-white lg:h-(--hh) lg:[--hh:clamp(560px,100*var(--svh)-32px,72*var(--vw))] lg:[--top:calc(60px+(var(--hh)-130px-var(--w)*.343)*.62)] lg:[--w:min(120*var(--vw),calc((var(--hh)-130px)*2.917))]"
     >
       <div data-art className="relative pt-9 lg:absolute lg:left-1/2 lg:top-(--top) lg:w-(--w) lg:-translate-x-1/2 lg:pt-0">
         <div data-pan className="aspect-[1440/617] w-[max(100%,740px)] max-lg:-mb-10 lg:w-full">
@@ -114,13 +114,13 @@ export function Hero() {
             Your exit doesn’t.
           </BlurText>
         </h1>
-        <div data-rise className="mt-5 flex flex-col gap-5 lg:mt-[clamp(12px,2.2svh,24px)] lg:items-center lg:gap-[clamp(14px,2.2svh,22px)]">
+        <div data-rise className="mt-5 flex flex-col gap-5 lg:mt-[clamp(12px,2.2*var(--svh),24px)] lg:items-center lg:gap-[clamp(14px,2.2*var(--svh),22px)]">
           <p className="max-w-[40ch] text-balance text-[clamp(17px,1.35vw,20px)] font-light leading-[1.45] text-white/85 lg:max-w-none">
             Need cash on a Saturday? Ebb swaps your fund shares for digital dollars with someone who wants in.
           </p>
           <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1 max-sm:*:px-4">
             <Button href={links.app} arrow>
-              Try the demo
+              Launch app
             </Button>
             <Button href={links.meet} variant="outline">
               See how it works

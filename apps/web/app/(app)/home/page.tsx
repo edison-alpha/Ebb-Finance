@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Banner } from "@/components/app/banner";
 import { Book } from "@/components/app/book";
+import { FundList, FundPicker } from "@/components/app/funds";
 import { OpenAccount } from "@/components/app/open-account";
 import { AmountField, amountSize, Pair, Quick, TokenTag, TradePill } from "@/components/app/ui";
 import { Week } from "@/components/app/week";
-import { ChainIcon, LxfToken } from "@/components/icons/brand";
+import { ChainIcon } from "@/components/icons/brand";
 import { day, money, pctText, type Quote, quote, receiptName } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
@@ -29,14 +30,14 @@ function CardHead({ text, href, action }: { text: string; href: string; action: 
 /** The sale itself, beside the chart on a wide window and first on a phone. */
 function QuickSale({ text, setText, shares, q }: { text: string; setText: (raw: string) => void; shares: number; q: Quote | null }) {
   const ebb = useEbb();
-  const error = ebb.connected && !ebb.empty && shares > ebb.lxf ? `You hold ${money(ebb.lxf, 0)} LXF.` : null;
+  const error = ebb.connected && !ebb.empty && shares > ebb.shares ? `You hold ${money(ebb.shares, 0)} ${ebb.fund.code}.` : null;
   const out = !q ? "…" : shares && !error ? money(q.out) : "0";
   const note =
     error ??
     (!q || !shares
       ? "Enter an amount to see the price."
       : q.short > 0
-        ? `Buyers want ${money(q.gross - q.short, 0)} LXF right now.`
+        ? `Buyers want ${money(q.gross - q.short, 0)} ${ebb.fund.code} right now.`
         : `Costs you ${money(q.gross - q.out)} USDC (${pctText(q.bps)}), all included.`);
 
   return (
@@ -49,12 +50,12 @@ function QuickSale({ text, setText, shares, q }: { text: string; setText: (raw: 
           value={text}
           onChange={setText}
           invalid={!!error}
-          token={<TokenTag><LxfToken size={24} /> LXF</TokenTag>}
+          token={<FundPicker />}
           foot={
             ebb.connected && (
               <>
-                <span className="tabular">Balance {money(ebb.lxf, 0)}</span>
-                <Quick onClick={() => setText(String(Math.floor(ebb.lxf)))}>Max</Quick>
+                <span className="tabular">Balance {money(ebb.shares, 0)}</span>
+                <Quick onClick={() => setText(String(Math.floor(ebb.shares)))}>Max</Quick>
               </>
             )
           }
@@ -97,7 +98,9 @@ export default function HomePage() {
           <Week shares={shown} />
         </div>
 
-        <section className={`${card} min-w-0 overflow-hidden xl:col-start-1 xl:row-start-2`}>
+        <div className="min-w-0 xl:col-span-2 xl:row-start-2"><FundList shares={shown} now={now} /></div>
+
+        <section className={`${card} min-w-0 overflow-hidden xl:col-start-1 xl:row-start-3`}>
           <CardHead text="Recent activity" href="/claims" action="View all" />
           {ebb.trades.length === 0 ? (
             <p className="p-5 text-[14px] text-muted sm:px-6">Nothing has moved yet. Your first sale or purchase shows up here.</p>
@@ -116,10 +119,10 @@ export default function HomePage() {
                 {ebb.trades.slice(0, 5).map((t) => (
                   <tr key={t.id} className="hover:bg-paper">
                     <td className="px-5 py-2 sm:px-6">
-                      <Link href={`/claims/${t.id}`} className="flex min-h-11 items-center gap-3 font-medium text-brand hover:underline"><Pair side={t.side} />{receiptName(t.id)}</Link>
+                      <Link href={`/claims/${t.id}`} className="flex min-h-11 items-center gap-3 font-medium text-brand hover:underline"><Pair trade={t} />{receiptName(t.id)}</Link>
                     </td>
                     <td className="px-3 text-muted max-sm:hidden">{ebb.ready ? day(t.createdAt) : "…"}</td>
-                    <td className="px-3 text-right max-sm:pr-5">{t.side === "sell" ? `${money(t.usdc)} USDC` : `${money(t.shares)} LXF`}</td>
+                    <td className="px-3 text-right max-sm:pr-5">{t.side === "sell" ? `${money(t.usdc)} USDC` : `${money(t.shares)} ${t.fund}`}</td>
                     <td className="px-3 text-right text-muted max-sm:hidden">{pctText(t.bps)}</td>
                     <td className="px-5 text-right max-sm:hidden sm:px-6"><TradePill trade={t} /></td>
                   </tr>
@@ -129,8 +132,8 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className={`${card} xl:col-start-2 xl:row-start-2`}>
-          <CardHead text="Who is buying now" href="/earn" action="Join them" />
+        <section className={`${card} xl:col-start-2 xl:row-start-3`}>
+          <CardHead text={`Who is buying ${ebb.fund.code}`} href="/earn" action="Join them" />
           <div className="px-5 pb-6 pt-3 sm:px-6"><Book wait={q?.waitDays ?? 1} /></div>
         </section>
       </div>

@@ -13,5 +13,6 @@ ebb-types = { workspace = true }
 ebb-book = { path = "../ebb_book" }
 nav-guard = { path = "../nav_guard" }
 mock-issuer = { path = "../mock_issuer" }
+mock-funds = { path = "../mock_funds" }
 leaky-fund = { path = "../leaky_fund" }
 ed25519-dalek = "2"

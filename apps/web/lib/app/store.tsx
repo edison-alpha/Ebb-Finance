@@ -1,6 +1,6 @@
 "use client";
 
-import { type Deployment, Ebb, EbbError, type EbbEvent, keySigner, type Line, type LiveQuote, newSecret, type Placed, type Sent, type Signer } from "@ebb/sdk";
+import { type Deployment, Ebb, EbbError, type EbbEvent, type Fund, type Holdings, keySigner, type Line, type LiveQuote, newSecret, type Placed, type Sent, type Signer } from "@ebb/sdk";
 import deployment from "@ebb/sdk/deployment.json";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Bid, Order, Trade } from "./model";
@@ -13,7 +13,7 @@ const { passphrase } = client.at.network;
 const API = process.env.NEXT_PUBLIC_EBB_API ?? "https://api.ebb.eaco1.xyz";
 const SESSION = "ebb-session-v1";
 /** What the last visit saw, shown until the network answers. A new deployment starts empty. */
-const SEEN = `ebb-seen-${client.at.contracts.book.slice(0, 12)}`;
+const SEEN = `ebb-seen-v2-${client.at.contracts.book.slice(0, 12)}`;
 const EVERY = 10_000;
 
 type Session = {
@@ -23,11 +23,16 @@ type Session = {
   wallet?: Wallet;
   /** Purchase orders placed from a receipt. The contract treats them like any other. */
   tickets: string[];
+  /** The fund the pages are about. */
+  fund?: string;
 };
-type Seen = { address: string | null; lxf: number; usdc: number; line: Line | null; trades: Trade[] };
+type Seen = Holdings & { address: string | null; /** The line of every fund. */ lines: Record<string, Line> | null; trades: Trade[] };
 
 const nobody: Session = { on: false, tickets: [] };
-const nothing: Seen = { address: null, lxf: 0, usdc: 0, line: null, trades: [] };
+const nothing: Seen = { address: null, shares: {}, usdc: 0, lines: null, trades: [] };
+const { funds } = client.at;
+
+const allLines = async () => Object.fromEntries(await Promise.all(funds.map(async ({ code }) => [code, await client.in(code).line()] as const)));
 
 const load = <T,>(key: string, or: T): T => {
   try {
@@ -66,6 +71,9 @@ async function api<T>(path: string, body?: object): Promise<T> {
   return value;
 }
 
+/** How our own server is doing. Trading does not depend on it. */
+export const serverHealth = () => api<{ ok: boolean }>("/health");
+
 // Without our API the history still comes straight from the network, which keeps about a week of it.
 let kept: { events: EbbEvent[]; cursor?: string } = { events: [] };
 async function history(who: string): Promise<Trade[]> {
@@ -84,17 +92,27 @@ async function history(who: string): Promise<Trade[]> {
 type Store = {
   /** The saved session has been read, so the page knows who is here. */
   ready: boolean;
-  /** The line of buyers is known. */
+  /** The lines of buyers are known. */
   loaded: boolean;
   connected: boolean;
   wallet?: Wallet;
   address: string | null;
-  /** Connected, but the account holds no test money yet. */
+  /** Connected, but the account holds no test money yet, or was never set up for this fund. */
   empty: boolean;
-  lxf: number;
+  /** The fund the pages are about, and the way to change it. */
+  fund: Fund;
+  funds: Fund[];
+  pick: (code: string) => void;
+  /** Shares held in that fund. */
+  shares: number;
+  sharesOf: (code: string) => number;
+  /** Shares in all funds together. */
+  allShares: number;
   usdc: number;
-  /** Other people's bids. The visitor's own are in `orders`. */
+  /** Other people's bids in that fund. The visitor's own are in `orders`. */
   bids: Bid[];
+  bidsOf: (code: string) => Bid[];
+  /** In every fund. */
   orders: Order[];
   trades: Trade[];
   /** Something is being set up for the account. */
@@ -117,7 +135,7 @@ type Store = {
   cancel: (order: Order) => Promise<void>;
   /** One of our test accounts takes the other side of a standing order. */
   meet: (order: Order) => Promise<Trade | null>;
-  redeem: (trade: Trade) => Promise<void>;
+  redeem: (fund: string, shares: number) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -162,6 +180,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const turn = useRef(0);
   const setup = useRef(0);
 
+  const fund = funds.find((f) => f.code === session?.fund) ?? funds[0];
+  const at = useMemo(() => client.in(fund.code), [fund.code]);
   const signer = useMemo(() => signerOf(session), [session]);
   const address = signer?.address ?? null;
 
@@ -175,7 +195,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async (who: string | null) => {
     const mine = ++turn.current;
-    const stale = client.price().then(
+    const stale = at.price().then(
       () => false,
       (e) => {
         if (e instanceof EbbError && e.code === 200) return true;
@@ -183,10 +203,10 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       },
     );
     try {
-      const [line, has, trades, old] = await Promise.all([client.line(), who ? client.balances(who) : { lxf: 0, usdc: 0 }, who ? history(who) : [], stale]);
+      const [lines, has, trades, old] = await Promise.all([allLines(), who ? client.holdings(who) : { shares: {}, usdc: 0 }, who ? history(who) : [], stale]);
       // A newer reading has started, and it knows more than this one.
       if (mine !== turn.current) return;
-      const next = { address: who, ...has, line, trades };
+      const next = { address: who, ...has, lines, trades };
       setSeen(next);
       setKnown(who);
       save(SEEN, next);
@@ -194,7 +214,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     } catch {
       if (mine === turn.current) setOffline("The Stellar test network does not answer right now. We keep trying. Until then, the figures may be old.");
     }
-  }, []);
+  }, [at]);
 
   const here = session !== null;
   useEffect(() => {
@@ -223,18 +243,22 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const { lxf, usdc, trades } = seen.address === address ? seen : nothing;
-  const line = seen.line ?? { bids: [], asks: [] };
-  const orders: Order[] = [
-    ...line.bids
+  const { shares: held, usdc, trades } = seen.address === address ? seen : nothing;
+  const sharesOf = (code: string) => held[code] ?? 0;
+  const allShares = funds.reduce((sum, f) => sum + sharesOf(f.code), 0);
+  const lineOf = (code: string): Line => seen.lines?.[code] ?? { bids: [], asks: [] };
+  const bidsOf = (code: string) => lineOf(code).bids.filter((b) => b.owner !== address && b.usdc >= 0.01);
+  const orders: Order[] = funds.flatMap(({ code }) => [
+    ...lineOf(code).bids
       .filter((b) => b.owner === address)
-      .map((b) => ({ id: b.id, side: "buy" as const, amount: b.left, covered: b.usdc, base: b.base, rate: b.rate, expiresAt: b.expiresAt, ticket: session?.tickets.includes(b.id) })),
-    ...line.asks.filter((a) => a.owner === address).map((a) => ({ id: a.id, side: "sell" as const, amount: a.left, covered: a.shares, base: 0, rate: 0, expiresAt: a.expiresAt })),
-  ];
+      .map((b) => ({ id: b.id, fund: code, side: "buy" as const, amount: b.left, covered: b.usdc, base: b.base, rate: b.rate, expiresAt: b.expiresAt, ticket: session?.tickets.includes(b.id) })),
+    ...lineOf(code).asks.filter((a) => a.owner === address).map((a) => ({ id: a.id, fund: code, side: "sell" as const, amount: a.left, covered: a.shares, base: 0, rate: 0, expiresAt: a.expiresAt })),
+  ]);
 
   const soldAs = (sent: Sent<unknown>, sale: Pick<Trade, "shares" | "usdc" | "bps" | "fee" | "fills">): Trade => ({
     id: sent.hash,
     side: "sell",
+    fund: fund.code,
     createdAt: sent.at,
     tx: sent.hash,
     ...sale,
@@ -242,14 +266,20 @@ export function EbbProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     ready: here,
-    loaded: seen.line !== null,
+    loaded: seen.lines !== null,
     connected: !!address,
     wallet: session?.on ? session.wallet : undefined,
     address,
-    empty: !!address && known === address && !opening && lxf === 0 && usdc === 0,
-    lxf,
+    empty: !!address && known === address && !opening && (held[fund.code] == null || allShares + usdc === 0),
+    fund,
+    funds,
+    pick: (code) => patch({ fund: code }),
+    shares: sharesOf(fund.code),
+    sharesOf,
+    allShares,
     usdc,
-    bids: line.bids.filter((b) => b.owner !== address && b.usdc >= 0.01),
+    bids: bidsOf(fund.code),
+    bidsOf,
     orders,
     trades,
     opening,
@@ -261,15 +291,16 @@ export function EbbProvider({ children }: { children: ReactNode }) {
         const secret = session?.secret ?? newSecret();
         patch({ secret });
         const demo = keySigner(secret, passphrase);
-        const has = await client.balances(demo.address);
-        if (has.lxf + has.usdc === 0) await client.openAccount(demo);
+        const has = await client.holdings(demo.address);
+        // An account from before the other funds were listed gets them now.
+        if (Object.values(has.shares).includes(null)) await client.openAccount(demo);
         await refresh(demo.address);
         patch({ on: true, wallet: undefined });
       }),
     connectWallet: (wallet) =>
       setUp("Preparing your account…", async () => {
         patch({ on: true, wallet });
-        await client.fund(wallet.address);
+        await client.giveXlm(wallet.address);
       }),
     disconnect: () => {
       setup.current++;
@@ -283,15 +314,15 @@ export function EbbProvider({ children }: { children: ReactNode }) {
         await refresh(address);
       }),
 
-    quote: (shares) => client.quote(shares, address ?? undefined),
+    quote: (shares) => at.quote(shares, address ?? undefined),
     exit: async (quote, minUsdc) => {
-      const sent = await client.exit(need(), quote, minUsdc);
+      const sent = await at.exit(need(), quote, minUsdc);
       await refresh(address);
       const { shares, out, bps, fee, fills } = sent.value;
       return soldAs(sent, { shares, usdc: out, bps, fee, fills });
     },
     queueSell: async (shares) => {
-      const sent = await client.placeAsk(need(), shares);
+      const sent = await at.placeAsk(need(), shares);
       await refresh(address);
       const { shares: sold, usdc: paid, waiting } = sent.value;
       const fee = sold - paid;
@@ -299,24 +330,25 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       return { trade: sold > 0 ? soldAs(sent, { shares: sold, usdc: paid, bps: (fee / sold) * 10_000, fee, fills }) : null, waiting };
     },
     placeBid: async (amount, base, rate, ticket) => {
-      const { value } = await client.placeBid(need(), amount, base, rate);
+      const { value } = await at.placeBid(need(), amount, base, rate);
       const { id } = value;
       if (ticket && id) setSession((s) => s && { ...s, tickets: [...s.tickets, id] });
       await refresh(address);
       return value;
     },
     cancel: async (order) => {
-      await (order.side === "buy" ? client.cancelBid : client.cancelAsk)(need(), order.id);
+      const there = client.in(order.fund);
+      await (order.side === "buy" ? there.cancelBid : there.cancelAsk)(need(), order.id);
       await refresh(address);
     },
     meet: async (order) => {
-      const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id });
+      const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id, fund: order.fund });
       const now = await history(need().address);
       await refresh(address);
       return now.find((t) => t.tx === tx) ?? null;
     },
-    redeem: async (trade) => {
-      await client.redeem(need(), trade.shares);
+    redeem: async (code, shares) => {
+      await client.in(code).redeem(need(), shares);
       await refresh(address);
     },
   };

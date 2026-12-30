@@ -6,7 +6,7 @@ import { NAV } from "@/lib/site";
 export const FEE_BPS = 1;
 export const QUOTE_SECONDS = 60;
 export const MAX_FILLS = 4;
-/** The smallest order the contract takes, in LXF or USDC. */
+/** The smallest order the contract takes, in shares or USDC. */
 export const MIN_ORDER = 10;
 /** How the account button looks at the end of the sell and buy forms. */
 export const openButton = "btn btn-brand inline-flex min-h-[54px] items-center justify-center rounded-control bg-brand px-5 text-[16px] font-medium text-white hover:bg-ultra disabled:opacity-45";
@@ -93,8 +93,10 @@ export function sharesFor(usdc: number, bids: Bid[], wait: number) {
 /** Something the visitor left standing. The money or shares stay in their wallet. */
 export type Order = {
   id: string;
+  /** The code of the fund. */
+  fund: string;
   side: "sell" | "buy";
-  /** What is left of it: LXF for a sale, USDC for a purchase. */
+  /** What is left of it: shares for a sale, USDC for a purchase. */
   amount: number;
   /** How much of that the wallet can still pay. The assets never left it, so they may be gone. */
   covered: number;

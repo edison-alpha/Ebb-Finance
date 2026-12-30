@@ -6,7 +6,7 @@ const HOUR = 3_600;
 const WIB = 7 * HOUR;
 const DAY = 24 * HOUR;
 
-/** LXF works Monday to Friday, 09:00 to 17:00 WIB. The web app's clock and the contract follow the same hours. */
+/** Every demo fund works Monday to Friday, 09:00 to 17:00 WIB. The web app's clock and the contract follow the same hours. */
 export const OFFICE_HOURS = { open: 9 * HOUR, close: 17 * HOUR, offset: WIB, days: 0b11111, settle: BigInt(DAY) };
 
 /** The last scheduled publication at or before `now`, in seconds. */

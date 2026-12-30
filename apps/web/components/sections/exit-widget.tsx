@@ -115,7 +115,7 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
     <div
       ref={ref}
       data-stage
-      className="grain relative isolate flex items-center justify-center overflow-hidden rounded-[28px] bg-ultra px-4 py-10 sm:rounded-stage pin:h-[min(660px,calc(100svh-112px))] pin:py-0"
+      className="grain relative isolate flex items-center justify-center overflow-hidden rounded-[28px] bg-ultra px-4 py-10 sm:rounded-stage pin:h-[min(660px,calc(100*var(--svh)-112px))] pin:py-0"
     >
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_55%,#5b66ff_0%,#1501a600_66%)] opacity-90" />
       {[0, 1, 2].map((ring) => (

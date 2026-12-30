@@ -1,4 +1,6 @@
 import { Chain, type ContractName, type Sent, type Signer, spec } from "./chain.ts";
+import { EbbError } from "./errors.ts";
+import type { Fund } from "./funds.ts";
 import { type EbbEvent, readEvent, toTrades } from "./trades.ts";
 import { fromUnits, toBps, toUnits } from "./units.ts";
 
@@ -6,8 +8,11 @@ export type Deployment = {
   network: { name: string; rpcUrl: string; passphrase: string; explorer: string };
   /** Ledger the contracts were created in. Nothing happened before it. */
   since: number;
-  contracts: { book: string; guard: string; issuer: string };
+  /** `issuer` plays the company behind LXF, `funds` the one behind the other funds. */
+  contracts: { book: string; guard: string; issuer: string; funds: string };
   tokens: { lxf: string; usdc: string };
+  /** Every fund in the app, LXF first. */
+  funds: Fund[];
   /** Names for the accounts we run ourselves. */
   people: Record<string, string>;
   /** Accounts and funds that exist only to show a rule at work. */
@@ -34,6 +39,8 @@ export type LiveQuote = {
   /** The last moment this quote can be used, by the network's clock. */
   expiresAt: number;
 };
+/** What an account holds. A fund it was never set up for is null. */
+export type Holdings = { usdc: number; shares: Record<string, number | null> };
 export type Placed = { id: string | null; shares: number; usdc: number; waiting: number };
 
 type RawQuote = {
@@ -51,14 +58,22 @@ const LEDGER_SECONDS = 5;
 /** Ledgers can close a little faster than 5 seconds, so an allowance gets 10% on top. */
 const ledgersFor = (seconds: number) => Math.ceil((seconds / LEDGER_SECONDS) * 1.1);
 
+/** Ebb, seen from one fund. `in` gives the same Ebb for another one. */
 export class Ebb {
   readonly at: Deployment;
   readonly chain: Chain;
+  readonly fund: Fund;
 
-  constructor(deployment: Deployment) {
+  constructor(deployment: Deployment, code = "LXF", chain = new Chain(deployment.network)) {
+    const fund = deployment.funds.find((f) => f.code === code);
+    if (!fund) throw new EbbError("This fund is not listed on Ebb.", "NotRegistered", 100);
     this.at = deployment;
-    this.chain = new Chain(deployment.network);
+    this.chain = chain;
+    this.fund = fund;
   }
+
+  in = (code: string) => (code === this.fund.code ? this : new Ebb(this.at, code, this.chain));
+  codeOf = (token: unknown) => this.at.funds.find((f) => f.token === token)?.code ?? "LXF";
 
   nameOf = (address: string) => this.at.people[address] ?? `${address.slice(0, 4)}…${address.slice(-4)}`;
   txUrl = (hash: string) => `${this.at.network.explorer}/tx/${hash.slice(0, 64)}`;
@@ -68,17 +83,26 @@ export class Ebb {
   // Reading. Nobody has to sign anything for these.
 
   async balances(who: string) {
-    const [lxf, usdc] = await Promise.all([this.chain.balance(this.at.tokens.lxf, who), this.chain.balance(this.at.tokens.usdc, who)]);
-    return { lxf: fromUnits(lxf), usdc: fromUnits(usdc) };
+    const [shares, usdc] = await Promise.all([this.chain.balance(this.fund.token, who), this.chain.balance(this.at.tokens.usdc, who)]);
+    return { shares: fromUnits(shares), usdc: fromUnits(usdc) };
+  }
+
+  /** The dollars, and the shares in every fund. */
+  async holdings(who: string): Promise<Holdings> {
+    const [usdc, ...shares] = await Promise.all([this.at.tokens.usdc, ...this.at.funds.map((f) => f.token)].map((token) => this.chain.holding(token, who)));
+    return {
+      usdc: fromUnits(usdc ?? 0n),
+      shares: Object.fromEntries(this.at.funds.map((f, i) => [f.code, shares[i] === null ? null : fromUnits(shares[i])])),
+    };
   }
 
   async price(): Promise<Price> {
-    const n = await this.read<{ price: bigint; as_of: bigint; valid_until: bigint }>("guard", "nav", { fund: this.at.tokens.lxf });
+    const n = await this.read<{ price: bigint; as_of: bigint; valid_until: bigint }>("guard", "nav", { fund: this.fund.token });
     return { nav: fromUnits(n.price), asOf: Number(n.as_of) * 1000, validUntil: Number(n.valid_until) * 1000 };
   }
 
   async line(): Promise<Line> {
-    const book = await this.read<RawBook>("book", "book", { fund: this.at.tokens.lxf });
+    const book = await this.read<RawBook>("book", "book", { fund: this.fund.token });
     return {
       bids: book.bids.map(({ bid: b, usable }) => ({
         id: String(b.id), owner: b.owner, who: this.nameOf(b.owner), usdc: fromUnits(usable), left: fromUnits(b.left),
@@ -91,7 +115,7 @@ export class Ebb {
   }
 
   async quote(shares: number, seller?: string): Promise<LiveQuote> {
-    return this.quoteOf(await this.read<RawQuote>("book", "quote", { fund: this.at.tokens.lxf, shares: toUnits(shares), seller }));
+    return this.quoteOf(await this.read<RawQuote>("book", "quote", { fund: this.fund.token, shares: toUnits(shares), seller }));
   }
 
   private quoteOf(q: RawQuote): LiveQuote {
@@ -113,8 +137,9 @@ export class Ebb {
 
   /** Every event since the contracts were made, or since `cursor`. The network keeps about 7 days. */
   async events(cursor?: string): Promise<{ events: EbbEvent[]; cursor: string }> {
-    const { book, issuer } = this.at.contracts;
-    const filters = [{ type: "contract" as const, contractIds: [book, issuer] }];
+    const { book, issuer, funds } = this.at.contracts;
+    const filters = [{ type: "contract" as const, contractIds: [book, issuer, funds] }];
+    const names: Record<string, ContractName> = { [book]: "book", [issuer]: "issuer", [funds]: "funds" };
     const { server } = this.chain;
     const { oldestLedger, latestLedger } = await server.getHealth();
     const found: EbbEvent[] = [];
@@ -123,7 +148,7 @@ export class Ebb {
       const limit = 1_000;
       const got = await server.getEvents(cursor ? { filters, cursor, limit } : { filters, startLedger: Math.max(oldestLedger + 10, this.at.since), limit });
       for (const e of got.events) {
-        const event = readEvent(e.contractId?.contractId() === issuer ? "issuer" : "book", e);
+        const event = readEvent(names[e.contractId?.contractId() ?? book], e);
         if (event) found.push(event);
       }
       const reached = Number(BigInt(got.cursor.split("-")[0]) >> 32n);
@@ -134,59 +159,62 @@ export class Ebb {
     return { events: found, cursor: cursor! };
   }
 
-  trades = (events: EbbEvent[], account: string) => toTrades(events, account, this.nameOf);
+  trades = (events: EbbEvent[], account: string) => toTrades(events, account, this.nameOf, this.codeOf);
 
   // Acting. Each of these asks the signer once.
 
   /** Test XLM for the network's own fees. An account does not exist before it has some. */
-  async fund(address: string) {
+  async giveXlm(address: string) {
     if (!(await this.chain.exists(address))) await this.chain.server.fundAddress(address);
   }
 
-  /** Test money, trustlines and the fund's approval. Also fills the balances up again. */
+  /** Test money, trustlines and the approval of every fund. Also fills the balances up again. */
   async openAccount(signer: Signer) {
-    await this.fund(signer.address);
-    return this.act("issuer", "open_account", { user: signer.address }, signer);
+    await this.giveXlm(signer.address);
+    return this.act("funds", "open_account", { user: signer.address }, signer);
   }
 
   async exit(signer: Signer, quote: Pick<LiveQuote, "shares" | "expiresAt">, minUsdc: number): Promise<Sent<LiveQuote>> {
     const sent = await this.act<RawQuote>("book", "exit", {
-      seller: signer.address, fund: this.at.tokens.lxf, shares: toUnits(quote.shares), min_usdc_out: toUnits(minUsdc),
+      seller: signer.address, fund: this.fund.token, shares: toUnits(quote.shares), min_usdc_out: toUnits(minUsdc),
       expires_at: BigInt(quote.expiresAt / 1000), to: signer.address,
     }, signer);
     return { ...sent, value: this.quoteOf(sent.value) };
   }
 
   async placeAsk(signer: Signer, shares: number): Promise<Sent<Placed>> {
-    const { lxf } = this.at.tokens;
     const amount = toUnits(shares);
-    const args = { seller: signer.address, fund: lxf, shares: amount, ...(await this.terms(signer.address, "asks", amount)) };
+    const args = { seller: signer.address, fund: this.fund.token, shares: amount, ...(await this.terms(signer.address, "asks", amount)) };
     return placed(await this.act<RawPlaced>("book", "place_ask", args, signer));
   }
 
   async placeBid(signer: Signer, usdc: number, base: number, rate: number): Promise<Sent<Placed>> {
     const amount = toUnits(usdc);
-    const args = { buyer: signer.address, fund: this.at.tokens.lxf, max_usdc: amount, base_bps: base, rate_bps: rate, ...(await this.terms(signer.address, "bids", amount)) };
+    const args = { buyer: signer.address, fund: this.fund.token, max_usdc: amount, base_bps: base, rate_bps: rate, ...(await this.terms(signer.address, "bids", amount)) };
     return placed(await this.act<RawPlaced>("book", "place_bid", args, signer));
   }
 
-  cancelBid = (signer: Signer, id: string) => this.act<void>("book", "cancel_bid", { buyer: signer.address, fund: this.at.tokens.lxf, bid_id: BigInt(id) }, signer);
-  cancelAsk = (signer: Signer, id: string) => this.act<void>("book", "cancel_ask", { seller: signer.address, fund: this.at.tokens.lxf, ask_id: BigInt(id) }, signer);
-  cross = (signer: Signer, ask: string, bid: string) => this.act<bigint>("book", "cross", { fund: this.at.tokens.lxf, ask_id: BigInt(ask), bid_id: BigInt(bid) }, signer);
+  cancelBid = (signer: Signer, id: string) => this.act<void>("book", "cancel_bid", { buyer: signer.address, fund: this.fund.token, bid_id: BigInt(id) }, signer);
+  cancelAsk = (signer: Signer, id: string) => this.act<void>("book", "cancel_ask", { seller: signer.address, fund: this.fund.token, ask_id: BigInt(id) }, signer);
+  cross = (signer: Signer, ask: string, bid: string) => this.act<bigint>("book", "cross", { fund: this.fund.token, ask_id: BigInt(ask), bid_id: BigInt(bid) }, signer);
 
   async redeem(signer: Signer, shares: number): Promise<Sent<number>> {
-    const sent = await this.act<bigint>("issuer", "redeem", { holder: signer.address, shares: toUnits(shares) }, signer);
+    const args = { holder: signer.address, shares: toUnits(shares) };
+    const { code, token } = this.fund;
+    const sent = code === "LXF" ? await this.act<bigint>("issuer", "redeem", args, signer) : await this.act<bigint>("funds", "redeem", { ...args, fund: token }, signer);
     return { ...sent, value: fromUnits(sent.value) };
   }
 
   /** When a new order ends, and an allowance that covers it next to the owner's other orders. */
   private async terms(owner: string, side: "bids" | "asks", amount: bigint) {
-    const [book, { sequence }, now] = await Promise.all([
-      this.read<RawBook>("book", "book", { fund: this.at.tokens.lxf }),
+    // One allowance of USDC serves the bids in every fund. Each fund's shares have their own.
+    const tokens = side === "bids" ? this.at.funds.map((f) => f.token) : [this.fund.token];
+    const [books, { sequence }, now] = await Promise.all([
+      Promise.all(tokens.map((fund) => this.read<RawBook>("book", "book", { fund }))),
       this.chain.server.getLatestLedger(),
       Date.now() / 1000,
     ]);
-    const mine = (side === "bids" ? book.bids.map((b) => b.bid) : book.asks.map((a) => a.ask)).filter((o) => o.owner === owner);
+    const mine = books.flatMap((book) => (side === "bids" ? book.bids.map((b) => b.bid) : book.asks.map((a) => a.ask))).filter((o) => o.owner === owner);
     const seconds = ORDER_DAYS * 86_400;
     return {
       expires_at: BigInt(Math.floor(now) + seconds),
@@ -196,9 +224,9 @@ export class Ebb {
 
   // The plumbing both kinds share.
 
-  read = <T>(name: "book" | "guard" | "issuer", method: string, args: object = {}, from?: string) => this.chain.read<T>(name, this.at.contracts[name], method, args, from);
+  read = <T>(name: keyof Deployment["contracts"], method: string, args: object = {}, from?: string) => this.chain.read<T>(name, this.at.contracts[name], method, args, from);
 
-  async act<T = void>(name: "book" | "guard" | "issuer", method: string, args: object, signer: Signer): Promise<Sent<T>> {
+  async act<T = void>(name: keyof Deployment["contracts"], method: string, args: object, signer: Signer): Promise<Sent<T>> {
     return this.actOn<T>(name, this.at.contracts[name], method, args, signer);
   }
 

@@ -51,13 +51,14 @@ async function answer(req: IncomingMessage): Promise<unknown> {
     return ebb.trades(store.events(book, account), account);
   }
   if (route === "POST /demo/meet") {
-    const { side, id } = await body(req);
+    const { side, id, fund = "LXF" } = await body(req);
     if ((side !== "sell" && side !== "buy") || typeof id !== "string" || !/^\d{1,18}$/.test(id)) throw new HttpError(400, "Give a side and an order.");
+    if (!ebb.at.funds.some((f) => f.code === fund)) throw new HttpError(400, "This fund is not listed on Ebb.");
     const now = Date.now();
     meets = meets.filter((t) => t > now - 60_000);
     if (meets.length >= MEETS_PER_MINUTE) throw new HttpError(429, "Many people are trying this. Wait a minute.");
     meets.push(now);
-    return keeper.meet(side, id);
+    return keeper.meet(side, id, fund as string);
   }
   throw new HttpError(404, "There is nothing here.");
 }

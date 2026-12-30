@@ -13,7 +13,7 @@ const say = (text) => console.log(`${((performance.now() - start) / 1000).toFixe
 
 /** One visitor with a browser of their own. */
 async function visit(job) {
-  const page = await (await browser.newContext({ viewport: { width: 1360, height: 900 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   const shot = (name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
@@ -37,7 +37,7 @@ async function trade({ page, shot, button, go }) {
   await button("Open demo account").first().click();
   await page.getByText("Setting up your account").first().waitFor();
   await shot("1-opening");
-  await page.getByText("250,000 LXF").first().waitFor(long);
+  await page.getByText("1,250,000").first().waitFor(long);
   say("demo account opened");
 
   await go("/exit?amount=10000");
@@ -70,17 +70,58 @@ async function trade({ page, shot, button, go }) {
   await phone(page, shot, go);
 }
 
+/** A second visitor trades another fund, and types more than they hold on the way. */
+async function otherFund({ page, shot, button, go }) {
+  await go("/home");
+  await button("Open demo account").first().click();
+  await page.getByText("1,250,000").first().waitFor(long);
+  await page.getByRole("region", { name: "Funds" }).getByRole("button", { name: /^CRF/ }).click();
+  await page.getByText("Who is buying CRF").waitFor(long);
+  await shot("7-home-crf");
+  await go("/exit?amount=2799978");
+  await page.getByText("You hold 250,000 CRF").first().waitFor(long);
+  await page.getByText("Who would buy your CRF").waitFor(long);
+  await shot("7-too-much");
+  await page.getByLabel("You sell").fill("");
+  await page.getByText("Enter an amount to see what each of them takes.").waitFor(long);
+  await page.getByLabel("You sell").fill("5000");
+  await button("Review sale").click(long);
+  await button("Confirm sale").click(long);
+  await page.getByRole("dialog").getByText("In your wallet.").waitFor(long);
+  await button("Take a return ticket").click();
+  await page.getByText("You are in line to buy back").or(page.getByText("You bought back")).waitFor(long);
+  say("5,000 CRF sold");
+  await go("/earn");
+  await page.getByText("Buy CRF with").first().waitFor(long);
+  await button("Bring a test seller").first().click(long);
+  await page.getByText(/^Done\..* CRF for/).waitFor(long);
+  await button("Cash in").first().click(long);
+  await page.getByText("Cashed in").first().waitFor(long);
+  await shot("7-crf-cashed-in");
+  say("CRF bought back and cashed in");
+  await button(/^Fund: CRF/).click();
+  await shot("7-picker");
+  await page.getByRole("menuitemradio", { name: /^TRF/ }).click();
+  await page.getByText("The line for TRF right now").waitFor(long);
+  say("fund changed to TRF");
+}
+
 async function safety({ page, shot, button, go }) {
   await go("/proof");
   for (let i = 0; i < 6; i++) {
-    await button("Try it").first().click(long);
-    await page.getByText("Stopped.").nth(i).waitFor(long);
+    await button("Try this bad sale").click(long);
+    await page.getByText(`${i + 1} of 6`).waitFor(long);
+    if (i === 0) await shot("6-refused");
+    if (i < 5) await button("Spoil another line").click();
   }
-  await shot("6-rules");
   say("six bad sales refused");
-  await button("Contracts").click();
-  await page.getByText("One full run").waitFor();
-  await shot("7-contracts");
+  await page.getByText("3 of 3 test keys signed").waitFor(long);
+  await page.getByText("code fc52…581e").waitFor(long);
+  await page.getByText("Our server is up").waitFor(long);
+  await button("Copy the ebb_book address").click();
+  await page.getByRole("button", { name: "ebb_book address copied" }).waitFor();
+  await shot("6-proof");
+  say("contracts, price signers and server read");
 }
 
 async function phone(page, shot, go) {
@@ -95,7 +136,7 @@ async function phone(page, shot, go) {
   say("phone widths checked");
 }
 
-await Promise.all([visit(trade), visit(safety)]);
+await Promise.all([visit(trade), visit(otherFund), visit(safety)]);
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

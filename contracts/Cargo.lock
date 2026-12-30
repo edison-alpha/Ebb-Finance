@@ -632,6 +632,7 @@ dependencies = [
  "ebb-types",
  "ed25519-dalek",
  "leaky-fund",
+ "mock-funds",
  "mock-issuer",
  "nav-guard",
  "soroban-sdk",
@@ -1219,6 +1220,14 @@ dependencies = [
  "pkcs8 0.11.0",
  "shake",
  "signature 3.0.0",
+]
+
+[[package]]
+name = "mock-funds"
+version = "0.1.0"
+dependencies = [
+ "ebb-types",
+ "soroban-sdk",
 ]
 
 [[package]]

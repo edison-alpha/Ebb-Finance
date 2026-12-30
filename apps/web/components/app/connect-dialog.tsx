@@ -133,7 +133,7 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
           </div>
           <div>
             <dl className="divide-y divide-line">
-              <Row label="Fund shares (LXF)" strong>{money(ebb.lxf)}</Row>
+              {ebb.funds.map((f) => <Row key={f.code} label={`${f.name} (${f.code})`} strong>{money(ebb.sharesOf(f.code))}</Row>)}
               <Row label="Digital dollars (USDC)" strong>{money(ebb.usdc)}</Row>
             </dl>
             <p className="pt-2 text-[13px] text-muted">{ebb.wallet ? `Set ${ebb.wallet.name} to the Stellar test network. ${ebb.empty || ebb.opening ? "Then get test money: you approve it once in your wallet." : "You approve every step there."}` : "Test money on the Stellar test network. It is worth nothing."}</p>

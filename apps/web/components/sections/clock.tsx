@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { LiquidArt } from "@/components/art/art";
+import { demoLines } from "@ebb/sdk/funds";
 import type { ClockLive } from "@/components/art/scenes/clock3d";
-import { LxfToken } from "@/components/icons/brand";
+import { FundToken } from "@/components/icons/brand";
 import { useScroll } from "@/components/motion/smooth-scroll";
 import { BlurText } from "@/components/motion/text";
 import { TideEdge } from "@/components/motion/tide-edge";
@@ -12,15 +13,8 @@ import { gsap, MOTION_OK, PINNED, useGSAP } from "@/lib/gsap";
 import { useIssuerClock } from "@/lib/issuer-clock";
 import { useMedia } from "@/lib/use-media";
 
-// One example bid per fund. All of them are made up, and all of them follow the clock.
-const funds = [
-  { ticker: "LXF", name: "Ebb demo fund", base: 1, rate: 300 },
-  { ticker: "tUSTB", name: "Example treasury fund", base: 1, rate: 350 },
-  { ticker: "tMMF", name: "Example money fund", base: 0.5, rate: 300 },
-  { ticker: "tCRED", name: "Example loan fund", base: 20, rate: 900 },
-  { ticker: "tBOND", name: "Example bond fund", base: 8, rate: 500 },
-  { ticker: "tREIT", name: "Example property fund", base: 30, rate: 900 },
-];
+// The funds in the app, each with the cheapest discount our test firms ask for. All follow the clock.
+const funds = Object.entries(demoLines).map(([ticker, { name, firm_a: { base, rate } }]) => ({ ticker, name, base, rate }));
 
 /** One digit that sinks away and is replaced by the next, like a falling tide. */
 function Digit({ value }: { value: string }) {
@@ -120,7 +114,7 @@ function FundTicker({ className = "" }: { className?: string }) {
           <ul key={copy} aria-hidden={copy === 1} aria-label="Fund discounts right now" className="flex">
             {funds.map((fund) => (
               <li key={fund.ticker} className="flex items-center gap-3 whitespace-nowrap border-r border-white/15 px-8 py-6 text-[15px]">
-                <LxfToken size={26} />
+                <FundToken code={fund.ticker} size={26} />
                 <span className="font-medium">{fund.ticker}</span>
                 <span className="text-white/65">{fund.name}</span>
                 <span className="tabular text-aqua">{pctText(bidBps(fund, wait))} off</span>
@@ -166,6 +160,8 @@ function ZoomClock() {
       const box = section.getBoundingClientRect();
       // The stretch of scroll that drives the zoom: the whole section, or the clock's own track.
       const run = pinned.matches ? box : track.getBoundingClientRect();
+      // The page is drawn smaller on wide screens: from window pixels to the layer's own.
+      const scale = layer.getBoundingClientRect().width / layer.clientWidth || 1;
       const p = between(-run.top / Math.max(1, run.height - innerHeight));
       const shown = box.top < innerHeight && p < 1 && box.bottom > 0;
       const inside = p > 0.8 && p < 1;
@@ -174,7 +170,7 @@ function ZoomClock() {
       // Behind the full dial the blue scene steps aside for the next section.
       scene.style.visibility = p > 0.8 ? "hidden" : "";
       // Hold the next section still at the top while it appears through the dial.
-      if (next) next.style.translate = p > 0 && p < 1 ? `0 ${-(box.bottom - innerHeight)}px` : "";
+      if (next) next.style.translate = p > 0 && p < 1 ? `0 ${-(box.bottom - innerHeight) / scale}px` : "";
       if (!shown || !clock) return;
 
       const delta = Math.min(deltaMs / 1000, 0.05);
@@ -187,18 +183,18 @@ function ZoomClock() {
           el.style.filter = fade ? `blur(${fade * 16}px)` : "";
         });
       const spot = slot.getBoundingClientRect();
-      const small = Math.min(spot.width, spot.height) * 0.3;
-      const big = Math.hypot(innerWidth, innerHeight) * 0.8;
+      const small = (Math.min(spot.width, spot.height) * 0.3) / scale;
+      const big = (Math.hypot(innerWidth, innerHeight) * 0.8) / scale;
       const move = smooth(between(zoom * 1.8));
-      live.x = gsap.utils.interpolate(spot.left + spot.width / 2, innerWidth / 2, move);
-      live.y = gsap.utils.interpolate(spot.top + spot.height * 0.46, innerHeight / 2, move);
+      live.x = gsap.utils.interpolate(spot.left + spot.width / 2, innerWidth / 2, move) / scale;
+      live.y = gsap.utils.interpolate(spot.top + spot.height * 0.46, innerHeight / 2, move) / scale;
       // Growing by ratio, not by pixels, reads as moving closer at a steady speed.
       live.r = small * Math.pow(big / small, zoom);
       live.zoom = zoom;
       live.hand += (second.current - live.hand) * Math.min(1, delta * 12);
 
       layer.style.opacity = String(inside ? 1 - (p - 0.8) / 0.2 : 1);
-      layer.style.clipPath = box.top > 0 ? `inset(${box.top}px 0 0 0)` : "";
+      layer.style.clipPath = box.top > 0 ? `inset(${box.top / scale}px 0 0 0)` : "";
       clock.frame(time);
     };
 
@@ -244,14 +240,14 @@ export function OffHoursClock() {
   const motion = useMedia(MOTION_OK);
 
   return (
-    <section id="clock" className="relative isolate z-20 text-white motion-safe:pointer-events-none motion-safe:-mb-[100svh] motion-safe:pin:h-[270svh]">
+    <section id="clock" className="relative isolate z-20 text-white motion-safe:pointer-events-none motion-safe:-mb-[calc(100*var(--svh))] motion-safe:pin:h-[calc(270*var(--svh))]">
       <TideEdge color="var(--color-ultra)" />
       <div
         data-scene
-        className="grain pointer-events-auto relative bg-ultra motion-safe:pin:sticky motion-safe:pin:top-0 motion-safe:pin:flex motion-safe:pin:h-svh motion-safe:pin:flex-col motion-safe:pin:justify-center motion-safe:pin:overflow-clip motion-safe:pin:pt-16"
+        className="grain pointer-events-auto relative bg-ultra motion-safe:pin:sticky motion-safe:pin:top-0 motion-safe:pin:flex motion-safe:pin:h-[calc(100*var(--svh))] motion-safe:pin:flex-col motion-safe:pin:justify-center motion-safe:pin:overflow-clip motion-safe:pin:pt-16"
       >
         <div className="shell relative grid items-center gap-10 py-[clamp(72px,7vw,104px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 motion-safe:max-lg:pb-0 motion-safe:pin:py-6">
-          <div data-aside className="flex flex-col gap-8 motion-safe:pin:gap-[clamp(18px,3svh,32px)]">
+          <div data-aside className="flex flex-col gap-8 motion-safe:pin:gap-[clamp(18px,3*var(--svh),32px)]">
             <BlurText className="display text-[clamp(38px,4.45vw,64px)]">The price follows the clock.</BlurText>
             <p className="max-w-[52ch] text-[clamp(16px,1.25vw,18px)] leading-[1.55] text-white/75">
               A trading firm that buys your shares has to wait until the fund opens to get its money back, so it asks for a small discount. The
@@ -260,8 +256,8 @@ export function OffHoursClock() {
             <Countdown />
           </div>
           <FundTicker className="-mx-5 pin:hidden" />
-          <div data-track-zoom className="motion-safe:h-[250svh] motion-safe:pin:h-auto">
-            <div className="flex items-center justify-center motion-safe:sticky motion-safe:top-0 motion-safe:h-svh motion-safe:pin:static motion-safe:pin:h-auto">
+          <div data-track-zoom className="motion-safe:h-[calc(250*var(--svh))] motion-safe:pin:h-auto">
+            <div className="flex items-center justify-center motion-safe:sticky motion-safe:top-0 motion-safe:h-[calc(100*var(--svh))] motion-safe:pin:static motion-safe:pin:h-auto">
               <div data-slot role="img" aria-label="A porcelain clock standing in dark water" className="aspect-square w-full max-w-[600px]">
                 {!motion && (
                   <LiquidArt

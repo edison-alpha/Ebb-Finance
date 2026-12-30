@@ -30,10 +30,15 @@ export function ChainIcon({ name, size = 22 }: { name: keyof typeof files; size?
   return <img src={files[name]} alt="" width={size} height={size} className="shrink-0" style={{ width: size, height: size }} />;
 }
 
-export function LxfToken({ size = 24 }: { size?: number }) {
+/** One water, five depths: each fund has the mark in a color of its own. */
+const depths: Record<string, string> = { LXF: "#1900a7", TRF: "#0b6b7d", BDF: "#6a5cff", CRF: "#9a5200", PRF: "#07061a" };
+
+export function FundToken({ code, size = 24 }: { code: string; size?: number }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-full bg-brand text-white" style={{ width: size, height: size }}>
+    <span className="grid shrink-0 place-items-center rounded-full text-white" style={{ width: size, height: size, background: depths[code] ?? depths.LXF }}>
       <EbbMark size={size * 0.62} />
     </span>
   );
 }
+
+export const LxfToken = ({ size }: { size?: number }) => <FundToken code="LXF" size={size} />;

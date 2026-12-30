@@ -25,10 +25,12 @@ export default function ReceiptPage() {
   if (!trade) return <Page back={back} title="Receipt not found" body="Only the account that made a trade sees its receipt here. Connect that account and open this page again.">{null}</Page>;
 
   const sale = trade.side === "sell";
+  const { fund } = trade;
+  const gone = trade.shares > ebb.sharesOf(fund);
   const gain = trade.shares * NAV - trade.usdc;
   const moves = sale
-    ? [["LXF, you to the buyers", `${money(trade.shares)} LXF`], ["USDC, the buyers to you", `${money(trade.usdc)} USDC`], ["USDC, fee to Ebb", `${money(trade.fee)} USDC`]]
-    : [["USDC, you to the seller", `${money(trade.usdc)} USDC`], ["LXF, the seller to you", `${money(trade.shares)} LXF`]];
+    ? [[`${fund}, you to the buyers`, `${money(trade.shares)} ${fund}`], ["USDC, the buyers to you", `${money(trade.usdc)} USDC`], ["USDC, fee to Ebb", `${money(trade.fee)} USDC`]]
+    : [["USDC, you to the seller", `${money(trade.usdc)} USDC`], [`${fund}, the seller to you`, `${money(trade.shares)} ${fund}`]];
 
   return (
     <Page
@@ -39,8 +41,8 @@ export default function ReceiptPage() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
       <Panel className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center gap-3 [&>:last-child]:ml-auto">
-          <Pair side={trade.side} />
-          <p className="tabular text-[32px] leading-tight tracking-[-0.035em]">{sale ? `${money(trade.usdc)} USDC` : `${money(trade.shares)} LXF`}</p>
+          <Pair trade={trade} />
+          <p className="tabular text-[32px] leading-tight tracking-[-0.035em]">{sale ? `${money(trade.usdc)} USDC` : `${money(trade.shares)} ${fund}`}</p>
           <TradePill trade={trade} />
         </div>
         <div>
@@ -66,8 +68,8 @@ export default function ReceiptPage() {
           </dl>
         )}
         {!sale && !trade.redeemed && ebb.connected && (
-          <Action tone="paper" disabled={act.busy || trade.shares > ebb.lxf} onClick={() => act.run(() => ebb.redeem(trade))}>
-            {act.busy ? waitingFor(ebb.wallet) : trade.shares > ebb.lxf ? "You have sold these shares" : "Cash in at the fund"}
+          <Action tone="paper" disabled={act.busy || gone} onClick={() => act.run(() => ebb.redeem(fund, trade.shares))}>
+            {act.busy ? waitingFor(ebb.wallet) : gone ? "You have sold these shares" : "Cash in at the fund"}
           </Action>
         )}
         {act.error && <Notice tone="bad">{act.error}</Notice>}
