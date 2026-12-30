@@ -1,0 +1,157 @@
+import { Account, Address, BASE_FEE, contract, Keypair, nativeToScVal, Operation, rpc, scValToNative, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import { EbbError, explain, RefusedLate } from "./errors.ts";
+import specs from "./specs.json" with { type: "json" };
+
+/** Whoever approves a transaction: a wallet, or a key held here. */
+export type Signer = {
+  address: string;
+  /** Takes and returns a transaction as base64 XDR. */
+  sign: (tx: string) => Promise<string>;
+  /** Signs without asking anybody, so a transaction that came too late can simply be made again. */
+  silent?: boolean;
+};
+
+export type Network = { rpcUrl: string; passphrase: string };
+export type Sent<T> = { hash: string; at: number; value: T };
+
+const interfaces = {
+  book: new contract.Spec(specs.book),
+  guard: new contract.Spec(specs.guard),
+  issuer: new contract.Spec(specs.issuer),
+  leaky: new contract.Spec(specs.leaky),
+};
+export type ContractName = keyof typeof interfaces;
+export const spec = (name: ContractName) => interfaces[name];
+
+/** An account that only has to exist on paper, for reads. */
+const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
+const PRIORITY_FEE = String(Number(BASE_FEE) * 100);
+const VALID_SECONDS = 90;
+const TRIES = 5;
+
+export function keySigner(secret: string, passphrase: string): Signer {
+  const key = Keypair.fromSecret(secret);
+  return {
+    address: key.publicKey(),
+    silent: true,
+    sign: async (tx) => {
+      const parsed = TransactionBuilder.fromXDR(tx, passphrase);
+      parsed.sign(key);
+      return parsed.toXDR();
+    },
+  };
+}
+
+/** A new test account's secret key. */
+export const newSecret = () => Keypair.random().secret();
+
+export class Chain {
+  readonly server: rpc.Server;
+  readonly network: Network;
+
+  constructor(network: Network) {
+    this.network = network;
+    this.server = new rpc.Server(network.rpcUrl);
+  }
+
+  /** A call to one of our contracts. */
+  call(name: ContractName, id: string, method: string, args: object = {}) {
+    return Operation.invokeContractFunction({ contract: id, function: method, args: spec(name).funcArgsToScVals(method, args) });
+  }
+
+  /** A call to a token, which has no interface file of ours. */
+  tokenCall(id: string, method: string, ...args: (string | bigint | boolean)[]) {
+    const values = args.map((a) => (typeof a === "string" ? new Address(a).toScVal() : typeof a === "bigint" ? nativeToScVal(a, { type: "i128" }) : nativeToScVal(a)));
+    return Operation.invokeContractFunction({ contract: id, function: method, args: values });
+  }
+
+  private build(source: Account, op: xdr.Operation) {
+    return new TransactionBuilder(source, { fee: PRIORITY_FEE, networkPassphrase: this.network.passphrase }).addOperation(op).setTimeout(VALID_SECONDS).build();
+  }
+
+  /** Runs a call without sending it, as if `from` had. Throws an EbbError if it would be refused. */
+  async simulate(op: xdr.Operation, from = NOBODY): Promise<xdr.ScVal> {
+    const sim = await this.server.simulateTransaction(this.build(new Account(from, "0"), op));
+    if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
+    if (!sim.result) throw new EbbError("The network gave no answer.", "no result");
+    return sim.result.retval;
+  }
+
+  async read<T>(name: ContractName, id: string, method: string, args: object = {}, from?: string): Promise<T> {
+    const value = await this.simulate(this.call(name, id, method, args), from);
+    return unwrap<T>(spec(name).funcResToNative(method, value));
+  }
+
+  async balance(token: string, who: string): Promise<bigint> {
+    try {
+      return scValToNative(await this.simulate(this.tokenCall(token, "balance", who)));
+    } catch (e) {
+      // Before an account is set up it holds none of this token.
+      if (e instanceof EbbError) return 0n;
+      throw e;
+    }
+  }
+
+  allowance = async (token: string, owner: string, spender: string): Promise<bigint> => scValToNative(await this.simulate(this.tokenCall(token, "allowance", owner, spender)));
+
+  async exists(address: string) {
+    try {
+      await this.server.getAccount(address);
+      return true;
+    } catch (e) {
+      if (/not found/i.test(String(e))) return false;
+      throw e;
+    }
+  }
+
+  /** Checks, signs, sends, and waits until the network has settled it. */
+  async send(op: xdr.Operation, signer: Signer): Promise<Sent<xdr.ScVal | undefined>> {
+    for (let tries = signer.silent ? TRIES : 1; ; tries--) {
+      try {
+        return await this.sendOnce(op, signer);
+      } catch (e) {
+        // The line can change between the check and the settlement. The next check then says what is possible now.
+        if (!(e instanceof RefusedLate) || tries <= 1) throw e;
+      }
+    }
+  }
+
+  private async sendOnce(op: xdr.Operation, signer: Signer): Promise<Sent<xdr.ScVal | undefined>> {
+    const tx = this.build(await this.server.getAccount(signer.address), op);
+    let ready = tx;
+    if (op.body.type === "invokeHostFunction") {
+      const sim = await this.server.simulateTransaction(tx);
+      if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
+      ready = rpc.assembleTransaction(tx, sim).build();
+    }
+    const signed = await signer.sign(ready.toXDR());
+    // Some wallets only know the main network. Their signature would be worthless here.
+    const back = TransactionBuilder.fromXDR(signed, this.network.passphrase);
+    const key = Keypair.fromPublicKey(signer.address);
+    if (!back.signatures.some((s) => key.verify(back.hash(), s.signature))) {
+      throw new EbbError("The wallet signed for another account or network. Switch it to the Stellar test network and try again.", "wrong signature");
+    }
+    return this.submit(signed);
+  }
+
+  async submit(signed: string): Promise<Sent<xdr.ScVal | undefined>> {
+    const tx = TransactionBuilder.fromXDR(signed, this.network.passphrase);
+    let sent = await this.server.sendTransaction(tx);
+    for (let i = 0; sent.status === "TRY_AGAIN_LATER" && i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 2_000));
+      sent = await this.server.sendTransaction(tx);
+    }
+    if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
+      throw new EbbError("The network did not take the transaction. Nothing was moved. Try again.", JSON.stringify(sent.errorResult ?? sent.status));
+    }
+    const done = await this.server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1_000 });
+    if (done.status === "SUCCESS") return { hash: sent.hash, at: done.createdAt * 1000, value: done.returnValue };
+    if (done.status === "FAILED") throw new RefusedLate(sent.hash, done.diagnosticEventsXdr ?? []);
+    throw new EbbError("The network has not answered yet. Check your activity before you try again.", sent.hash);
+  }
+}
+
+/** Contract functions that can fail answer with a wrapper around the value. */
+function unwrap<T>(result: unknown): T {
+  return result && typeof result === "object" && "unwrap" in result ? (result as { unwrap(): T }).unwrap() : (result as T);
+}

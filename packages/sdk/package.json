@@ -1,0 +1,23 @@
+{
+  "name": "@ebb/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Talks to the Ebb contracts on Stellar, from a browser or a server.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./deployment.json": "./src/deployment.json",
+    "./story.json": "./src/story.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

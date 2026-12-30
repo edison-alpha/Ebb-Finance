@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["types", "ebb_book", "nav_guard", "mock_issuer", "leaky_fund", "tests"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "30.1.0"
+ebb-types = { path = "types" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Smaller test binaries link much faster on Windows.
+[profile.dev]
+debug = 0

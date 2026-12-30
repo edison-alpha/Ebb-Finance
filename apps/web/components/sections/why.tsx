@@ -23,7 +23,7 @@ const reasons: { icon: ComponentType<IconProps>; title: string; body: string }[]
   { icon: GaugeIcon, title: "Buyers set a limit", body: "An order never spends more than its amount, and it ends on its end date." },
   { icon: TicketIcon, title: "Return ticket", body: "After a sale, one tap puts you in line to buy back at full price. It is a chance, not a promise." },
   { icon: FileCheckIcon, title: "Break it yourself", body: "The safety page lets you try to cheat, and shows which rule stops you." },
-  { icon: FlaskIcon, title: "Honest about today", body: "This is a simulated demo. The programs behind it are not live or audited yet." },
+  { icon: FlaskIcon, title: "Honest about today", body: "Ebb runs on a test network, with test money. The programs behind it are not audited yet." },
 ];
 
 export function WhyEbb() {
@@ -52,7 +52,7 @@ export function WhyEbb() {
       <div className="shell section-pad flex flex-col gap-14">
         <SectionHeader
           title="Rules that protect both sides."
-          body="What Ebb is designed to check before any money moves, and what is still only a demo today."
+          body="What Ebb checks before any money moves, and what is still only a test today."
         />
         <ul ref={ref} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {reasons.map((reason, i) => (

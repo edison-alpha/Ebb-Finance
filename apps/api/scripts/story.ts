@@ -1,0 +1,134 @@
+// Leaves proof on testnet: one full run of the product, and bad sales that the network itself refused.
+// Writes the transactions to packages/sdk/src/story.json, which the safety page links to.
+// `npm run story -- refused` keeps the run from last time and only sends the bad sales again.
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
+import { type Attempt, attemptArgs, attempts, type Deployment, Ebb, keySigner, newSecret, RefusedLate, type Sent, toUnits } from "@ebb/sdk";
+import { Address, Asset, Keypair, rpc, SorobanDataBuilder, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { keyOf, secretOf } from "../src/keys.ts";
+
+const ebb = new Ebb(deployment as Deployment);
+const { chain } = ebb;
+const { passphrase } = ebb.at.network;
+const { book } = ebb.at.contracts;
+const { lxf } = ebb.at.tokens;
+
+type Refused = { kind: Attempt; code: number; tx: string };
+type Story = { book: string; at: string; steps: { title: string; tx: string }[]; refused: Refused[] };
+const file = join(import.meta.dirname, "../../../packages/sdk/src/story.json");
+const save = (story: Pick<Story, "steps" | "refused">) => writeFileSync(file, `${JSON.stringify({ book, at: new Date().toISOString(), ...story }, null, 2)}\n`);
+
+const steps: Story["steps"] = [];
+async function step<T>(title: string, job: Promise<Sent<T>>) {
+  const sent = await job;
+  steps.push({ title, tx: sent.hash });
+  console.log(`- ${title}: ${sent.hash}`);
+  return sent.value;
+}
+
+async function run() {
+  const me = keySigner(newSecret(), passphrase);
+  const buyer = keySigner(secretOf("buyer"), passphrase);
+  const seller = keySigner(secretOf("seller"), passphrase);
+  await Promise.all([ebb.openAccount(buyer), ebb.openAccount(seller), ebb.fund(me.address)]);
+
+  await step("A new holder gets approved and funded", ebb.openAccount(me));
+  const quote = await ebb.quote(10_000, me.address);
+  await step("They sell 10,000 LXF, to a waiting investor and a trading firm", ebb.exit(me, quote, quote.out * 0.999));
+  const ask = await step("They offer 9,000 more and wait for full price", ebb.placeAsk(me, 9_000));
+  if (ask.waiting > 0) await step("An investor buys the waiting shares", ebb.placeBid(buyer, ask.waiting, 0, 0));
+  const ticket = await step("They take a return ticket for 2,000 USDC", ebb.placeBid(me, 2_000, 0, 0));
+  const back = ticket.waiting > 0 ? await step("Someone else sells, and the ticket buys shares back", ebb.placeAsk(seller, 2_000)) : ticket;
+  assert.ok(back.shares > 0, "the ticket bought nothing");
+  await step("They cash those shares in at the fund", ebb.redeem(me, back.shares));
+}
+
+if (process.argv.includes("refused")) {
+  const last: Story = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(last.book, book, "the last run was on another deployment");
+  steps.push(...last.steps);
+} else {
+  await run();
+  save({ steps, refused: [] });
+}
+
+// The network client refuses to prepare a sale that will fail. So each one borrows the
+// preparation of a good sale, swaps in the bad details, and goes out signed like any other.
+const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
+const accountHex = (address: string) => hex(Keypair.fromPublicKey(address).rawPublicKey());
+const contractHex = (id: string) => hex(new Address(id).toBuffer());
+/** How a trustline names an asset: type, code, then the issuer. */
+async function assetHex(token: string) {
+  const [code, issuer] = String(scValToNative(await chain.simulate(chain.tokenCall(token, "name")))).split(":");
+  return new Asset(code, issuer).toTrustLineXDRObject().toXdr("hex");
+}
+
+function callHex(op: xdr.Operation) {
+  assert.ok(op.body.type === "invokeHostFunction" && op.body.invokeHostFunctionOp.hostFunction.type === "hostFunctionTypeInvokeContract");
+  return op.body.invokeHostFunctionOp.hostFunction.invokeContract.toXdr("hex");
+}
+
+const refused: Refused[] = [];
+for (const kind of ["oldPrice", "notApproved", "expiredQuote", "belowMinimum", "tooMuch"] as const) {
+  const bad = await attemptArgs(ebb, kind);
+  // Asking for too much goes past every buyer, so its good twin has to reach all of them.
+  const all = await ebb.quote(5_000_000, ebb.at.lab.seller);
+  const shares = toUnits(kind === "tooMuch" ? Math.floor((all.gross - all.short) * 0.99) : 100);
+  const good = { ...bad, seller: ebb.at.lab.seller, to: ebb.at.lab.seller, fund: lxf, shares, min_usdc_out: 0n, expires_at: BigInt(Math.floor(Date.now() / 1000)) + 30n };
+  const build = async (source: string, args: object) =>
+    new TransactionBuilder(await chain.server.getAccount(source), { fee: "10000", networkPassphrase: passphrase }).addOperation(chain.call("book", book, "exit", args)).setTimeout(90);
+
+  const sim = await chain.server.simulateTransaction((await build(good.seller, good)).build());
+  assert.ok(rpc.Api.isSimulationSuccess(sim), `the good sale failed: ${JSON.stringify(sim)}`);
+  const swaps = [
+    [accountHex(good.seller), accountHex(bad.seller)],
+    [contractHex(lxf), contractHex(bad.fund)],
+    [await assetHex(lxf), await assetHex(bad.fund)],
+  ];
+  const swapped = swaps.reduce((data, [from, to]) => data.replaceAll(from, to), sim.transactionData.build().toXdr("hex"));
+
+  const op = chain.call("book", book, "exit", bad);
+  assert.ok(op.body.type === "invokeHostFunction");
+  // The seller approves the sale and, below it, the shares leaving their wallet.
+  const pull = chain.tokenCall(bad.fund, "transfer", bad.seller, book, bad.shares);
+  const none = "00000000";
+  const one = "00000001";
+  const auth = [none, none, callHex(op), one, none, callHex(pull), none].join("");
+  op.body.invokeHostFunctionOp.auth.push(xdr.SorobanAuthorizationEntry.fromXdr(auth, "hex"));
+
+  const resources = new SorobanDataBuilder(Buffer.from(swapped, "hex").toString("base64"));
+  // Room to spare, so the rule stops the sale and not a resource limit.
+  const { instructions, diskReadBytes, writeBytes } = resources.build().resources;
+  const fee = Number(sim.minResourceFee) * 4;
+  resources.setResources(instructions * 2, diskReadBytes * 2, writeBytes * 2).setResourceFee(fee);
+  if (bad.fund !== lxf) {
+    // Another token also reads entries of its own, so its transfer is prepared too.
+    const move = await chain.server.simulateTransaction(
+      new TransactionBuilder(await chain.server.getAccount(bad.seller), { fee: "10000", networkPassphrase: passphrase }).addOperation(pull).setTimeout(90).build(),
+    );
+    assert.ok(rpc.Api.isSimulationSuccess(move));
+    const has = new Set([...resources.getReadOnly(), ...resources.getReadWrite()].map((k) => k.toXdr("hex")));
+    const missing = (keys: xdr.LedgerKey[]) => keys.filter((k) => !has.has(k.toXdr("hex")));
+    resources.appendFootprint(missing(move.transactionData.getReadOnly()), missing(move.transactionData.getReadWrite()));
+  }
+
+  const tx = new TransactionBuilder(await chain.server.getAccount(bad.seller), { fee: String(10_000 + fee), networkPassphrase: passphrase })
+    .addOperation(op)
+    .setSorobanData(resources.build())
+    .setTimeout(90)
+    .build();
+  tx.sign(keyOf(kind === "notApproved" ? "stranger" : "lab"));
+  const no = await chain.submit(tx.toXDR()).then(
+    () => assert.fail(`${kind} went through`),
+    (e) => e,
+  );
+  assert.ok(no instanceof RefusedLate, `${kind}: ${no.reason ?? no}`);
+  assert.equal(no.code, attempts[kind], `${kind}, ${no.hash}: ${no.reason}`);
+  refused.push({ kind, code: attempts[kind], tx: no.hash });
+  console.log(`- refused with ${no.code}: ${kind}, ${no.hash}`);
+}
+
+save({ steps, refused });
+console.log("Wrote packages/sdk/src/story.json");

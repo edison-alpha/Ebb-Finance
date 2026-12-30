@@ -32,12 +32,12 @@ const lanes: Lane[] = [
   {
     id: "ebb",
     title: "Sell with Ebb",
-    badge: "Demo",
+    badge: "Test network",
     steps: [["Fri 17:01", "You ask for a price"], ["+1 s", "Buyers found"], ["+3 s", "You confirm"], ["+5 s", "Cash arrives"]],
     points: ["Any hour, as long as someone is buying", "Full price first, then the smallest discount", "Your shares stay with you until they are sold"],
     total: 5,
     unit: "s",
-    note: "is our target. Today it is a simulation",
+    note: "or so, from asking for a price to cash, on Stellar’s test network",
   },
 ];
 

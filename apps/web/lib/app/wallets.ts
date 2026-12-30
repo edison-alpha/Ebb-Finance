@@ -1,4 +1,5 @@
-// Every wallet here only tells Ebb its public address. Nothing is signed, because no contract is deployed yet.
+import { EbbError, type Signer } from "@ebb/sdk";
+
 export type Wallet = { name: string; address: string };
 
 export type Connector = {
@@ -8,11 +9,23 @@ export type Connector = {
   install?: string;
   installed?: () => Promise<boolean>;
   address: () => Promise<string>;
+  /** Shows a transaction to the owner and gives it back signed. */
+  sign: (tx: string, address: string, passphrase: string) => Promise<string>;
 };
 
 // Loaded when the dialog asks for them, since they need a browser.
 const varial = () => import("@stellar/varial-sdk");
 const lobstr = () => import("@lobstrco/signer-extension-api");
+
+async function withXbull<T>(ask: (bridge: import("@creit.tech/xbull-wallet-connect").xBullWalletConnect) => Promise<T>) {
+  const { xBullWalletConnect } = await import("@creit.tech/xbull-wallet-connect");
+  const bridge = new xBullWalletConnect();
+  try {
+    return await ask(bridge);
+  } finally {
+    bridge.closeConnections();
+  }
+}
 
 // Albedo never answers when its window is blocked or closed, and it keeps that window to itself.
 // It opens the window synchronously, so window.open is only swapped for the length of the call.
@@ -51,19 +64,17 @@ export const connectors: Connector[] = [
       if (error) throw error;
       return address;
     },
+    sign: async (tx, address, networkPassphrase) => {
+      const { signedTxXdr, error } = await (await varial()).signTransaction(tx, { networkPassphrase, address });
+      if (error) throw error;
+      return signedTxXdr;
+    },
   },
   {
     name: "xBull",
     logo: "/icons/wallets/xbull.png",
-    address: async () => {
-      const { xBullWalletConnect } = await import("@creit.tech/xbull-wallet-connect");
-      const bridge = new xBullWalletConnect();
-      try {
-        return await bridge.connect({ canRequestPublicKey: true, canRequestSign: false });
-      } finally {
-        bridge.closeConnections();
-      }
-    },
+    address: () => withXbull((bridge) => bridge.connect({ canRequestPublicKey: true, canRequestSign: true })),
+    sign: (xdr, publicKey, network) => withXbull((bridge) => bridge.sign({ xdr, publicKey, network })),
   },
   {
     name: "Albedo",
@@ -73,6 +84,11 @@ export const connectors: Connector[] = [
       const { asked, popup } = catchPopup(() => albedo.publicKey({}));
       return (await Promise.race([asked, closed(popup)])).pubkey;
     },
+    sign: async (xdr, pubkey) => {
+      const albedo = (await import("@albedo-link/intent")).default;
+      const { asked, popup } = catchPopup(() => albedo.tx({ xdr, pubkey, network: "testnet" }));
+      return (await Promise.race([asked, closed(popup)])).signed_envelope_xdr;
+    },
   },
   {
     name: "LOBSTR",
@@ -80,6 +96,7 @@ export const connectors: Connector[] = [
     install: "https://lobstr.co/signer-extension/",
     installed: async () => (await lobstr()).isConnected(),
     address: async () => (await lobstr()).getPublicKey(),
+    sign: async (tx) => (await lobstr()).signTransaction(tx),
   },
 ];
 
@@ -89,5 +106,16 @@ export async function askAddress(connector: Connector): Promise<Wallet> {
   if (!/^G[A-Z2-7]{55}$/.test(address)) throw new Error("not a Stellar address");
   return { name: connector.name, address };
 }
+
+export const walletSigner = (wallet: Wallet, passphrase: string): Signer => ({
+  address: wallet.address,
+  sign: async (tx) => {
+    try {
+      return await connectors.find((c) => c.name === wallet.name)!.sign(tx, wallet.address, passphrase);
+    } catch (e) {
+      throw new EbbError(`${wallet.name} did not sign, so nothing was moved. If no window opened, allow pop-ups for this page and try again.`, String(e));
+    }
+  },
+});
 
 export const shortAddress = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;

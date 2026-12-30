@@ -3,10 +3,10 @@
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { CloseIcon } from "@moebicon/pro/icons/close";
-import { CopyIcon } from "@moebicon/pro/icons/copy";
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { ChainIcon, LxfToken } from "@/components/icons/brand";
 import type { Trade } from "@/lib/app/model";
+import { client } from "@/lib/app/store";
 
 /** Every page starts at the same left edge. `aside` sits beside the form that depends on it. */
 export function Page({ title, body, back, aside, children }: { title: string; body: string; back?: ReactNode; aside?: ReactNode; children: ReactNode }) {
@@ -166,24 +166,18 @@ export function TradePill({ trade }: { trade: Trade }) {
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ${tone}`}>{label}</span>;
 }
 
+/** A transaction, linked to the public explorer. */
 export function Hash({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
-      title="Copy the simulated transaction number"
-      onClick={() =>
-        navigator.clipboard?.writeText(value).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1400);
-        })
-      }
-      className="relative inline-flex items-center gap-1.5 rounded-md font-mono text-[12px] text-muted after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-brand"
+    <a
+      href={client.txUrl(value)}
+      target="_blank"
+      rel="noreferrer"
+      title="See this transaction on the public explorer"
+      className="relative rounded-md font-mono text-[12px] text-brand underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3.5"
     >
-      {value.slice(0, 10)}…{value.slice(-4)}
-      {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-      <span className="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
-    </button>
+      {value.slice(0, 10)}…{value.slice(60, 64)}
+    </a>
   );
 }
 

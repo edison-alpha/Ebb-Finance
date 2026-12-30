@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Action, Notice } from "@/components/app/ui";
 import { atNav, type Bid, bidBps, daysText, type Fill, money, type Order, pctText, ranked } from "@/lib/app/model";
-import { covered, useDemo } from "@/lib/app/store";
+import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { useIssuerClock } from "@/lib/issuer-clock";
 
 // Meeting at NAV is always teal. The darker a purple, the cheaper that bid.
@@ -15,17 +15,18 @@ const toned = (bps: number[]) => {
 };
 
 /** The visitor's purchase orders, seen as bids next to everybody else's. */
-const mine = (orders: Order[], usdc: number): Bid[] =>
-  orders.filter((o) => o.side === "buy").map((o) => ({ id: `mine-${o.id}`, who: "You", usdc: Math.min(o.amount, usdc), base: o.base, rate: o.rate }));
+const mine = (orders: Order[]): Bid[] =>
+  orders.filter((o) => o.side === "buy").map((o) => ({ id: o.id, who: "You", usdc: o.covered, base: o.base, rate: o.rate }));
 
 /** Everyone buying right now, cheapest for the seller first. */
 export function Book({ wait }: { wait: number }) {
-  const demo = useDemo();
-  const all = ranked([...demo.bids, ...(demo.connected ? mine(demo.orders, demo.usdc) : [])], wait);
+  const ebb = useEbb();
+  const all = ranked([...ebb.bids, ...mine(ebb.orders)], wait);
   const most = Math.max(...all.map((b) => b.usdc), 1);
   const tones = toned(all.map((b) => bidBps(b, wait)));
 
-  if (!all.length) return <p className="text-[14px] text-muted">Nobody is buying right now. Reset the demo from the account button to refill it.</p>;
+  if (!ebb.loaded) return <p className="text-[14px] text-muted">Reading the line from the network…</p>;
+  if (!all.length) return <p className="text-[14px] text-muted">Nobody is buying right now. Our test buyers come back within a few minutes.</p>;
   return (
     <ul className="flex flex-col gap-4">
       {all.map((b, i) => (
@@ -53,12 +54,12 @@ export function Fills({ fills, fee, filled }: { fills: Fill[]; fee: number; fill
     <div className="flex flex-col gap-3">
       <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
         {fills.map((f, i) => (
-          <span key={f.who} className={`${tones[i]} transition-[flex-grow] duration-700 ease-ebb`} style={{ flexGrow: Math.max(f.usdc / filled, 0.02), flexBasis: 0 }} />
+          <span key={`${f.who}-${i}`} className={`${tones[i]} transition-[flex-grow] duration-700 ease-ebb`} style={{ flexGrow: Math.max(f.usdc / filled, 0.02), flexBasis: 0 }} />
         ))}
       </div>
       <ul>
         {fills.map((f, i) => (
-          <li key={f.who} className="tabular flex items-start gap-2.5 py-2 text-[14px]">
+          <li key={`${f.who}-${i}`} className="tabular flex items-start gap-2.5 py-2 text-[14px]">
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tones[i]}`} />
             <span className="min-w-0 flex-1">
               {f.who}
@@ -114,18 +115,26 @@ export function Ebbing({ now, atOpening }: { now: number; atOpening: number }) {
 
 /** Orders still waiting for the other side. Renders nothing when there are none. */
 export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
-  const demo = useDemo();
-  const [note, setNote] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
-  const list = demo.connected ? demo.orders.filter((o) => !side || o.side === side) : [];
-  if (!list.length && !note) return null;
+  const ebb = useEbb();
+  const [note, setNote] = useState<string | null>(null);
+  const act = useAct();
+  const [doing, setDoing] = useState("");
+  const list = ebb.orders.filter((o) => !side || o.side === side);
+  if (!list.length && !note && !act.error) return null;
 
+  const keyOf = (o: Order, what: "meet" | "cancel") => `${what}-${o.side}-${o.id}`;
   const meet = (o: Order) => {
-    const trade = demo.meet(o.id);
-    setNote(
-      trade
-        ? { tone: "good", text: trade.side === "sell" ? `Done. You sold ${money(trade.shares)} LXF for ${money(trade.usdc)} USDC.` : `Done. You bought ${money(trade.shares)} LXF for ${money(trade.usdc)} USDC.` }
-        : { tone: "bad", text: `Nothing moved. Your wallet no longer holds the ${o.side === "sell" ? "LXF" : "USDC"} for this order.` },
-    );
+    setDoing(keyOf(o, "meet"));
+    setNote(null);
+    void act.run(async () => {
+      const trade = await ebb.meet(o);
+      setNote(trade ? `Done. You ${trade.side === "sell" ? "sold" : "bought"} ${money(trade.shares)} LXF for ${money(trade.usdc)} USDC.` : "Done. It shows up in your activity in a moment.");
+    });
+  };
+  const cancel = (o: Order) => {
+    setDoing(keyOf(o, "cancel"));
+    setNote(null);
+    void act.run(() => ebb.cancel(o));
   };
 
   return (
@@ -134,30 +143,30 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
       <p className="pt-1 text-[14px] text-muted">{side === "sell" ? "Your shares stay in your wallet until someone buys them." : side === "buy" ? "Your USDC stays in your wallet until someone sells to you." : "Everything stays in your wallet until someone trades with you."}</p>
       <ul className="divide-y divide-line">
         {list.map((o) => {
-          const ready = covered(o, demo);
+          const doingThis = (what: "meet" | "cancel") => act.busy && doing === keyOf(o, what);
           return (
-            <li key={o.id} className="flex flex-col gap-3 py-4">
+            <li key={`${o.side}-${o.id}`} className="flex flex-col gap-3 py-4">
               <span className="tabular flex items-start justify-between gap-3 text-[15px]">
                 <span>
                   <span className="font-medium">{o.side === "sell" ? `Sell ${money(o.amount)} LXF` : `Buy with ${money(o.amount)} USDC`}</span>
                   <span className="block text-[14px] text-muted">
                     {o.ticket ? "Return ticket, at full price" : atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off right now`}
                   </span>
-                  {ready < o.amount && <span className="block text-[14px] text-[#8a4b08]">Your wallet covers {money(ready)} of it.</span>}
+                  {o.covered < o.amount - 0.005 && <span className="block text-[14px] text-[#8a4b08]">Your wallet covers {money(o.covered)} of it.</span>}
                 </span>
                 <span className="shrink-0 text-[13px] text-muted">Ends in {daysText((o.expiresAt - Date.now()) / 86_400_000)}</span>
               </span>
               <span className="flex flex-wrap gap-2">
-                <Action tone="paper" onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">Simulate a {o.side === "sell" ? "buyer" : "seller"}</Action>
-                <button type="button" onClick={() => { demo.cancel(o.id); setNote(null); }} className="min-h-11 rounded-[13px] px-4 text-[14px] font-medium text-muted hover:bg-paper hover:text-text">
-                  Cancel
+                <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? `The test ${o.side === "sell" ? "buyer" : "seller"} is on the way…` : `Bring a test ${o.side === "sell" ? "buyer" : "seller"}`}</Action>
+                <button type="button" disabled={act.busy} onClick={() => cancel(o)} className="min-h-11 rounded-[13px] px-4 text-[14px] font-medium text-muted enabled:hover:bg-paper enabled:hover:text-text">
+                  {doingThis("cancel") ? waitingFor(ebb.wallet) : "Cancel"}
                 </button>
               </span>
             </li>
           );
         })}
       </ul>
-      {note && <div className={list.length ? "" : "pt-4"}><Notice tone={note.tone}>{note.text}</Notice></div>}
+      {(note || act.error) && <div className={list.length ? "" : "pt-4"}><Notice tone={act.error ? "bad" : "good"}>{act.error ?? note}</Notice></div>}
     </section>
   );
 }

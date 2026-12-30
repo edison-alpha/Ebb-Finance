@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Orders } from "@/components/app/book";
 import { Figures, Page, Pair, Panel, Segmented, TradePill } from "@/components/app/ui";
 import { day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
-import { useDemo } from "@/lib/app/store";
+import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 
 const empty = {
@@ -18,21 +18,21 @@ const empty = {
 const sum = (trades: Trade[], key: "usdc" | "shares") => trades.reduce((n, t) => n + t[key], 0);
 
 export default function ActivityPage() {
-  const demo = useDemo();
+  const ebb = useEbb();
   const now = useNow();
   const [filter, setFilter] = useState<keyof typeof empty>("all");
-  const trades = demo.trades.filter((t) => filter === "all" || t.side === filter);
-  const sold = demo.trades.filter((t) => t.side === "sell");
+  const trades = ebb.trades.filter((t) => filter === "all" || t.side === filter);
+  const sold = ebb.trades.filter((t) => t.side === "sell");
 
   return (
     <Page title="Your activity" body="What you sold, what you bought, and what is still waiting.">
-      {demo.ready && demo.trades.length > 0 && (
+      {ebb.ready && ebb.trades.length > 0 && (
         <div className="grain relative isolate rounded-card bg-ultra p-5 text-white sm:px-7 sm:py-6">
           <div className="relative">
             <Figures
               items={[
                 ["From your sales", `${money(sum(sold, "usdc"), 0)} USDC`],
-                ["Shares bought", `${money(sum(demo.trades.filter((t) => t.side === "buy"), "shares"), 0)} LXF`],
+                ["Shares bought", `${money(sum(ebb.trades.filter((t) => t.side === "buy"), "shares"), 0)} LXF`],
                 ...(sold.length ? [["Average cost of selling", pctText(sold.reduce((n, t) => n + t.bps * t.shares, 0) / sum(sold, "shares"))] as [string, string]] : []),
               ]}
             />
@@ -44,7 +44,7 @@ export default function ActivityPage() {
 
       <Panel className="flex flex-col gap-3 !p-3 sm:!p-4">
         <Segmented label="Filter activity" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "sell", label: "Sold" }, { value: "buy", label: "Bought" }]} />
-        {!demo.ready ? (
+        {!ebb.ready || (ebb.connected && !ebb.loaded) ? (
           <p className="p-6 text-muted">Loading your activity…</p>
         ) : trades.length === 0 ? (
           <div className="flex flex-col items-center gap-2 p-10 text-center">

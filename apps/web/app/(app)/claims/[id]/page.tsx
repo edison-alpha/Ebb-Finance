@@ -4,15 +4,16 @@ import { ArrowLeftIcon } from "@moebicon/pro/icons/arrow-left";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Fills } from "@/components/app/book";
-import { Action, Hash, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
-import { money, pctText, when } from "@/lib/app/model";
-import { useDemo } from "@/lib/app/store";
+import { Action, Hash, Notice, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
+import { money, pctText, receiptName, when } from "@/lib/app/model";
+import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { NAV } from "@/lib/site";
 
 export default function ReceiptPage() {
   const { id } = useParams<{ id: string }>();
-  const demo = useDemo();
-  const trade = demo.trades.find((t) => t.id === Number(id));
+  const ebb = useEbb();
+  const trade = ebb.trades.find((t) => t.id === id);
+  const act = useAct();
 
   const back = (
     <Link href="/claims" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-brand">
@@ -20,8 +21,8 @@ export default function ReceiptPage() {
     </Link>
   );
 
-  if (!demo.ready) return <Page back={back} title={`Receipt #${id}`} body="Loading the receipt…">{null}</Page>;
-  if (!trade) return <Page back={back} title="Receipt not found" body={`This browser has no receipt #${id}. Resetting the demo clears old ones.`}>{null}</Page>;
+  if (!ebb.ready || (ebb.connected && !ebb.loaded)) return <Page back={back} title={`Receipt ${receiptName(id)}`} body="Loading the receipt…">{null}</Page>;
+  if (!trade) return <Page back={back} title="Receipt not found" body="Only the account that made a trade sees its receipt here. Connect that account and open this page again.">{null}</Page>;
 
   const sale = trade.side === "sell";
   const gain = trade.shares * NAV - trade.usdc;
@@ -32,7 +33,7 @@ export default function ReceiptPage() {
   return (
     <Page
       back={back}
-      title={`Receipt #${trade.id}`}
+      title={`Receipt ${receiptName(trade.id)}`}
       body={sale ? "A finished sale. Nothing to repay and nothing left to wait for." : trade.redeemed ? "You cashed these shares in at the fund, for the full price." : "These shares are yours, with what the fund earns and its risk."}
     >
       <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -64,14 +65,15 @@ export default function ReceiptPage() {
             {trade.redeemed && <Row label="Cashed in"><Hash value={trade.redeemed.tx} /></Row>}
           </dl>
         )}
-        {!sale && !trade.redeemed && demo.connected && (
-          <Action tone="paper" disabled={trade.shares > demo.lxf} onClick={() => demo.redeem(trade.id)}>
-            {trade.shares > demo.lxf ? "You have sold these shares" : "Cash in at the fund (demo)"}
+        {!sale && !trade.redeemed && ebb.connected && (
+          <Action tone="paper" disabled={act.busy || trade.shares > ebb.lxf} onClick={() => act.run(() => ebb.redeem(trade))}>
+            {act.busy ? waitingFor(ebb.wallet) : trade.shares > ebb.lxf ? "You have sold these shares" : "Cash in at the fund"}
           </Action>
         )}
+        {act.error && <Notice tone="bad">{act.error}</Notice>}
       </Panel>
       </div>
-      <p className="text-center text-[13px] text-muted">This trade and its transaction numbers are simulated.</p>
+      <p className="text-center text-[13px] text-muted">Settled on the Stellar test network, with test money. Open the transaction to check it yourself.</p>
     </Page>
   );
 }

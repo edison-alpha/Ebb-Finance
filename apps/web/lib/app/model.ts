@@ -1,10 +1,15 @@
-// The pricing rules from the PRD, run on demo numbers. Nothing here touches a chain.
+// The contract's pricing rules, repeated here so a price can follow every keystroke.
+// Before anything is signed, the contract is asked for its own figure.
 import { type IssuerClock, issuerClock } from "@/lib/issuer-clock";
 import { NAV } from "@/lib/site";
 
 export const FEE_BPS = 1;
 export const QUOTE_SECONDS = 60;
 export const MAX_FILLS = 4;
+/** The smallest order the contract takes, in LXF or USDC. */
+export const MIN_ORDER = 10;
+/** How the account button looks at the end of the sell and buy forms. */
+export const openButton = "btn btn-brand inline-flex min-h-[54px] items-center justify-center rounded-control bg-brand px-5 text-[16px] font-medium text-white hover:bg-ultra disabled:opacity-45";
 
 /** A standing offer to buy. Its discount is a fixed part plus a yearly rate over the wait. */
 export type Bid = {
@@ -87,36 +92,23 @@ export function sharesFor(usdc: number, bids: Bid[], wait: number) {
 
 /** Something the visitor left standing. The money or shares stay in their wallet. */
 export type Order = {
-  id: number;
+  id: string;
   side: "sell" | "buy";
-  /** LXF for a sale, USDC for a purchase. */
+  /** What is left of it: LXF for a sale, USDC for a purchase. */
   amount: number;
+  /** How much of that the wallet can still pay. The assets never left it, so they may be gone. */
+  covered: number;
   base: number;
   rate: number;
-  createdAt: number;
   expiresAt: number;
   /** Placed from the receipt of an exit, to get back in. */
   ticket?: boolean;
 };
 
-export type Trade = {
-  id: number;
-  side: "sell" | "buy";
-  shares: number;
-  /** What the visitor was paid, or what they paid. */
-  usdc: number;
-  bps: number;
-  fee: number;
-  fills: Fill[];
-  createdAt: number;
-  tx: string;
-  /** Set once bought shares were handed to the issuer at NAV. */
-  redeemed?: { at: number; tx: string };
-};
+export type { Trade } from "@ebb/sdk";
 
-/** Looks like a hash, says what it is. */
-export const simHash = () =>
-  "sim-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+/** A receipt is named after its transaction. One transaction can hold more than one trade. */
+export const receiptName = (id: string) => `#${id.slice(0, 6)}${id.slice(64)}`;
 
 export const money = (n: number, digits = 2) => n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 /** Basis points as a percentage: 7.7 becomes "0.077%". */

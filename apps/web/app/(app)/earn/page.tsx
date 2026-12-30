@@ -2,20 +2,23 @@
 
 import { useState } from "react";
 import { Book, Ebbing, Orders } from "@/components/app/book";
+import { OpenAccount } from "@/components/app/open-account";
 import { Action, AmountField, Choice, Notice, Page, Panel, Quick, Segmented, TokenTag } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
-import { bidBps, day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
-import { useDemo } from "@/lib/app/store";
+import { bidBps, day, MIN_ORDER, money, openButton, pctText, type Trade, waitDays } from "@/lib/app/model";
+import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 import { NAV } from "@/lib/site";
 
 /** Shares the visitor bought, and what the issuer pays for them. */
 function Bought({ trades }: { trades: Trade[] }) {
-  const demo = useDemo();
+  const ebb = useEbb();
+  const act = useAct();
+  const [doing, setDoing] = useState("");
   return (
     <Panel>
       <h2 className="text-[17px] font-medium">Shares you bought</h2>
-      <p className="pt-1 text-[14px] text-muted">Keep them and earn what the fund earns, or cash them in at the fund for the full price.</p>
+      <p className="pt-1 text-[14px] text-muted">Keep them and earn what the fund earns, or cash them in at the fund for the full price. Our stand-in fund pays at once. A real one takes about a business day.</p>
       <ul className="divide-y divide-line">
         {trades.map((t) => (
           <li key={t.id} className="flex items-center justify-between gap-3 py-4 last:pb-0">
@@ -29,41 +32,46 @@ function Bought({ trades }: { trades: Trade[] }) {
             {t.redeemed ? (
               <span className="shrink-0 text-[14px] text-[#06734f]">Cashed in</span>
             ) : (
-              <Action tone="paper" disabled={t.shares > demo.lxf} onClick={() => demo.redeem(t.id)} className="shrink-0 !min-h-11 !rounded-[13px] !px-4 !text-[14px]">Cash in (demo)</Action>
+              <Action tone="paper" disabled={act.busy || t.shares > ebb.lxf} onClick={() => { setDoing(t.id); void act.run(() => ebb.redeem(t)); }} className="shrink-0 !min-h-11 !rounded-[13px] !px-4 !text-[14px]">{act.busy && doing === t.id ? waitingFor(ebb.wallet) : "Cash in"}</Action>
             )}
           </li>
         ))}
       </ul>
+      {act.error && <Notice tone="bad">{act.error}</Notice>}
     </Panel>
   );
 }
 
 export default function BuyPage() {
-  const demo = useDemo();
+  const ebb = useEbb();
   const now = useNow();
   const [mode, setMode] = useState<"nav" | "tide">("nav");
   const [base, setBase] = useState<"1" | "3" | "5">("1");
   const [rate, setRate] = useState<"0" | "300" | "500">("300");
   const [text, setText] = useState("");
   const [done, setDone] = useState("");
+  const act = useAct();
+  const trading = ebb.connected && !ebb.empty && !ebb.opening;
 
   const wait = now === null ? 1 : waitDays(now);
   const bid = mode === "nav" ? { base: 0, rate: 0 } : { base: Number(base), rate: Number(rate) };
   const bps = bidBps(bid, wait);
   const amount = Number(text) || 0;
-  const error = demo.connected && amount > demo.usdc ? `You hold ${money(demo.usdc)} USDC. Enter that or less.` : null;
-  const bought = demo.connected ? demo.trades.filter((t) => t.side === "buy") : [];
+  const error = !trading ? null : amount > ebb.usdc ? `You hold ${money(ebb.usdc)} USDC. Enter that or less.` : amount > 0 && amount < MIN_ORDER ? `The smallest order is ${MIN_ORDER} USDC.` : null;
+  const bought = ebb.connected ? ebb.trades.filter((t) => t.side === "buy") : [];
 
   const change = (raw: string) => {
     setText(raw);
     setDone("");
+    act.clear();
   };
-  const submit = () => {
-    if (!demo.connected) return demo.connect();
-    demo.placeBid(amount, bid.base, bid.rate);
-    setText("");
-    setDone(`You are in line with ${money(amount)} USDC. It has not left your wallet.`);
-  };
+  const submit = () =>
+    act.run(async () => {
+      const { shares, usdc, waiting } = await ebb.placeBid(amount, bid.base, bid.rate);
+      const bought = shares > 0 ? `You bought ${money(shares)} LXF for ${money(usdc)} USDC. ` : "";
+      setText("");
+      setDone(bought + (waiting > 0 ? `You are in line with ${money(waiting)} USDC. It has not left your wallet.` : ""));
+    });
 
   return (
     <Page
@@ -88,10 +96,10 @@ export default function BuyPage() {
           invalid={!!error}
           token={<TokenTag><ChainIcon name="usdc" size={26} /> USDC</TokenTag>}
           foot={
-            demo.connected && (
+            ebb.connected && (
               <>
-                <span className="tabular">Balance {money(demo.usdc)}</span>
-                <Quick onClick={() => change(String(Math.floor(demo.usdc * 100) / 100))}>Max</Quick>
+                <span className="tabular">Balance {money(ebb.usdc)}</span>
+                <Quick onClick={() => change(String(Math.floor(ebb.usdc * 100) / 100))}>Max</Quick>
               </>
             )
           }
@@ -125,13 +133,19 @@ export default function BuyPage() {
           </p>
         )}
 
-        <Action className="!min-h-[54px] !text-[16px]" disabled={!demo.ready || (demo.connected && (!amount || !!error))} onClick={submit}>
-          {!demo.connected ? "Open demo account to buy" : !amount ? "Enter an amount" : "Get in line to buy"}
-        </Action>
-        {done ? (
+        {trading ? (
+          <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy || !amount || !!error} onClick={submit}>
+            {act.busy ? waitingFor(ebb.wallet) : !amount ? "Enter an amount" : "Get in line to buy"}
+          </Action>
+        ) : (
+          <OpenAccount to=" to buy" className={openButton} />
+        )}
+        {act.error ? (
+          <Notice tone="bad">{act.error}</Notice>
+        ) : done ? (
           <Notice tone="good">{done}</Notice>
         ) : (
-          <p className="text-center text-[13px] text-muted">{demo.connected ? "Your USDC stays in your wallet until someone sells to you. After that, the shares and their risk are yours." : "Test money only. No wallet and no sign-up."}</p>
+          <p className="text-center text-[13px] text-muted">{trading ? "Your USDC stays in your wallet until someone sells to you. After that, the shares and their risk are yours." : "Test money only, on the Stellar test network."}</p>
         )}
       </Panel>
 

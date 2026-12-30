@@ -1,3 +1,7 @@
+import deployment from "@ebb/sdk/deployment.json";
+
+const onExplorer = (id: string) => `${deployment.network.explorer}/contract/${id}`;
+
 // Every destination on the landing page lives here. `null` means the page does
 // not exist yet: it renders as plain text instead of a dead link.
 export const links = {
@@ -13,15 +17,15 @@ export const links = {
   buy: "/earn",
   proof: "/proof",
   discord: "https://discord.gg/stellardev",
-  explorer: "https://stellar.expert/explorer/testnet",
-  faucet: "https://faucet.circle.com",
+  explorer: deployment.network.explorer,
+  contract: onExplorer(deployment.contracts.book),
   sdfReport: "https://stellar.org/blog/foundation-news/q3-2026-the-rail-put-to-work",
   benjiProspectus: "https://www.franklintempleton.com/forms-literature/download-preview/9001-P",
   brandKit: "/icons/ebb-mark.svg",
 } as const;
 
-/** What the product is today. Change it here once the contracts are deployed. */
-export const stage = { short: "Simulated demo", long: "Everything runs in your browser. No real money moves." } as const;
+/** What the product is today. */
+export const stage = { short: "Stellar test network", long: "The contracts are real, the money is not." } as const;
 
 export const navLinks = [
   { label: "How it works", href: links.how },
@@ -45,7 +49,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
     items: [
       { label: "Test the rules", href: links.proof },
       { label: "Safety rules", href: links.safety },
-      { label: "Contracts", href: null },
+      { label: "Contracts", href: "/proof#contracts" },
       { label: "Source code", href: null },
     ],
   },
@@ -53,7 +57,6 @@ export const footerLinks: { title: string; items: { label: string; href: string 
     title: "Elsewhere",
     items: [
       { label: "Testnet explorer", href: links.explorer },
-      { label: "USDC faucet", href: links.faucet },
       { label: "Stellar Discord", href: links.discord },
       { label: "Ebb logo", href: links.brandKit },
     ],
@@ -63,7 +66,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
 // Demo quote: a fixed NAV of 1.0000 so every figure on the page adds up.
 export const NAV = 1;
 
-/** The bids every demo starts from, on the landing page and in the app. */
+/** The bids our test buyers keep in line. The landing page counts with them, the app reads the real line. */
 export const demoBids = [
   { id: "nav", who: "Waiting investors", usdc: 6_000, base: 0, rate: 0 },
   { id: "a", who: "Trading firm A", usdc: 40_000, base: 1, rate: 300 },

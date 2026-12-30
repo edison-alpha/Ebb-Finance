@@ -6,23 +6,31 @@ import { TicketIcon } from "@moebicon/pro/icons/ticket";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Ebbing, Fills, Orders } from "@/components/app/book";
+import { OpenAccount } from "@/components/app/open-account";
 import { Action, AmountField, amountSize, Choice, Dialog, Hash, More, Notice, Page, Panel, Quick, Row, Segmented, TokenTag } from "@/components/app/ui";
 import { ChainIcon, LxfToken } from "@/components/icons/brand";
-import { day, discountBps, FEE_BPS, money, pctText, type Quote, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
-import { useDemo } from "@/lib/app/store";
+import { EbbError, type LiveQuote } from "@ebb/sdk";
+import { day, discountBps, FEE_BPS, MIN_ORDER, money, openButton, pctText, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
+import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 
+/** The contract stops a quote after 60 seconds. Settling takes a few of them. */
+const CONFIRM_SECONDS = 50;
+
+type Review = { mode: "now"; q: LiveQuote } | { mode: "queue"; shares: number };
 type Receipt = { trade: Trade | null; waiting: number };
 
 export default function ExitPage() {
-  const demo = useDemo();
+  const ebb = useEbb();
   const [text, setText] = useState("10000");
   const [mode, setMode] = useState<"now" | "queue">("now");
   const [slip, setSlip] = useState<"0.05" | "0.1" | "0.5">("0.1");
   const [now, setNow] = useState<number | null>(null);
   const [left, setLeft] = useState(QUOTE_SECONDS);
-  const [review, setReview] = useState<Quote | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [ticket, setTicket] = useState(false);
+  const [ticket, setTicket] = useState<string | null>(null);
+  const act = useAct();
+  const trading = ebb.connected && !ebb.empty && !ebb.opening;
 
   // A quote is good for a minute, then a fresh one is taken.
   useEffect(() => {
@@ -40,25 +48,51 @@ export default function ExitPage() {
   }, [left, review]);
 
   const shares = Number(text) || 0;
-  const q = now === null ? null : quote(shares, demo.bids, now);
-  const opening = q && quoteAt(shares, demo.bids, 1);
-  const error = demo.connected && shares > demo.lxf ? (demo.lxf ? `You hold ${money(demo.lxf, 0)} LXF. Enter that or less.` : "You have no LXF left to sell.") : null;
+  const q = now === null || !ebb.loaded ? null : quote(shares, ebb.bids, now);
+  const opening = q && quoteAt(shares, ebb.bids, 1);
+  const error = !trading
+    ? null
+    : shares > ebb.lxf
+      ? ebb.lxf
+        ? `You hold ${money(ebb.lxf, 0)} LXF. Enter that or less.`
+        : "You have no LXF left to sell."
+      : mode === "queue" && shares > 0 && shares < MIN_ORDER
+        ? `The smallest order is ${MIN_ORDER} LXF.`
+        : null;
   const valid = shares > 0 && !error;
   const queued = shares * (1 - FEE_BPS / 10_000);
   const depth = q ? Math.floor(q.gross - q.short) : 0;
   const short = valid && !!q && q.short > 0;
   const blocked = short && mode === "now";
   const receiveText = !q ? "…" : valid ? money(mode === "now" ? q.out : queued) : "0";
-  const metNow = q ? Math.min(shares, demo.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
-  const expired = !!review && mode === "now" && left <= 0;
+  const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
+  const expired = review?.mode === "now" && left <= 0;
 
-  const portion = (share: number) => setText(String(Math.floor(demo.lxf * share)));
-  const sign = () => {
-    setReceipt(mode === "now" ? { trade: demo.exit(review!), waiting: 0 } : demo.queueSell(review!.shares));
-    setReview(null);
-    setTicket(false);
-    setText("");
-  };
+  const portion = (share: number) => setText(String(Math.floor(ebb.lxf * share)));
+  const least = (r: LiveQuote) => r.out * (1 - Number(slip) / 100);
+  /** From here on the figures are the contract's own. */
+  const askPrice = (amount: number) =>
+    act.run(async () => {
+      const live = await ebb.quote(amount);
+      if (live.short > 0) {
+        setReview(null);
+        throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} LXF right now. Sell that much, or wait for full price.`, "short", 303);
+      }
+      setReview({ mode: "now", q: live });
+      setLeft(CONFIRM_SECONDS);
+    });
+  const sign = (r: Review) =>
+    act.run(async () => {
+      setReceipt(r.mode === "now" ? { trade: await ebb.exit(r.q, least(r.q)), waiting: 0 } : await ebb.queueSell(r.shares));
+      setReview(null);
+      setTicket(null);
+      setText("");
+    });
+  const takeTicket = (usdc: number) =>
+    act.run(async () => {
+      const { shares: bought, waiting } = await ebb.placeBid(usdc, 0, 0, true);
+      setTicket(waiting > 0 ? `You are in line to buy back with ${money(waiting)} USDC at full price.` : `You bought back ${money(bought)} LXF at full price.`);
+    });
 
   const aside = q && valid && (
     <>
@@ -102,13 +136,13 @@ export default function ExitPage() {
             id="amount"
             label="You sell"
             value={text}
-            onChange={setText}
+            onChange={(raw) => { setText(raw); act.clear(); }}
             invalid={!!error}
             token={<TokenTag><LxfToken size={26} /> LXF</TokenTag>}
             foot={
-              demo.connected && (
+              ebb.connected && (
                 <>
-                  <span className="tabular">Balance {money(demo.lxf, 0)}</span>
+                  <span className="tabular">Balance {money(ebb.lxf, 0)}</span>
                   <span className="flex gap-1.5">
                     <Quick onClick={() => portion(0.5)}>Half</Quick>
                     <Quick onClick={() => portion(1)}>Max</Quick>
@@ -136,7 +170,7 @@ export default function ExitPage() {
           <Choice
             name="mode"
             checked={mode === "now"}
-            onPick={() => setMode("now")}
+            onPick={() => { setMode("now"); act.clear(); }}
             title="Sell now"
             body="The money arrives right away"
             value={q && valid ? (short ? "Not enough" : `Costs ${money(q.gross - q.out)}`) : undefined}
@@ -145,7 +179,7 @@ export default function ExitPage() {
           <Choice
             name="mode"
             checked={mode === "queue"}
-            onPick={() => setMode("queue")}
+            onPick={() => { setMode("queue"); act.clear(); }}
             title="Wait for full price"
             body={q && valid && metNow > 0 ? (metNow < shares ? `${money(metNow, 0)} LXF sells now, the rest waits` : "All of it sells now") : "Sells when a buyer comes"}
             value={q && valid ? `Costs ${money(shares - queued)}` : undefined}
@@ -172,20 +206,22 @@ export default function ExitPage() {
           </More>
         )}
 
-        <Action
-          className="!min-h-[54px] !text-[16px]"
-          disabled={!q || !demo.ready || (demo.connected && (!valid || blocked))}
-          onClick={() => {
-            if (!demo.connected) return demo.connect();
-            setReview(q);
-            setLeft(QUOTE_SECONDS);
-          }}
-        >
-          {!demo.connected ? "Open demo account to sell" : !shares ? "Enter an amount" : mode === "now" ? "Review sale" : "Review order"}
-        </Action>
+        {act.error && !review && !receipt && <Notice tone="bad">{act.error}</Notice>}
+        {trading ? (
+          <Action
+            className="!min-h-[54px] !text-[16px]"
+            aria-busy={act.busy}
+            disabled={act.busy || !q || !valid || blocked}
+            onClick={() => (mode === "now" ? askPrice(shares) : setReview({ mode, shares }))}
+          >
+            {act.busy ? "Asking for the price…" : !shares ? "Enter an amount" : mode === "now" ? "Review sale" : "Review order"}
+          </Action>
+        ) : (
+          <OpenAccount to=" to sell" className={openButton} />
+        )}
         <p className="text-center text-[13px] text-muted">
-          {!demo.connected
-            ? "Test money only. No wallet and no sign-up."
+          {!trading
+            ? "Test money only, on the Stellar test network."
             : mode === "now"
               ? `LXF is a made-up fund. One share is worth 1 USDC.${valid ? ` Price updates in ${Math.max(0, left)} s.` : ""}`
               : "Your shares stay in your wallet while you wait."}
@@ -194,31 +230,32 @@ export default function ExitPage() {
 
       <Orders side="sell" wait={q?.waitDays ?? 1} />
 
-      <Dialog open={!!review} onClose={() => setReview(null)} title={mode === "now" ? "Review sale" : "Review order"}>
-        {review && mode === "now" && (
+      <Dialog open={!!review} onClose={() => setReview(null)} title={review?.mode === "queue" ? "Review order" : "Review sale"}>
+        {review?.mode === "now" && (
           <>
             <div>
               <p className="text-[14px] text-muted">You receive</p>
-              <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{money(review.out)} USDC</p>
+              <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{money(review.q.out)} USDC</p>
             </div>
             <dl>
-              <Row label="You sell">{money(review.shares)} LXF</Row>
-              <Row label="Sold at full price">{money(review.crossed)} LXF</Row>
-              <Row label="Sold to trading firms">{money(review.gross - review.crossed)} LXF</Row>
-              <Row label="Total cost">{money(review.gross - review.out)} USDC ({pctText(review.bps)})</Row>
-              <Row label="Never less than">{money(review.out * (1 - Number(slip) / 100))} USDC</Row>
+              <Row label="You sell">{money(review.q.shares)} LXF</Row>
+              <Row label="Sold at full price">{money(review.q.crossed)} LXF</Row>
+              <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} LXF</Row>
+              <Row label="Total cost">{money(review.q.gross - review.q.out)} USDC ({pctText(review.q.bps)})</Row>
+              <Row label="Never less than">{money(least(review.q))} USDC</Row>
             </dl>
-            {expired ? (
-              <Action tone="paper" className="!min-h-[54px]" onClick={() => { const t = Date.now(); setNow(t); setLeft(QUOTE_SECONDS); setReview(quote(review.shares, demo.bids, t)); }}>
-                This price is too old. Get a new one
+            {act.error && <Notice tone="bad">{act.error}</Notice>}
+            {!act.busy && (expired || act.error) ? (
+              <Action tone="paper" className="!min-h-[54px]" onClick={() => askPrice(review.q.shares)}>
+                {expired ? "This price is too old. Get a new one" : "Get a new price"}
               </Action>
             ) : (
-              <Action className="!min-h-[54px] !text-[16px]" onClick={sign}>Confirm sale</Action>
+              <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy} onClick={() => sign(review)}>{act.busy ? waitingFor(ebb.wallet) : "Confirm sale"}</Action>
             )}
-            <p className="tabular text-center text-[13px] text-muted">{expired ? "Nothing was sold." : `This price is yours for ${left} s. It is a sale, not a loan.`}</p>
+            <p className="tabular text-center text-[13px] text-muted">{act.busy ? "This takes about five seconds." : expired ? "Nothing was sold." : `This price is yours for ${left} s. It is a sale, not a loan.`}</p>
           </>
         )}
-        {review && mode === "queue" && (
+        {review?.mode === "queue" && (
           <>
             <dl>
               <Row label="Sells right now" strong>{money(metNow)} LXF</Row>
@@ -227,7 +264,8 @@ export default function ExitPage() {
               <Row label="Ends after">7 days</Row>
             </dl>
             <p className="text-[14px] text-muted">A buyer is not guaranteed. Waiting shares stay in your wallet, so you can cancel or go to the fund at any time.</p>
-            <Action className="!min-h-[54px] !text-[16px]" onClick={sign}>Confirm and get in line</Action>
+            {act.error && <Notice tone="bad">{act.error}</Notice>}
+            <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy} onClick={() => sign(review)}>{act.busy ? waitingFor(ebb.wallet) : "Confirm and get in line"}</Action>
           </>
         )}
       </Dialog>
@@ -239,7 +277,7 @@ export default function ExitPage() {
               <div className="flex flex-col items-center gap-3 py-1 text-center">
                 <span className="grid size-14 place-items-center rounded-full bg-mint text-white"><CheckIcon size={28} strokeWidth={2.6} animate /></span>
                 <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{money(receipt.trade.usdc)} USDC</p>
-                <p className="text-[15px] text-muted">In your wallet (simulated). Nothing to repay.</p>
+                <p className="text-[15px] text-muted">In your wallet. Nothing to repay.</p>
               </div>
             )}
             {receipt.waiting > 0 && (
@@ -250,7 +288,7 @@ export default function ExitPage() {
             {receipt.trade &&
               (ticket ? (
                 <Notice tone="good">
-                  You are in line to buy back with {money(receipt.trade.usdc)} USDC at full price. See it on <Link href="/earn" className="underline">Buy</Link>.
+                  {ticket} See it on <Link href="/earn" className="underline">Buy</Link>.
                 </Notice>
               ) : (
                 <div className="flex flex-col gap-3 rounded-[20px] bg-brand/8 p-4">
@@ -261,7 +299,8 @@ export default function ExitPage() {
                       A return ticket puts you in line to buy your shares back at full price. It works once someone else sells, so it is not guaranteed.
                     </span>
                   </p>
-                  <Action tone="paper" onClick={() => { demo.placeBid(receipt.trade!.usdc, 0, 0, true); setTicket(true); }}>Take a return ticket</Action>
+                  {act.error && <Notice tone="bad">{act.error}</Notice>}
+                  <Action tone="paper" aria-busy={act.busy} disabled={act.busy || receipt.trade.usdc < MIN_ORDER} onClick={() => takeTicket(receipt.trade!.usdc)}>{act.busy ? waitingFor(ebb.wallet) : "Take a return ticket"}</Action>
                 </div>
               ))}
             <Action className="!min-h-[54px] !text-[16px]" onClick={() => setReceipt(null)}>Done</Action>

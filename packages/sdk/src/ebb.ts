@@ -1,0 +1,215 @@
+import { Chain, type ContractName, type Sent, type Signer, spec } from "./chain.ts";
+import { type EbbEvent, readEvent, toTrades } from "./trades.ts";
+import { fromUnits, toBps, toUnits } from "./units.ts";
+
+export type Deployment = {
+  network: { name: string; rpcUrl: string; passphrase: string; explorer: string };
+  /** Ledger the contracts were created in. Nothing happened before it. */
+  since: number;
+  contracts: { book: string; guard: string; issuer: string };
+  tokens: { lxf: string; usdc: string };
+  /** Names for the accounts we run ourselves. */
+  people: Record<string, string>;
+  /** Accounts and funds that exist only to show a rule at work. */
+  lab: { seller: string; stranger: string; staleFund: string; leakyFund: string };
+};
+
+export type BidRow = { id: string; owner: string; who: string; usdc: number; left: number; base: number; rate: number; expiresAt: number };
+export type AskRow = { id: string; owner: string; who: string; shares: number; left: number; expiresAt: number };
+export type Line = { bids: BidRow[]; asks: AskRow[] };
+export type Price = { nav: number; asOf: number; validUntil: number };
+
+export type QuoteFill = { who: string; usdc: number; bps: number };
+export type LiveQuote = {
+  shares: number;
+  gross: number;
+  fills: QuoteFill[];
+  crossed: number;
+  fee: number;
+  /** Everything the seller gives up, fee included, over the part that is filled. */
+  bps: number;
+  out: number;
+  short: number;
+  waitDays: number;
+  /** The last moment this quote can be used, by the network's clock. */
+  expiresAt: number;
+};
+export type Placed = { id: string | null; shares: number; usdc: number; waiting: number };
+
+type RawQuote = {
+  shares: bigint; gross: bigint; crossed: bigint; fee: bigint; out: bigint; short: bigint; nav: bigint; wait: bigint; at: bigint;
+  fills: { buyer: string; shares: bigint; usdc: bigint; discount: bigint }[];
+};
+type RawBid = { id: bigint; owner: string; left: bigint; base_bps: number; rate_bps: number; expires_at: bigint };
+type RawAsk = { id: bigint; owner: string; left: bigint; expires_at: bigint };
+type RawBook = { bids: { bid: RawBid; usable: bigint }[]; asks: { ask: RawAsk; usable: bigint }[] };
+type RawPlaced = { id: bigint; shares: bigint; usdc: bigint; resting: bigint };
+
+export const QUOTE_SECONDS = 60;
+export const ORDER_DAYS = 7;
+const LEDGER_SECONDS = 5;
+/** Ledgers can close a little faster than 5 seconds, so an allowance gets 10% on top. */
+const ledgersFor = (seconds: number) => Math.ceil((seconds / LEDGER_SECONDS) * 1.1);
+
+export class Ebb {
+  readonly at: Deployment;
+  readonly chain: Chain;
+
+  constructor(deployment: Deployment) {
+    this.at = deployment;
+    this.chain = new Chain(deployment.network);
+  }
+
+  nameOf = (address: string) => this.at.people[address] ?? `${address.slice(0, 4)}…${address.slice(-4)}`;
+  txUrl = (hash: string) => `${this.at.network.explorer}/tx/${hash.slice(0, 64)}`;
+  accountUrl = (address: string) => `${this.at.network.explorer}/account/${address}`;
+  contractUrl = (id: string) => `${this.at.network.explorer}/contract/${id}`;
+
+  // Reading. Nobody has to sign anything for these.
+
+  async balances(who: string) {
+    const [lxf, usdc] = await Promise.all([this.chain.balance(this.at.tokens.lxf, who), this.chain.balance(this.at.tokens.usdc, who)]);
+    return { lxf: fromUnits(lxf), usdc: fromUnits(usdc) };
+  }
+
+  async price(): Promise<Price> {
+    const n = await this.read<{ price: bigint; as_of: bigint; valid_until: bigint }>("guard", "nav", { fund: this.at.tokens.lxf });
+    return { nav: fromUnits(n.price), asOf: Number(n.as_of) * 1000, validUntil: Number(n.valid_until) * 1000 };
+  }
+
+  async line(): Promise<Line> {
+    const book = await this.read<RawBook>("book", "book", { fund: this.at.tokens.lxf });
+    return {
+      bids: book.bids.map(({ bid: b, usable }) => ({
+        id: String(b.id), owner: b.owner, who: this.nameOf(b.owner), usdc: fromUnits(usable), left: fromUnits(b.left),
+        base: b.base_bps, rate: b.rate_bps, expiresAt: Number(b.expires_at) * 1000,
+      })),
+      asks: book.asks.map(({ ask: a, usable }) => ({
+        id: String(a.id), owner: a.owner, who: this.nameOf(a.owner), shares: fromUnits(usable), left: fromUnits(a.left), expiresAt: Number(a.expires_at) * 1000,
+      })),
+    };
+  }
+
+  async quote(shares: number, seller?: string): Promise<LiveQuote> {
+    return this.quoteOf(await this.read<RawQuote>("book", "quote", { fund: this.at.tokens.lxf, shares: toUnits(shares), seller }));
+  }
+
+  private quoteOf(q: RawQuote): LiveQuote {
+    const filled = Number(((q.shares * q.nav) / 10_000_000n) - ((q.short * q.nav) / 10_000_000n));
+    const worth = (shares: bigint) => fromUnits((shares * q.nav) / 10_000_000n);
+    return {
+      shares: fromUnits(q.shares),
+      gross: worth(q.shares),
+      fills: q.fills.map((f) => ({ who: this.nameOf(f.buyer), usdc: worth(f.shares), bps: toBps(f.discount) })),
+      crossed: fromUnits(q.crossed),
+      fee: fromUnits(q.fee),
+      bps: filled ? (1 - Number(q.out) / filled) * 10_000 : 0,
+      out: fromUnits(q.out),
+      short: worth(q.short),
+      waitDays: Number(q.wait) / 86_400,
+      expiresAt: (Number(q.at) + QUOTE_SECONDS) * 1000,
+    };
+  }
+
+  /** Every event since the contracts were made, or since `cursor`. The network keeps about 7 days. */
+  async events(cursor?: string): Promise<{ events: EbbEvent[]; cursor: string }> {
+    const { book, issuer } = this.at.contracts;
+    const filters = [{ type: "contract" as const, contractIds: [book, issuer] }];
+    const { server } = this.chain;
+    const { oldestLedger, latestLedger } = await server.getHealth();
+    const found: EbbEvent[] = [];
+    // One page can end early without being the last, so the cursor's own ledger decides.
+    for (let page = 0; page < 200; page++) {
+      const limit = 1_000;
+      const got = await server.getEvents(cursor ? { filters, cursor, limit } : { filters, startLedger: Math.max(oldestLedger + 10, this.at.since), limit });
+      for (const e of got.events) {
+        const event = readEvent(e.contractId?.contractId() === issuer ? "issuer" : "book", e);
+        if (event) found.push(event);
+      }
+      const reached = Number(BigInt(got.cursor.split("-")[0]) >> 32n);
+      const stuck = got.cursor === cursor;
+      cursor = got.cursor;
+      if (stuck || (got.events.length < limit && reached >= latestLedger)) break;
+    }
+    return { events: found, cursor: cursor! };
+  }
+
+  trades = (events: EbbEvent[], account: string) => toTrades(events, account, this.nameOf);
+
+  // Acting. Each of these asks the signer once.
+
+  /** Test XLM for the network's own fees. An account does not exist before it has some. */
+  async fund(address: string) {
+    if (!(await this.chain.exists(address))) await this.chain.server.fundAddress(address);
+  }
+
+  /** Test money, trustlines and the fund's approval. Also fills the balances up again. */
+  async openAccount(signer: Signer) {
+    await this.fund(signer.address);
+    return this.act("issuer", "open_account", { user: signer.address }, signer);
+  }
+
+  async exit(signer: Signer, quote: Pick<LiveQuote, "shares" | "expiresAt">, minUsdc: number): Promise<Sent<LiveQuote>> {
+    const sent = await this.act<RawQuote>("book", "exit", {
+      seller: signer.address, fund: this.at.tokens.lxf, shares: toUnits(quote.shares), min_usdc_out: toUnits(minUsdc),
+      expires_at: BigInt(quote.expiresAt / 1000), to: signer.address,
+    }, signer);
+    return { ...sent, value: this.quoteOf(sent.value) };
+  }
+
+  async placeAsk(signer: Signer, shares: number): Promise<Sent<Placed>> {
+    const { lxf } = this.at.tokens;
+    const amount = toUnits(shares);
+    const args = { seller: signer.address, fund: lxf, shares: amount, ...(await this.terms(signer.address, "asks", amount)) };
+    return placed(await this.act<RawPlaced>("book", "place_ask", args, signer));
+  }
+
+  async placeBid(signer: Signer, usdc: number, base: number, rate: number): Promise<Sent<Placed>> {
+    const amount = toUnits(usdc);
+    const args = { buyer: signer.address, fund: this.at.tokens.lxf, max_usdc: amount, base_bps: base, rate_bps: rate, ...(await this.terms(signer.address, "bids", amount)) };
+    return placed(await this.act<RawPlaced>("book", "place_bid", args, signer));
+  }
+
+  cancelBid = (signer: Signer, id: string) => this.act<void>("book", "cancel_bid", { buyer: signer.address, fund: this.at.tokens.lxf, bid_id: BigInt(id) }, signer);
+  cancelAsk = (signer: Signer, id: string) => this.act<void>("book", "cancel_ask", { seller: signer.address, fund: this.at.tokens.lxf, ask_id: BigInt(id) }, signer);
+  cross = (signer: Signer, ask: string, bid: string) => this.act<bigint>("book", "cross", { fund: this.at.tokens.lxf, ask_id: BigInt(ask), bid_id: BigInt(bid) }, signer);
+
+  async redeem(signer: Signer, shares: number): Promise<Sent<number>> {
+    const sent = await this.act<bigint>("issuer", "redeem", { holder: signer.address, shares: toUnits(shares) }, signer);
+    return { ...sent, value: fromUnits(sent.value) };
+  }
+
+  /** When a new order ends, and an allowance that covers it next to the owner's other orders. */
+  private async terms(owner: string, side: "bids" | "asks", amount: bigint) {
+    const [book, { sequence }, now] = await Promise.all([
+      this.read<RawBook>("book", "book", { fund: this.at.tokens.lxf }),
+      this.chain.server.getLatestLedger(),
+      Date.now() / 1000,
+    ]);
+    const mine = (side === "bids" ? book.bids.map((b) => b.bid) : book.asks.map((a) => a.ask)).filter((o) => o.owner === owner);
+    const seconds = ORDER_DAYS * 86_400;
+    return {
+      expires_at: BigInt(Math.floor(now) + seconds),
+      allow: { amount: mine.reduce((sum, o) => sum + o.left, amount), until: sequence + ledgersFor(seconds) },
+    };
+  }
+
+  // The plumbing both kinds share.
+
+  read = <T>(name: "book" | "guard" | "issuer", method: string, args: object = {}, from?: string) => this.chain.read<T>(name, this.at.contracts[name], method, args, from);
+
+  async act<T = void>(name: "book" | "guard" | "issuer", method: string, args: object, signer: Signer): Promise<Sent<T>> {
+    return this.actOn<T>(name, this.at.contracts[name], method, args, signer);
+  }
+
+  async actOn<T = void>(name: ContractName, id: string, method: string, args: object, signer: Signer): Promise<Sent<T>> {
+    const sent = await this.chain.send(this.chain.call(name, id, method, args), signer);
+    const value = sent.value && spec(name).funcResToNative(method, sent.value);
+    return { ...sent, value: value && typeof value === "object" && "unwrap" in value ? value.unwrap() : value };
+  }
+}
+
+function placed(sent: Sent<RawPlaced>): Sent<Placed> {
+  const p = sent.value;
+  return { ...sent, value: { id: p.id ? String(p.id) : null, shares: fromUnits(p.shares), usdc: fromUnits(p.usdc), waiting: fromUnits(p.resting) } };
+}
