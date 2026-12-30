@@ -118,10 +118,10 @@ function Cover({ title, body, busy, onClose }: { title: string; body: string; bu
 export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ebb = useEbb();
   const [asking, setAsking] = useState("");
-  const title = !ebb.connected ? "Connect a wallet" : ebb.wallet ? "Your wallet" : "Demo account";
+  const title = !ebb.connected ? "Connect a wallet" : ebb.wallet ? "Your wallet" : "Instant account";
   const body = !ebb.connected
     ? "Pick the Stellar wallet you want to trade with."
-    : ebb.wallet ? `Connected with ${ebb.wallet.name}.` : "Its key is kept in this browser, for test money only.";
+    : ebb.wallet ? `Connected with ${ebb.wallet.name}.` : "Its key is kept in this browser. Use it on testnet only.";
 
   return (
     <Dialog open={open} onClose={onClose} title={title} cover={<Cover title={title} body={body} busy={!!asking} onClose={onClose} />}>
@@ -136,11 +136,11 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
               {ebb.funds.map((f) => <Row key={f.code} label={`${f.name} (${f.code})`} strong>{money(ebb.sharesOf(f.code))}</Row>)}
               <Row label="Digital dollars (USDC)" strong>{money(ebb.usdc)}</Row>
             </dl>
-            <p className="pt-2 text-[13px] text-muted">{ebb.wallet ? `Set ${ebb.wallet.name} to the Stellar test network. ${ebb.empty || ebb.opening ? "Then get test money: you approve it once in your wallet." : "You approve every step there."}` : "Test money on the Stellar test network. It is worth nothing."}</p>
+            <p className="pt-2 text-[13px] text-muted">{ebb.wallet ? `Set ${ebb.wallet.name} to the Stellar test network. ${ebb.empty || ebb.opening ? "Then add testnet funds: you approve it once in your wallet." : "You approve every step there."}` : "Testnet balances have no cash value."}</p>
           </div>
           {ebb.problem && <Notice tone="bad">{ebb.problem}</Notice>}
           <div className="grid grid-cols-2 gap-2.5">
-            <Action tone={ebb.empty ? "brand" : "paper"} disabled={ebb.opening} onClick={ebb.fill}>{ebb.step ?? (ebb.empty ? "Get test money" : "Refill test money")}</Action>
+            <Action tone={ebb.empty ? "brand" : "paper"} disabled={ebb.opening} onClick={ebb.fill}>{ebb.step ?? (ebb.empty ? "Add testnet funds" : "Refill balance")}</Action>
             <Action tone="paper" onClick={() => { ebb.disconnect(); onClose(); }}>Disconnect</Action>
           </div>
         </>
@@ -156,11 +156,11 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
             >
               <EbbMark size={30} className="shrink-0" />
               <span>
-                <span className="block text-[16px] font-medium">Demo account</span>
+                <span className="block text-[16px] font-medium">Instant account</span>
                 <span className="block text-[13px]">No wallet needed, ready in a few seconds</span>
               </span>
             </button>
-            <p className="text-center text-[13px] text-muted">Either way, you trade with test money.</p>
+            <p className="text-center text-[13px] text-muted">Ebb runs on Stellar testnet for now.</p>
           </div>
         </>
       )}

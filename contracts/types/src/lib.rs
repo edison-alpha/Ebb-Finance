@@ -51,12 +51,24 @@ pub struct NavReport {
     pub as_of: u64,
 }
 
+/// One price source: its Ed25519 key, and the SHA-256 of its ML-DSA-65 key.
+/// The full key is 1,952 bytes, so it travels with each signature and only its hash is kept.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NavSigner {
+    pub key: BytesN<32>,
+    pub pq_hash: BytesN<32>,
+}
+
+/// Both signatures cover the same message. Neither counts without the other.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NavSig {
     pub signer: BytesN<32>,
     pub price: i128,
     pub sig: BytesN<64>,
+    pub pq_key: BytesN<1952>,
+    pub pq_sig: BytesN<3309>,
 }
 
 #[contracttype]

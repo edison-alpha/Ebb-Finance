@@ -18,19 +18,32 @@ There is no pool. Bids are promises: the money stays in the buyer's own wallet u
 | Part | Status |
 | --- | --- |
 | Matching, pricing, settlement (`ebb_book`) | Real contract on Stellar testnet |
-| Price check, 2 of 3 signatures (`nav_guard`) | Real contract on Stellar testnet |
+| Price check, 2 of 3 sources, each signing with Ed25519 and ML-DSA-65 (`nav_guard`) | Real contract on Stellar testnet |
 | Every sale, order and refusal in the app | Real testnet transactions, or a simulation against the real contract where the app says so |
 | The BENJI numbers | Real, from mainnet. Scripts and data are in `evidence/` |
-| The five funds (LXF, TRF, BDF, CRF, PRF) and their issuers (`mock_issuer`, `mock_funds`) | Made up. Stand-ins that approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
+| The six funds (BENJI, USTBL, USDY, USTRY, CETES, TESOURO) and their issuers (`mock_issuer`, `mock_funds`) | Our own testnet versions, with the tickers and logos of real funds on Stellar and a fixed price of 1 USDC. The real issuers are not involved. Stand-ins approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
 
 The code has not been audited. Nothing here holds real money.
 
+## Quantum readiness
+
+Stellar can check ML-DSA-65 signatures inside contracts since Protocol 30 ([guide](https://developers.stellar.org/docs/build/quantum-readiness)). What that means for Ebb:
+
+| Part | State |
+| --- | --- |
+| Fund prices | Done. `nav_guard` checks signatures itself, so it was the part at risk. Every price source now signs each price with Ed25519 and with ML-DSA-65, and the contract needs both. Forging one is not enough |
+| New keys | Done. The admin can replace a source's keys without a new contract |
+| Selling, buying, cancelling | No change needed in `ebb_book`. It uses `require_auth`, so it leaves the kind of signature to the account. A smart account with ML-DSA keys should work, but we have not tested one |
+| Ordinary wallets, and our own admin and API accounts | Not yet. They sign with Ed25519 until Stellar adds quantum-safe signers for them, planned for 2027 |
+
+The contract keeps only a hash of each ML-DSA key, because the key itself is 1,952 bytes. The key travels with the price.
+
 ## Try it
 
-Open the app, press **Open demo account**, pick a fund, sell some of it, then look at **Proof** for the contracts, a recorded run and five sales the network refused.
+Open the app, press **Open account**, pick a fund, sell some of it, then look at **Proof** for the contracts, a recorded run and five sales the network refused.
 
 Addresses are in [`packages/sdk/src/deployment.json`](packages/sdk/src/deployment.json), the recorded transactions in [`packages/sdk/src/story.json`](packages/sdk/src/story.json).
 

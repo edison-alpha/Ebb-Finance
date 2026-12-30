@@ -90,6 +90,8 @@ export default function HomePage() {
     <>
       <Banner amount={shown} q={q} />
 
+      <FundList shares={shown} now={now} />
+
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid min-w-0 xl:col-start-2 xl:row-start-1">
           <QuickSale text={text} setText={setText} shares={shares} q={q} />
@@ -98,9 +100,7 @@ export default function HomePage() {
           <Week shares={shown} />
         </div>
 
-        <div className="min-w-0 xl:col-span-2 xl:row-start-2"><FundList shares={shown} now={now} /></div>
-
-        <section className={`${card} min-w-0 overflow-hidden xl:col-start-1 xl:row-start-3`}>
+        <section className={`${card} min-w-0 overflow-hidden xl:col-start-1 xl:row-start-2`}>
           <CardHead text="Recent activity" href="/claims" action="View all" />
           {ebb.trades.length === 0 ? (
             <p className="p-5 text-[14px] text-muted sm:px-6">Nothing has moved yet. Your first sale or purchase shows up here.</p>
@@ -132,7 +132,7 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className={`${card} xl:col-start-2 xl:row-start-3`}>
+        <section className={`${card} xl:col-start-2 xl:row-start-2`}>
           <CardHead text={`Who is buying ${ebb.fund.code}`} href="/earn" action="Join them" />
           <div className="px-5 pb-6 pt-3 sm:px-6"><Book wait={q?.waitDays ?? 1} /></div>
         </section>

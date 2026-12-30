@@ -1,5 +1,5 @@
 #![no_std]
-//! More made-up funds, next to LXF. It approves accounts, hands out test shares and pays out.
+//! More made-up funds, next to BENJI. It approves accounts, hands out test shares and pays out.
 //! Nothing here is part of Ebb, and nothing here has value.
 use ebb_types::{Error, GuardClient, UNIT};
 use soroban_sdk::{
@@ -11,7 +11,7 @@ use soroban_sdk::{
 pub const START_SHARES: i128 = 250_000 * UNIT;
 const TTL: u32 = 17_280 * 60;
 
-/// The stand-in that runs LXF and the test dollar.
+/// The stand-in that runs our BENJI and the test dollar.
 #[contractclient(name = "FirstIssuerClient")]
 pub trait FirstIssuer {
     fn open_account(env: Env, user: Address);

@@ -13,7 +13,7 @@ const ebb = new Ebb(deployment as Deployment);
 const { chain } = ebb;
 const { passphrase } = ebb.at.network;
 const { book } = ebb.at.contracts;
-const { lxf } = ebb.at.tokens;
+const { main } = ebb.at.tokens;
 
 type Refused = { kind: Attempt; code: number; tx: string };
 type Story = { book: string; at: string; steps: { title: string; tx: string }[]; refused: Refused[] };
@@ -36,7 +36,7 @@ async function run() {
 
   await step("A new holder gets approved and funded", ebb.openAccount(me));
   const quote = await ebb.quote(10_000, me.address);
-  await step("They sell 10,000 LXF, to a waiting investor and a trading firm", ebb.exit(me, quote, quote.out * 0.999));
+  await step("They sell 10,000 BENJI, to a waiting investor and a trading firm", ebb.exit(me, quote, quote.out * 0.999));
   const ask = await step("They offer 9,000 more and wait for full price", ebb.placeAsk(me, 9_000));
   if (ask.waiting > 0) await step("An investor buys the waiting shares", ebb.placeBid(buyer, ask.waiting, 0, 0));
   const ticket = await step("They take a return ticket for 2,000 USDC", ebb.placeBid(me, 2_000, 0, 0));
@@ -76,7 +76,7 @@ for (const kind of ["oldPrice", "notApproved", "expiredQuote", "belowMinimum", "
   // Asking for too much goes past every buyer, so its good twin has to reach all of them.
   const all = await ebb.quote(5_000_000, ebb.at.lab.seller);
   const shares = toUnits(kind === "tooMuch" ? Math.floor((all.gross - all.short) * 0.99) : 100);
-  const good = { ...bad, seller: ebb.at.lab.seller, to: ebb.at.lab.seller, fund: lxf, shares, min_usdc_out: 0n, expires_at: BigInt(Math.floor(Date.now() / 1000)) + 30n };
+  const good = { ...bad, seller: ebb.at.lab.seller, to: ebb.at.lab.seller, fund: main, shares, min_usdc_out: 0n, expires_at: BigInt(Math.floor(Date.now() / 1000)) + 30n };
   const build = async (source: string, args: object) =>
     new TransactionBuilder(await chain.server.getAccount(source), { fee: "10000", networkPassphrase: passphrase }).addOperation(chain.call("book", book, "exit", args)).setTimeout(90);
 
@@ -84,8 +84,8 @@ for (const kind of ["oldPrice", "notApproved", "expiredQuote", "belowMinimum", "
   assert.ok(rpc.Api.isSimulationSuccess(sim), `the good sale failed: ${JSON.stringify(sim)}`);
   const swaps = [
     [accountHex(good.seller), accountHex(bad.seller)],
-    [contractHex(lxf), contractHex(bad.fund)],
-    [await assetHex(lxf), await assetHex(bad.fund)],
+    [contractHex(main), contractHex(bad.fund)],
+    [await assetHex(main), await assetHex(bad.fund)],
   ];
   const swapped = swaps.reduce((data, [from, to]) => data.replaceAll(from, to), sim.transactionData.build().toXdr("hex"));
 
@@ -103,7 +103,7 @@ for (const kind of ["oldPrice", "notApproved", "expiredQuote", "belowMinimum", "
   const { instructions, diskReadBytes, writeBytes } = resources.build().resources;
   const fee = Number(sim.minResourceFee) * 4;
   resources.setResources(instructions * 2, diskReadBytes * 2, writeBytes * 2).setResourceFee(fee);
-  if (bad.fund !== lxf) {
+  if (bad.fund !== main) {
     // Another token also reads entries of its own, so its transfer is prepared too.
     const move = await chain.server.simulateTransaction(
       new TransactionBuilder(await chain.server.getAccount(bad.seller), { fee: "10000", networkPassphrase: passphrase }).addOperation(pull).setTimeout(90).build(),

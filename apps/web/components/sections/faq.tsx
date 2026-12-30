@@ -9,6 +9,10 @@ import { links } from "@/lib/site";
 
 const questions = [
   {
+    q: "Which assets can I sell on Ebb?",
+    a: "Tokens that are shares of a fund. The app has six: BENJI, USTBL, USDY, USTRY, CETES and TESOURO. They are our own testnet versions of real funds and bonds on Stellar, with the same names. Their issuers are not involved. To trade the real BENJI, Franklin Templeton would first have to approve Ebb.",
+  },
+  {
     q: "What are fund shares, USDC and the full price?",
     a: "A fund pools money and invests it, and a share is your part of it. USDC is a digital dollar issued by Circle. The full price is what the fund itself says one share is worth. Professionals call it NAV, short for net asset value.",
   },
@@ -37,8 +41,12 @@ const questions = [
     a: "No. It puts you in line to buy your shares back at full price, and it works only when someone else sells. If nobody does, you buy from the fund when it opens.",
   },
   {
+    q: "Is Ebb ready for quantum computers?",
+    a: "Partly. A large enough quantum computer could one day forge the signatures most blockchains use. So every fund price on Ebb already needs a second kind of signature, ML-DSA-65, which is built to withstand that. Your wallet is a separate matter: ordinary Stellar accounts cannot use such keys yet, and Stellar plans to add them in 2027.",
+  },
+  {
     q: "Is this live with real money?",
-    a: "No. The app trades on Stellar’s test network, with test money that is worth nothing. The programs there really run, but the funds are made up and nobody has audited Ebb yet.",
+    a: "No. The app trades on Stellar’s test network, with test money that is worth nothing. The programs there really run, but the fund tokens are our own test versions and nobody has audited Ebb yet.",
   },
 ];
 

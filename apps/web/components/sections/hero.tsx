@@ -115,8 +115,8 @@ export function Hero() {
           </BlurText>
         </h1>
         <div data-rise className="mt-5 flex flex-col gap-5 lg:mt-[clamp(12px,2.2*var(--svh),24px)] lg:items-center lg:gap-[clamp(14px,2.2*var(--svh),22px)]">
-          <p className="max-w-[40ch] text-balance text-[clamp(17px,1.35vw,20px)] font-light leading-[1.45] text-white/85 lg:max-w-none">
-            Need cash on a Saturday? Ebb swaps your fund shares for digital dollars with someone who wants in.
+          <p className="max-w-[42ch] text-balance text-[clamp(17px,1.35vw,20px)] font-light leading-[1.45] text-white/85 lg:max-w-[66ch]">
+            A fund pays you out only on business days. Ebb finds someone who buys your share right now, for digital dollars, even on a Saturday.
           </p>
           <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1 max-sm:*:px-4">
             <Button href={links.app} arrow>

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ChainIcon, LxfToken } from "@/components/icons/brand";
+import { ChainIcon, MainToken } from "@/components/icons/brand";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { useLive } from "@/components/sections/protocol-art";
 import { bidBps } from "@/lib/app/model";
@@ -50,11 +50,11 @@ export function Crossing() {
   return (
     <div ref={ref} className="flex flex-col gap-5">
       <div className="relative grid grid-cols-2 gap-2 sm:gap-24 lg:gap-20">
-        {wallet("Leaving the fund", met ? "5,999.40 USDC" : "6,000 LXF")}
-        {wallet("Joining the fund", met ? "6,000 LXF" : "6,000 USDC")}
+        {wallet("Leaving the fund", met ? "5,999.40 USDC" : "6,000 BENJI")}
+        {wallet("Joining the fund", met ? "6,000 BENJI" : "6,000 USDC")}
         <span aria-hidden className="absolute left-1/4 right-1/4 top-[78px] border-t-2 border-dashed border-brand/25" />
         <span className="absolute left-1/2 top-[78px] hidden -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-brand px-2.5 py-1.5 text-[12px] font-medium text-white sm:block">Full price</span>
-        {coin(met ? "79%" : "21%", <LxfToken size={36} />)}
+        {coin(met ? "79%" : "21%", <MainToken size={36} />)}
         {coin(met ? "21%" : "79%", <ChainIcon name="usdc" size={36} />)}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">

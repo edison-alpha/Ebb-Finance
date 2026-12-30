@@ -65,7 +65,7 @@ function Countdown() {
         ))}
       </div>
       <p className="tabular min-h-6 text-[15px] text-amber">
-        {clock && `Until the demo fund ${clock.open ? "closes" : "opens"}, ${clock.at} WIB`}
+        {clock && `Until our test funds ${clock.open ? "close" : "open"}, ${clock.at} WIB`}
       </p>
     </div>
   );
@@ -111,13 +111,13 @@ function FundTicker({ className = "" }: { className?: string }) {
     >
       <div data-track className="flex w-max">
         {[0, 1].map((copy) => (
-          <ul key={copy} aria-hidden={copy === 1} aria-label="Fund discounts right now" className="flex">
+          <ul key={copy} aria-hidden={copy === 1} aria-label="Discounts on our testnet funds right now" className="flex">
             {funds.map((fund) => (
               <li key={fund.ticker} className="flex items-center gap-3 whitespace-nowrap border-r border-white/15 px-8 py-6 text-[15px]">
                 <FundToken code={fund.ticker} size={26} />
                 <span className="font-medium">{fund.ticker}</span>
                 <span className="text-white/65">{fund.name}</span>
-                <span className="tabular text-aqua">{pctText(bidBps(fund, wait))} off</span>
+                <span className="tabular text-aqua">{pctText(bidBps(fund, wait))} off on testnet</span>
               </li>
             ))}
           </ul>

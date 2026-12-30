@@ -1,16 +1,18 @@
 "use client";
 
+import { ArrowDownIcon } from "@moebicon/pro/icons/arrow-down";
 import Link from "next/link";
 import { useState } from "react";
 import { Book, Ebbing, Orders } from "@/components/app/book";
 import { FundPicker } from "@/components/app/funds";
 import { OpenAccount } from "@/components/app/open-account";
-import { Action, AmountField, Choice, More, Notice, Page, Panel, Quick, Segmented, TokenTag } from "@/components/app/ui";
+import { Action, AmountField, amountSize, Choice, More, Notice, Page, Panel, Quick, Segmented, TokenTag } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
 import { bidBps, day, MIN_ORDER, money, openButton, pctText, type Trade, waitDays } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 import { NAV } from "@/lib/site";
+import { demoLines } from "@ebb/sdk/funds";
 
 /** Shares of this fund the visitor bought and still holds: one total, since every share is the same. */
 function Bought({ trades }: { trades: Trade[] }) {
@@ -94,6 +96,7 @@ export default function BuyPage() {
   const bps = bidBps(bid, wait);
   const amount = Number(text) || 0;
   const error = !trading ? null : amount > ebb.usdc ? `You hold ${money(ebb.usdc)} USDC. Enter that or less.` : amount > 0 && amount < MIN_ORDER ? `The smallest order is ${MIN_ORDER} USDC.` : null;
+  const gets = amount > 0 && !error ? money(amount / NAV / (1 - bps / 10_000)) : "0";
   const bought = ebb.connected ? ebb.trades.filter((t) => t.side === "buy" && t.fund === code) : [];
 
   const change = (raw: string) => {
@@ -124,16 +127,10 @@ export default function BuyPage() {
       }
     >
       <Panel className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3 rounded-[20px] bg-paper p-4 sm:px-5">
-          <p className="min-w-0">
-            <span className="block text-[14px] text-muted">You want to buy</span>
-            <span className="block truncate text-[17px] font-medium">{name}</span>
-          </p>
-          <FundPicker />
-        </div>
+        <div className="flex flex-col gap-1.5">
         <AmountField
           id="usdc"
-          label="You want to spend"
+          label="You spend"
           value={text}
           onChange={change}
           invalid={!!error}
@@ -147,6 +144,18 @@ export default function BuyPage() {
             )
           }
         />
+          <span aria-hidden className="relative z-10 -my-6 grid size-11 place-items-center self-center rounded-[15px] border-4 border-white bg-brand text-white">
+            <ArrowDownIcon size={17} strokeWidth={2.4} />
+          </span>
+          <div className="rounded-[20px] bg-paper p-4 sm:p-5">
+            <p className="text-[14px] text-muted">You get, once someone sells</p>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <span aria-live="polite" className={`tabular min-w-0 truncate ${amountSize(gets)} tracking-[-0.035em] ${gets === "0" ? "text-muted/50" : ""}`}>{gets}</span>
+              <FundPicker />
+            </div>
+            <p className="tabular pt-1 text-[14px] text-muted">{name}: {demoLines[code].owns}</p>
+          </div>
+        </div>
         {error && <Notice tone="bad">{error}</Notice>}
 
         <fieldset className="flex flex-col gap-1">
@@ -169,13 +178,6 @@ export default function BuyPage() {
           </div>
         )}
 
-        {amount > 0 && !error && (
-          <p className="tabular flex justify-between gap-3 px-1 text-[15px]">
-            <span className="text-muted">You would get</span>
-            <span className="font-medium">{money(amount / NAV / (1 - bps / 10_000))} {code}</span>
-          </p>
-        )}
-
         {trading ? (
           <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy || !amount || !!error} onClick={submit}>
             {act.busy ? waitingFor(ebb.wallet) : !amount ? "Enter an amount" : "Get in line to buy"}
@@ -188,7 +190,7 @@ export default function BuyPage() {
         ) : done ? (
           <Notice tone="good">{done}</Notice>
         ) : (
-          <p className="text-center text-[13px] text-muted">{trading ? "Your USDC stays in your wallet until someone sells to you. After that, the shares and their risk are yours." : "Test money only, on the Stellar test network."}</p>
+          <p className="text-center text-[13px] text-muted">{trading ? "Your USDC stays in your wallet until someone sells to you. After that, the shares and their risk are yours." : "Opens in a few seconds, no wallet needed."}</p>
         )}
       </Panel>
 

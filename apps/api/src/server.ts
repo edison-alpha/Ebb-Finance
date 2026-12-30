@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage } from "node:http";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
-import { type Deployment, Ebb, EbbError } from "@ebb/sdk";
+import { type Deployment, Ebb, EbbError, MAIN_FUND } from "@ebb/sdk";
 import { Keeper } from "./keeper.ts";
 import { Store } from "./store.ts";
 
@@ -51,7 +51,7 @@ async function answer(req: IncomingMessage): Promise<unknown> {
     return ebb.trades(store.events(book, account), account);
   }
   if (route === "POST /demo/meet") {
-    const { side, id, fund = "LXF" } = await body(req);
+    const { side, id, fund = MAIN_FUND } = await body(req);
     if ((side !== "sell" && side !== "buy") || typeof id !== "string" || !/^\d{1,18}$/.test(id)) throw new HttpError(400, "Give a side and an order.");
     if (!ebb.at.funds.some((f) => f.code === fund)) throw new HttpError(400, "This fund is not listed on Ebb.");
     const now = Date.now();

@@ -46,6 +46,20 @@ export function keySigner(secret: string, passphrase: string): Signer {
 /** A new test account's secret key. */
 export const newSecret = () => Keypair.random().secret();
 
+/** The public test network turns questions away when too many people ask at once. Asking again is safe. */
+async function patiently<T>(ask: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await ask();
+    } catch (e) {
+      const { code, message, response } = (e ?? {}) as { code?: unknown; message?: string; response?: { status?: number } };
+      const crowded = code === -32004 || response?.status === 429 || response?.status === 503 || /queue full|retry later/i.test(message ?? "");
+      if (!crowded || tries === TRIES) throw e;
+      await new Promise((r) => setTimeout(r, 400 * 2 ** tries * (0.5 + Math.random() / 2)));
+    }
+  }
+}
+
 export class Chain {
   readonly server: rpc.Server;
   readonly network: Network;
@@ -72,7 +86,7 @@ export class Chain {
 
   /** Runs a call without sending it, as if `from` had. Throws an EbbError if it would be refused. */
   async simulate(op: xdr.Operation, from = NOBODY): Promise<xdr.ScVal> {
-    const sim = await this.server.simulateTransaction(this.build(new Account(from, "0"), op));
+    const sim = await patiently(() => this.server.simulateTransaction(this.build(new Account(from, "0"), op)));
     if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
     if (!sim.result) throw new EbbError("The network gave no answer.", "no result");
     return sim.result.retval;
@@ -123,7 +137,7 @@ export class Chain {
     const tx = this.build(await this.server.getAccount(signer.address), op);
     let ready = tx;
     if (op.body.type === "invokeHostFunction") {
-      const sim = await this.server.simulateTransaction(tx);
+      const sim = await patiently(() => this.server.simulateTransaction(tx));
       if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
       ready = rpc.assembleTransaction(tx, { ...sim, transactionData: withRoom(sim.transactionData) }).build();
     }

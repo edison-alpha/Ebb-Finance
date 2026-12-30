@@ -1,10 +1,11 @@
 // Puts a fresh Ebb on testnet and writes its addresses into the SDK.
 // Accounts are created once and kept in apps/api/.env, which stays out of git.
+import { randomBytes } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { Chain, type ContractName, type Deployment, Ebb, keySigner, type Signer, spec, toUnits } from "@ebb/sdk";
-import { envName, keyOf, type Role, roles } from "../src/keys.ts";
+import { Chain, type ContractName, demoLines, type Deployment, Ebb, keySigner, MAIN_FUND, type Signer, spec, toUnits } from "@ebb/sdk";
+import { envName, keyOf, navKeys, navSigner, pqEnvName, type Role, roles, sources } from "../src/keys.ts";
 import { lastClose, OFFICE_HOURS, publishNav } from "../src/nav.ts";
 import { listFunds } from "./funds.ts";
 
@@ -24,18 +25,24 @@ for (const role of roles) {
   appendFileSync(join(import.meta.dirname, "../.env"), `${envName(role)}=${secret}\n`);
   process.env[envName(role)] = secret;
 }
+for (const source of sources) {
+  if (process.env[pqEnvName(source)]) continue;
+  const seed = randomBytes(32).toString("hex");
+  appendFileSync(join(import.meta.dirname, "../.env"), `${pqEnvName(source)}=${seed}\n`);
+  process.env[pqEnvName(source)] = seed;
+}
 const signer = (role: Role): Signer => keySigner(keyOf(role).secret(), network.passphrase);
 const address = (role: Role) => keyOf(role).publicKey();
 const admin = signer("admin");
 
 // Fresh for every deployment and then forgotten: the stand-in issuer contract takes over both tokens.
-const [lxfIssuer, usdcIssuer] = [Keypair.random(), Keypair.random()].map((k) => keySigner(k.secret(), network.passphrase));
+const [mainIssuer, usdcIssuer] = [Keypair.random(), Keypair.random()].map((k) => keySigner(k.secret(), network.passphrase));
 
 const accounts = roles.filter((r) => !r.startsWith("nav_"));
 const needFunds = async (who: string) => {
   if (!(await chain.exists(who))) await chain.server.fundAddress(who);
 };
-await Promise.all([...accounts.map(address), lxfIssuer.address, usdcIssuer.address].map(needFunds));
+await Promise.all([...accounts.map(address), mainIssuer.address, usdcIssuer.address].map(needFunds));
 step(`${accounts.length + 2} accounts have test XLM`);
 
 const { sequence: since } = await chain.server.getLatestLedger();
@@ -58,21 +65,21 @@ async function deploy(name: ContractName, file: string, args: object | null) {
   return id;
 }
 
-await chain.send(Operation.setOptions({ setFlags: (AuthRequiredFlag | AuthRevocableFlag) as never }), lxfIssuer);
-const [lxf, usdc, old] = [await token("LXF", lxfIssuer), await token("USDC", usdcIssuer), await token("OLD", usdcIssuer)];
-step(`tokens: LXF ${lxf}, test USDC ${usdc}`);
+await chain.send(Operation.setOptions({ setFlags: (AuthRequiredFlag | AuthRevocableFlag) as never }), mainIssuer);
+const [main, usdc, old] = [await token(MAIN_FUND, mainIssuer), await token("USDC", usdcIssuer), await token("OLD", usdcIssuer)];
+step(`tokens: ${MAIN_FUND} ${main}, test USDC ${usdc}`);
 
 const guard = await deploy("guard", "nav_guard", { admin: admin.address });
 const book = await deploy("book", "ebb_book", { admin: admin.address, guard, usdc, treasury: address("treasury"), min_order: toUnits(10) });
-const issuer = await deploy("issuer", "mock_issuer", { admin: admin.address, guard, fund: lxf, usdc });
+const issuer = await deploy("issuer", "mock_issuer", { admin: admin.address, guard, fund: main, usdc });
 const leaky = await deploy("leaky", "leaky_fund", null);
 
 const deployment: Deployment = {
   network,
   since,
   contracts: { book, guard, issuer, funds: "" },
-  tokens: { lxf, usdc },
-  funds: [{ code: "LXF", name: "Demo money fund", token: lxf }],
+  tokens: { main, usdc },
+  funds: [{ code: MAIN_FUND, name: demoLines[MAIN_FUND].name, token: main }],
   people: {
     [address("investor")]: "Waiting investors",
     [address("firm_a")]: "Trading firm A",
@@ -84,20 +91,20 @@ const deployment: Deployment = {
 };
 const ebb = new Ebb(deployment);
 
-await chain.send(chain.tokenCall(lxf, "set_admin", issuer), lxfIssuer);
+await chain.send(chain.tokenCall(main, "set_admin", issuer), mainIssuer);
 await chain.send(chain.tokenCall(usdc, "set_admin", issuer), usdcIssuer);
 await chain.send(chain.tokenCall(usdc, "trust", address("treasury")), signer("treasury"));
 await ebb.act("issuer", "set_holder", { who: book, allowed: true }, admin);
 step("the stand-in issuer runs both tokens and has approved Ebb");
 
-const signers = (["nav_1", "nav_2", "nav_3"] as const).map(keyOf);
-for (const fund of [lxf, old, leaky]) {
-  await ebb.act("guard", "add_fund", { fund, signers: signers.map((k) => k.rawPublicKey()), hours: OFFICE_HOURS }, admin);
+const signers = navKeys();
+for (const fund of [main, old, leaky]) {
+  await ebb.act("guard", "add_fund", { fund, signers: signers.map(navSigner), hours: OFFICE_HOURS }, admin);
   await ebb.act("book", "add_fund", { fund }, admin);
 }
 const close = BigInt(lastClose(Date.now() / 1000));
 const par = toUnits(1);
-await publishNav(ebb, lxf, par, close, 1n, signers, admin);
+await publishNav(ebb, main, par, close, 1n, signers, admin);
 await publishNav(ebb, leaky, par, close, 1n, signers, admin);
 // A price from ten days ago, so the lab can show that Ebb refuses it.
 await publishNav(ebb, old, par, close - 864_000n, 1n, signers, admin);

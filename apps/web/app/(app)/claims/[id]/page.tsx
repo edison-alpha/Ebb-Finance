@@ -75,7 +75,7 @@ export default function ReceiptPage() {
         {act.error && <Notice tone="bad">{act.error}</Notice>}
       </Panel>
       </div>
-      <p className="text-center text-[13px] text-muted">Settled on the Stellar test network, with test money. Open the transaction to check it yourself.</p>
+      <p className="text-center text-[13px] text-muted">Settled on Stellar testnet. Open the transaction to check it yourself.</p>
     </Page>
   );
 }

@@ -95,7 +95,7 @@ export function HowItWorks() {
               </ol>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button href={links.testLxf} arrow>
+              <Button href={links.testSale} arrow>
                 Try a sale
               </Button>
               <Button href={links.protocol} variant="outline">

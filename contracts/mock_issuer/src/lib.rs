@@ -1,5 +1,5 @@
 #![no_std]
-//! A stand-in for a fund issuer. It runs LXF, a made-up fund, and a test dollar.
+//! A stand-in for a fund issuer. It runs our own test BENJI and a test dollar.
 //! Nothing here is part of Ebb, and nothing here has value.
 use ebb_types::{Error, GuardClient, UNIT};
 use soroban_sdk::{

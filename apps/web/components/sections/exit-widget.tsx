@@ -5,7 +5,7 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
 import { type ReactNode, useRef, useState } from "react";
-import { ChainIcon, LxfToken } from "@/components/icons/brand";
+import { ChainIcon, MainToken } from "@/components/icons/brand";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { Dot } from "@/components/ui/primitives";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
@@ -49,7 +49,7 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
   // Priced to the hour, so the figures hold still while someone reads them.
   const wait = Math.round(clockWait(clock) * 24) / 24;
   const sides: Record<Side, { label: string; token: ReactNode; max: number }> = {
-    sell: { label: "You sell", token: <><LxfToken size={22} /> LXF</>, max: BALANCE },
+    sell: { label: "You sell", token: <><MainToken size={22} /> BENJI</>, max: BALANCE },
     receive: { label: "You receive", token: <><ChainIcon name="usdc" size={22} /> USDC</>, max: Math.floor(quoteAt(BALANCE, demoBids, wait).out) },
   };
   const other: Side = typed === "sell" ? "receive" : "sell";
@@ -167,7 +167,7 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
             <button
               type="button"
               onClick={swap}
-              aria-label={typed === "sell" ? "Enter the USDC you want to receive instead" : "Enter the LXF you want to sell instead"}
+              aria-label={typed === "sell" ? "Enter the USDC you want to receive instead" : "Enter the BENJI you want to sell instead"}
               className="absolute left-1/2 top-1/2 z-10 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[13px] border-4 border-white bg-brand text-white transition-colors hover:bg-[#2a10d0] focus-visible:outline-brand"
             >
               <span data-swap className="grid">

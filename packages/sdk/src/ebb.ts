@@ -1,6 +1,6 @@
 import { Chain, type ContractName, type Sent, type Signer, spec } from "./chain.ts";
 import { EbbError } from "./errors.ts";
-import type { Fund } from "./funds.ts";
+import { type Fund, MAIN_FUND } from "./funds.ts";
 import { type EbbEvent, readEvent, toTrades } from "./trades.ts";
 import { fromUnits, toBps, toUnits } from "./units.ts";
 
@@ -8,10 +8,10 @@ export type Deployment = {
   network: { name: string; rpcUrl: string; passphrase: string; explorer: string };
   /** Ledger the contracts were created in. Nothing happened before it. */
   since: number;
-  /** `issuer` plays the company behind LXF, `funds` the one behind the other funds. */
+  /** `issuer` plays the company behind the main fund, `funds` the one behind the other funds. */
   contracts: { book: string; guard: string; issuer: string; funds: string };
-  tokens: { lxf: string; usdc: string };
-  /** Every fund in the app, LXF first. */
+  tokens: { main: string; usdc: string };
+  /** Every fund in the app, the main one first. */
   funds: Fund[];
   /** Names for the accounts we run ourselves. */
   people: Record<string, string>;
@@ -64,7 +64,7 @@ export class Ebb {
   readonly chain: Chain;
   readonly fund: Fund;
 
-  constructor(deployment: Deployment, code = "LXF", chain = new Chain(deployment.network)) {
+  constructor(deployment: Deployment, code = MAIN_FUND, chain = new Chain(deployment.network)) {
     const fund = deployment.funds.find((f) => f.code === code);
     if (!fund) throw new EbbError("This fund is not listed on Ebb.", "NotRegistered", 100);
     this.at = deployment;
@@ -73,7 +73,7 @@ export class Ebb {
   }
 
   in = (code: string) => (code === this.fund.code ? this : new Ebb(this.at, code, this.chain));
-  codeOf = (token: unknown) => this.at.funds.find((f) => f.token === token)?.code ?? "LXF";
+  codeOf = (token: unknown) => this.at.funds.find((f) => f.token === token)?.code ?? MAIN_FUND;
 
   nameOf = (address: string) => this.at.people[address] ?? `${address.slice(0, 4)}…${address.slice(-4)}`;
   txUrl = (hash: string) => `${this.at.network.explorer}/tx/${hash.slice(0, 64)}`;
@@ -87,12 +87,13 @@ export class Ebb {
     return { shares: fromUnits(shares), usdc: fromUnits(usdc) };
   }
 
-  /** The dollars, and the shares in every fund. */
-  async holdings(who: string): Promise<Holdings> {
-    const [usdc, ...shares] = await Promise.all([this.at.tokens.usdc, ...this.at.funds.map((f) => f.token)].map((token) => this.chain.holding(token, who)));
+  /** The dollars, and the shares in every fund, or only in the ones named. */
+  async holdings(who: string, codes?: string[]): Promise<Holdings> {
+    const funds = codes ? this.at.funds.filter((f) => codes.includes(f.code)) : this.at.funds;
+    const [usdc, ...shares] = await Promise.all([this.at.tokens.usdc, ...funds.map((f) => f.token)].map((token) => this.chain.holding(token, who)));
     return {
       usdc: fromUnits(usdc ?? 0n),
-      shares: Object.fromEntries(this.at.funds.map((f, i) => [f.code, shares[i] === null ? null : fromUnits(shares[i])])),
+      shares: Object.fromEntries(funds.map((f, i) => [f.code, shares[i] === null ? null : fromUnits(shares[i])])),
     };
   }
 
@@ -201,7 +202,7 @@ export class Ebb {
   async redeem(signer: Signer, shares: number): Promise<Sent<number>> {
     const args = { holder: signer.address, shares: toUnits(shares) };
     const { code, token } = this.fund;
-    const sent = code === "LXF" ? await this.act<bigint>("issuer", "redeem", args, signer) : await this.act<bigint>("funds", "redeem", { ...args, fund: token }, signer);
+    const sent = code === MAIN_FUND ? await this.act<bigint>("issuer", "redeem", args, signer) : await this.act<bigint>("funds", "redeem", { ...args, fund: token }, signer);
     return { ...sent, value: fromUnits(sent.value) };
   }
 

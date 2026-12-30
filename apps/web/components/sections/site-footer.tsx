@@ -101,7 +101,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-6 border-t border-white/12 pt-8 text-[13px] leading-[1.6] text-white/60 lg:flex-row lg:justify-between lg:gap-16">
           <p className="max-w-[86ch]">
-            Ebb runs on Stellar’s test network. {stage.long} The funds are made up, and so are their prices. Third-party names and
+            Ebb runs on Stellar’s test network. {stage.long} The fund tokens are our own test versions, and so are their prices. Their issuers are not involved. Third-party names and
             marks belong to their owners.
           </p>
           <p className="shrink-0">© 2027 Ebb Finance</p>

@@ -15,10 +15,10 @@ export type Attempt = keyof typeof attempts;
 
 export async function attemptArgs(ebb: Ebb, kind: Attempt) {
   const { lab, tokens } = ebb.at;
-  const { fills, at } = await ebb.read<{ fills: unknown[]; at: bigint }>("book", "quote", { fund: tokens.lxf, shares: toUnits(10), seller: undefined });
+  const { fills, at } = await ebb.read<{ fills: unknown[]; at: bigint }>("book", "quote", { fund: tokens.main, shares: toUnits(10), seller: undefined });
   if (!fills.length && kind === "belowMinimum") throw new EbbError("Nobody is buying right now, so this cannot be tried.", "empty line");
   const seller = kind === "notApproved" ? lab.stranger : lab.seller;
-  const good = { seller, to: seller, fund: tokens.lxf, shares: toUnits(100), min_usdc_out: 0n, expires_at: at + 60n };
+  const good = { seller, to: seller, fund: tokens.main, shares: toUnits(100), min_usdc_out: 0n, expires_at: at + 60n };
   switch (kind) {
     case "oldPrice":
       return { ...good, fund: lab.staleFund };

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-// LXF's demo issuer: Monday to Friday, 09:00 to 17:00 WIB (UTC+7, no DST).
+// The hours of our test funds: Monday to Friday, 09:00 to 17:00 WIB (UTC+7, no DST).
 const WIB = 7 * 3_600_000;
 const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
