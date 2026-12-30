@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ORDER_DAYS, type OrderDays } from "@ebb/sdk";
-import { Action, Notice, Segmented } from "@/components/app/ui";
+import { Action, Notice } from "@/components/app/ui";
 import { atNav, type Bid, bidBps, daysText, type Fill, money, type Order, pctText, ranked } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { useIssuerClock } from "@/lib/issuer-clock";
@@ -114,29 +113,15 @@ export function Ebbing({ now, atOpening }: { now: number; atOpening: number }) {
   );
 }
 
-/** How long a new order stays open. */
-export function Lasts({ days, onChange }: { days: OrderDays; onChange: (days: OrderDays) => void }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[14px] text-muted">Your order stays open for</span>
-      <Segmented
-        label="Your order stays open for"
-        value={String(days)}
-        onChange={(v) => onChange(Number(v) as OrderDays)}
-        options={ORDER_DAYS.map((d) => ({ value: String(d), label: d === 1 ? "1 day" : `${d} days` }))}
-      />
-      <span className="text-[13px] text-muted">You can cancel it at any time.</span>
-    </div>
-  );
-}
+export const orderDays = (d: number) => (d === 1 ? "1 day" : `${d} days`);
 
 /** Orders still waiting for the other side. Renders nothing when there are none. */
-export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
+export function Orders({ wait }: { wait: number }) {
   const ebb = useEbb();
   const [note, setNote] = useState<string | null>(null);
   const act = useAct();
   const [doing, setDoing] = useState("");
-  const list = ebb.orders.filter((o) => !side || o.side === side);
+  const list = ebb.orders;
   if (!list.length && !note && !act.error) return null;
 
   const keyOf = (o: Order, what: "meet" | "cancel") => `${what}-${o.fund}-${o.side}-${o.id}`;
@@ -157,7 +142,7 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
   return (
     <section aria-label="Orders waiting" className="rounded-card border border-line bg-white p-4 sm:p-6">
       <h2 className="text-[17px] font-medium">Your open orders</h2>
-      <p className="pt-1 text-[14px] text-muted">{side === "sell" ? "Your shares stay in your wallet until someone buys them." : side === "buy" ? "Your USDC stays in your wallet until someone sells to you." : "Everything stays in your wallet until someone trades with you."}</p>
+      <p className="pt-1 text-[14px] text-muted">Everything stays in your wallet until someone trades with you.</p>
       {list.length > 0 && <p className="pt-1 text-[14px] text-muted">Nobody there yet? This is a test network, so one of our own test accounts can fill your order.</p>}
       <ul className="divide-y divide-line">
         {list.map((o) => {

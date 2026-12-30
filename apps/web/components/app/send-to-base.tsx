@@ -6,7 +6,8 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import { CloseIcon } from "@moebicon/pro/icons/close";
 import { useEffect, useId, useRef, useState } from "react";
-import { Action, AmountField, amountSize, Dialog, Hash, Notice, Quick, Row, TokenTag } from "@/components/app/ui";
+import { Action, AmountField, amountSize, Dialog, Hash, Notice, Quick, Row } from "@/components/app/ui";
+import { UsdcOn } from "@/components/app/token";
 import { ChainIcon } from "@/components/icons/brand";
 import { money, type Trade } from "@/lib/app/model";
 import { client, type Payout, useAct, useEbb, waitingFor } from "@/lib/app/store";
@@ -17,19 +18,6 @@ const SLOW = 120_000;
 
 const shortTo = (to: string) => `${to.slice(0, 6)}…${to.slice(-4)}`;
 const onItsWay = (p: Payout) => !p.arrived && !p.failed;
-
-/** USDC, with the network it is on. */
-const UsdcOn = ({ chain }: { chain: "stellar" | "base" }) => (
-  <TokenTag>
-    <span className="relative">
-      <ChainIcon name="usdc" size={28} />
-      <span className="absolute -bottom-1 -right-1 rounded-[5px] bg-white p-0.5"><ChainIcon name={chain} size={12} /></span>
-    </span>
-    <span className="flex flex-col leading-tight">
-      USDC <span className="text-[12px] font-normal text-muted">{chain === "base" ? "Base" : "Stellar"}</span>
-    </span>
-  </TokenTag>
-);
 
 /** A payment drawn as the trip it makes, followed until Circle has delivered it. */
 function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain: () => void; onClose: () => void }) {
@@ -84,7 +72,7 @@ function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain: () => voi
   );
 }
 
-function Form({ trade, onSent }: { trade?: Trade; onSent: (tx: string) => void }) {
+function Form({ trade, justSold, onSent }: { trade?: Trade; justSold?: boolean; onSent: (tx: string) => void }) {
   const ebb = useEbb();
   const act = useAct();
   const id = useId();
@@ -142,6 +130,7 @@ function Form({ trade, onSent }: { trade?: Trade; onSent: (tx: string) => void }
         if (ready && !act.busy) void send();
       }}
     >
+      {justSold && trade && <Notice tone="good">Sold for {money(trade.usdc)} USDC. One step left: send it to Base.</Notice>}
       <div className="flex flex-col gap-1.5">
         <AmountField
           id={`${id}-amount`}
@@ -210,8 +199,8 @@ function Form({ trade, onSent }: { trade?: Trade; onSent: (tx: string) => void }
 }
 
 /** Its own window: the form first, then the trip of what was sent. Without a sale it sends from the balance.
- *  Given a payment, it opens on that one. */
-export function BaseDialog({ trade, tx, open, onClose }: { trade?: Trade; tx?: string; open: boolean; onClose: () => void }) {
+ *  Given a payment, it opens on that one. `justSold` makes it the second step of a sale. */
+export function BaseDialog({ trade, tx, justSold, open, onClose }: { trade?: Trade; tx?: string; justSold?: boolean; open: boolean; onClose: () => void }) {
   const { payouts } = useEbb();
   const [shown, setShown] = useState<string | null>(null);
   // Someone who comes back while a payment travels wants to see that one.
@@ -222,7 +211,7 @@ export function BaseDialog({ trade, tx, open, onClose }: { trade?: Trade; tx?: s
   const payout = payouts.find((p) => p.tx === shown);
   return (
     <Dialog open={open} onClose={onClose} title="Send to Base">
-      {payout ? <Trip payout={payout} onAgain={() => setShown(null)} onClose={onClose} /> : <Form trade={trade} onSent={setShown} />}
+      {payout ? <Trip payout={payout} onAgain={() => setShown(null)} onClose={onClose} /> : <Form trade={trade} justSold={justSold && !payouts.some((p) => p.trade === trade?.id)} onSent={setShown} />}
     </Dialog>
   );
 }

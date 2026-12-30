@@ -1,7 +1,6 @@
 "use client";
 
 import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
-import { CoinsPlusIcon } from "@moebicon/pro/icons/coins-plus";
 import { HomeIcon } from "@moebicon/pro/icons/home";
 import { ReceiptIcon } from "@moebicon/pro/icons/receipt";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
@@ -21,11 +20,13 @@ import { stage } from "@/lib/site";
 
 const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
-  { href: "/exit", label: "Sell", icon: CoinSwapIcon },
-  { href: "/earn", label: "Buy", icon: CoinsPlusIcon },
+  { href: "/exit", label: "Trade", icon: CoinSwapIcon },
   { href: "/claims", label: "Activity", icon: ReceiptIcon },
   { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];
+
+/** Trade has an address for each side. */
+const isOn = (href: string, path: string) => path.startsWith(href) || (href === "/exit" && path.startsWith("/earn"));
 
 function IssuerStatus() {
   const clock = useIssuerClock();
@@ -67,7 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { problem } = useEbb();
   useQuietScrollbar();
   const item = (n: (typeof nav)[number]) => {
-    const on = path.startsWith(n.href);
+    const on = isOn(n.href, path);
     return (
       <Link
         key={n.href}
@@ -118,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <GlassTabBar
         aria-label="App"
         items={nav.map((n) => ({ value: n.href, ...n }))}
-        value={nav.find((n) => path.startsWith(n.href))?.href}
+        value={nav.find((n) => isOn(n.href, path))?.href}
         className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-[420px] lg:hidden"
       />
     </div>
