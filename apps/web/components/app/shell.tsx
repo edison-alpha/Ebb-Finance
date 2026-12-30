@@ -9,6 +9,7 @@ import { WalletIcon } from "@moebicon/pro/icons/wallet";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { useQuietScrollbar } from "@/components/app/quiet-scrollbar";
 import { ConnectDialog } from "@/components/app/connect-dialog";
 import { Action } from "@/components/app/ui";
 import { LiveMark } from "@/components/icons/live-mark";
@@ -52,6 +53,7 @@ function Wallet() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  useQuietScrollbar();
   const item = (n: (typeof nav)[number]) => {
     const on = path.startsWith(n.href);
     return (
@@ -68,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="on-paper min-h-dvh bg-paper text-text lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div data-app className="on-paper min-h-dvh bg-paper text-text lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="grain relative isolate hidden bg-ultra p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-8">
         <Link href="/" className="relative flex items-center gap-3 px-2 pt-2">
           <LiveMark size={32} />
