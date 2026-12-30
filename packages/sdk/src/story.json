@@ -1,0 +1,61 @@
+{
+  "book": "CAVD2VDOOQD4UAWB7H44TJCAG5NSVAFMXHLCO3D3MKRVGVWUACQSCBWG",
+  "at": "2026-12-30T10:34:53.157Z",
+  "steps": [
+    {
+      "title": "A new holder gets approved and funded",
+      "tx": "a5159f2974a23adcaa6c843afe41fceb0ae7fffb5981bf9529fb8b2d88db9e69"
+    },
+    {
+      "title": "They sell 10,000 LXF, to a waiting investor and a trading firm",
+      "tx": "f2da4d4edda5dffdca2d25b51041410a3bfdf3f3642445a689f9a242ded7c98b"
+    },
+    {
+      "title": "They offer 9,000 more and wait for full price",
+      "tx": "eca0b6096734ed6711c6b71b79cc75baf300f79d1b593c8c197157939113931a"
+    },
+    {
+      "title": "An investor buys the waiting shares",
+      "tx": "4f5edb2c1188505350a4d927f0d7bb83d0efdacff8b05a2cbc8d925a732ec581"
+    },
+    {
+      "title": "They take a return ticket for 2,000 USDC",
+      "tx": "110d94f6f88b85f57ac99e465051e65f34350c1e87146a2cc2a36980a121f47b"
+    },
+    {
+      "title": "Someone else sells, and the ticket buys shares back",
+      "tx": "f0221ec84494a6657434330192ff07d932021790bf432dddd45634d36370a364"
+    },
+    {
+      "title": "They cash those shares in at the fund",
+      "tx": "c7c1078a00007ba18fec9a12ce1db0949a3dca36d57080cf9f94fc89029a8f23"
+    }
+  ],
+  "refused": [
+    {
+      "kind": "oldPrice",
+      "code": 200,
+      "tx": "935af28800ab8cc1e1c19d42aa51c8cc9c937ec2ddc427cfb8b999c6ec4feb6d"
+    },
+    {
+      "kind": "notApproved",
+      "code": 103,
+      "tx": "edf992e79ce0c7c37ae3f37d086709e88c4c3598f1017006446f4d1b7b164902"
+    },
+    {
+      "kind": "expiredQuote",
+      "code": 300,
+      "tx": "ec6ea823517942cb51041de39bb98e440cb245578f2ef3f349eee21efaf28f38"
+    },
+    {
+      "kind": "belowMinimum",
+      "code": 301,
+      "tx": "cb7bd64aaf7c22ca5cf310a36281630ddaa9b7a9171489fbdf75db258eb69e2f"
+    },
+    {
+      "kind": "tooMuch",
+      "code": 303,
+      "tx": "4148f41d98798921dc4741b55a5e6845d8eae2bfff689f79c76b074c4361aebf"
+    }
+  ]
+}

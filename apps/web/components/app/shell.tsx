@@ -11,10 +11,10 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { useQuietScrollbar } from "@/components/app/quiet-scrollbar";
 import { ConnectDialog } from "@/components/app/connect-dialog";
-import { Action } from "@/components/app/ui";
+import { Action, Notice } from "@/components/app/ui";
 import { LiveMark } from "@/components/icons/live-mark";
 import { GlassTabBar } from "@/components/moebui/glass-tab-bar";
-import { useDemo } from "@/lib/app/store";
+import { useEbb } from "@/lib/app/store";
 import { shortAddress } from "@/lib/app/wallets";
 import { useIssuerClock } from "@/lib/issuer-clock";
 import { stage } from "@/lib/site";
@@ -32,19 +32,30 @@ function IssuerStatus() {
   return (
     <p className="tabular flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
       <span className={`size-2 rounded-full ${clock?.open ? "bg-mint" : "bg-[#e08a1e]"}`} />
-      {clock ? `Fund ${clock.open ? "open" : "closed"} until ${clock.at}` : "Fund hours"}
+      {clock ? <span><span className="max-sm:hidden">Fund </span><span className="max-sm:inline-block max-sm:first-letter:uppercase">{clock.open ? "open" : "closed"}</span> until {clock.at}</span> : "Fund hours"}
+    </p>
+  );
+}
+
+/** Which network this is, so nobody takes the money for real. A second line on phones, a chip on wider screens. */
+function Network() {
+  return (
+    <p title={stage.long} className="flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-text max-sm:-order-1 sm:min-h-11 sm:rounded-[13px] sm:border sm:border-line sm:bg-white sm:px-3.5 sm:text-[14px]">
+      <img src="/icons/xlm.svg" alt="" width={20} height={20} className="size-4 sm:size-5" />
+      <span className="sr-only">{stage.short}</span>
+      <span aria-hidden>Testnet</span>
     </p>
   );
 }
 
 function Wallet() {
-  const demo = useDemo();
+  const ebb = useEbb();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Action tone={demo.connected ? "paper" : "brand"} onClick={() => setOpen(true)} disabled={!demo.ready} className="!min-h-11 !rounded-[13px] !px-3.5 !text-[14px]">
-        <WalletIcon size={18} variant="solid" animate="press" />
-        <span className="whitespace-nowrap">{!demo.connected ? "Connect" : demo.wallet ? shortAddress(demo.wallet.address) : <>Demo<span className="max-sm:hidden"> account</span></>}</span>
+      <Action tone={ebb.connected ? "paper" : "brand"} onClick={() => setOpen(true)} disabled={!ebb.ready || ebb.opening} className="!min-h-11 !rounded-[13px] !px-3.5 !text-[14px]">
+        <WalletIcon size={18} variant="solid" animate="press" className={ebb.wallet ? "max-sm:hidden" : undefined} />
+        <span className="whitespace-nowrap">{ebb.opening ? "Setting up…" : !ebb.connected ? "Connect" : ebb.wallet ? shortAddress(ebb.wallet.address) : <>Demo<span className="max-sm:hidden"> account</span></>}</span>
       </Action>
       <ConnectDialog open={open} onClose={() => setOpen(false)} />
     </>
@@ -53,6 +64,7 @@ function Wallet() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const { problem } = useEbb();
   useQuietScrollbar();
   const item = (n: (typeof nav)[number]) => {
     const on = path.startsWith(n.href);
@@ -88,11 +100,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/" aria-label="Ebb Finance, home" className="-m-[7px] grid size-11 place-items-center lg:hidden">
               <LiveMark size={30} />
             </Link>
-            <IssuerStatus />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <IssuerStatus />
+              <Network />
+            </div>
             <Wallet />
           </div>
         </div>
         <main id="main" className={`mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-5 px-4 pb-32 pt-2 sm:px-8 lg:pb-16 ${path === "/home" ? "" : "lg:pt-8"}`}>
+          {problem && <Notice tone="bad">{problem}</Notice>}
           {children}
           {/* The sidebar carries this note on a wide window. */}
           <p className="mx-auto max-w-[46ch] pt-2 text-center text-[13px] text-muted lg:hidden">{stage.short}. {stage.long}</p>

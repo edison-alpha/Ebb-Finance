@@ -1,0 +1,82 @@
+# Ebb
+
+Sell tokenized fund shares for USDC while the fund is closed, to someone who is waiting to buy them. Built on Stellar for Stellar Hacks: Full Orbit.
+
+## The problem
+
+A tokenized fund share moves at any hour, but the fund only pays out on business days. We read about 120 days of BENJI orders on Stellar mainnet ([method and limits](evidence/README.md)):
+
+- 98 sellers had to wait. 76 of them waited at the same time as a buyer.
+- Nobody introduced them, so each waited for the fund.
+
+Ebb introduces them. A seller first meets people who want to join the fund and pay full price. What is left goes to buyers who ask for a discount, and the contract works that discount out from how long the fund stays closed.
+
+There is no pool. Bids are promises: the money stays in the buyer's own wallet until a sale happens, and Ebb ends every sale holding exactly what it held before.
+
+## What is real and what is not
+
+| Part | Status |
+| --- | --- |
+| Matching, pricing, settlement (`ebb_book`) | Real contract on Stellar testnet |
+| Price check, 2 of 3 signatures (`nav_guard`) | Real contract on Stellar testnet |
+| Every sale, order and refusal in the app | Real testnet transactions, or a simulation against the real contract where the app says so |
+| The BENJI numbers | Real, from mainnet. Scripts and data are in `evidence/` |
+| The fund (LXF) and its issuer (`mock_issuer`) | Made up. A stand-in that approves accounts, hands out test shares and pays out |
+| The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
+| USDC | Our own test token, not Circle's |
+| The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
+
+The code has not been audited. Nothing here holds real money.
+
+## Try it
+
+Open the app, press **Open demo account**, sell some LXF, then look at **Proof** for the contracts, a recorded run and five sales the network refused.
+
+Addresses are in [`packages/sdk/src/deployment.json`](packages/sdk/src/deployment.json), the recorded transactions in [`packages/sdk/src/story.json`](packages/sdk/src/story.json).
+
+## What is in here
+
+| Folder | What it does |
+| --- | --- |
+| `contracts/` | The contracts (Rust, Soroban) and their tests |
+| `packages/sdk` | Every call the app and the API make to the contracts |
+| `apps/api` | Signs the test price, keeps demo buyers in line, keeps history. Never touches a visitor's money |
+| `apps/web` | The site and the app (Next.js) |
+| `docs/API-CONTRACT.md` | Which screen calls what (in Indonesian) |
+
+If the API is down, selling, buying, cancelling and cashing in still work, as long as the last price is fresh and buyers are in line. History then comes straight from the network and goes back a few days.
+
+## Run it
+
+Needs Node 26. For the contracts also Rust with the `wasm32v1-none` target and the Stellar CLI.
+
+```sh
+npm ci
+npm run dev                      # the web app, on http://localhost:4000
+
+npm run test:contracts           # contract tests
+npm test                         # SDK and API tests
+npm run typecheck
+```
+
+Your own copy of the contracts, with your own test accounts:
+
+```sh
+npm run contracts                # build the wasm
+npm run deploy -w @ebb/api       # deploy, make accounts, write deployment.json
+npm run story -w @ebb/api        # record the run shown on the Proof page
+npm run api                      # start the API on http://localhost:4100
+npm run check -w @ebb/api        # walk through everything on testnet
+```
+
+`deploy` writes the test keys to `apps/api/.env`, which git ignores. Run only one API per deployment: two would trade from the same accounts and get in each other's way.
+
+The web app talks to `https://api.ebb.eaco1.xyz`. For your own API set `NEXT_PUBLIC_EBB_API` to its address when you run or build the web app, and add the site's address to `EBB_ORIGINS` for the API. [`apps/api/ebb-api.service`](apps/api/ebb-api.service) runs the API on a Linux server.
+
+## Known limits
+
+- **Regulation is the largest risk.** The BENJI prospectus says transfers between holders are not a public market. Trading at the fund's own price avoids part of the problem, but introducing buyers and sellers can still need a licence.
+- **A real fund has to agree.** BENJI only moves between approved wallets, so its transfer agent would have to approve Ebb's contract.
+- **Buyers have to be there.** If nobody is in line, the app says so before anything is signed and shows when the fund opens.
+- **16 bids per fund, 4 buyers per sale, 3 orders per person.** This bounds what one sale costs and stops one person from blocking the line.
+- **LOBSTR can't trade here.** Its extension only signs for the main network.

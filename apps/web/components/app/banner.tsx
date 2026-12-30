@@ -4,9 +4,10 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { OpenAccount } from "@/components/app/open-account";
 import { Figures } from "@/components/app/ui";
 import { daysText, money, pctText, type Quote } from "@/lib/app/model";
-import { FIRST_ID, useDemo } from "@/lib/app/store";
+import { useEbb } from "@/lib/app/store";
 import { NAV } from "@/lib/site";
 
 const go = "btn btn-white inline-flex min-h-12 items-center justify-center rounded-[14px] bg-white px-5 text-[15px] font-medium text-brand hover:bg-[#e8e6ff] disabled:opacity-60";
@@ -15,25 +16,25 @@ const quiet = "btn btn-glass inline-flex min-h-12 items-center justify-center ro
 /** The first thing on Home: what Ebb does or what you hold, then the one thing to do next.
  *  The three steps tick themselves off from what the visitor really did, and leave once all are done. */
 export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
-  const demo = useDemo();
-  const did = (side: "sell" | "buy") => demo.orders.some((o) => o.side === side) || demo.trades.some((t) => t.side === side && t.id >= FIRST_ID);
+  const ebb = useEbb();
+  const did = (side: "sell" | "buy") => ebb.orders.some((o) => o.side === side) || ebb.trades.some((t) => t.side === side);
   const steps: { title: string; body: string; done: boolean; action: ReactNode }[] = [
     {
-      title: "Open a demo account",
-      body: "You get 250,000 test shares and 50,000 test dollars. No wallet, no sign-up.",
-      done: demo.connected,
-      action: <button type="button" disabled={!demo.ready} onClick={demo.connect} className={go}>Open demo account</button>,
+      title: ebb.empty ? "Get test money" : "Open a demo account",
+      body: ebb.empty ? "Your wallet gets 250,000 test shares and 50,000 test dollars. You approve it once." : "You get 250,000 test shares and 50,000 test dollars. No wallet, no sign-up.",
+      done: ebb.connected && !ebb.empty,
+      action: <OpenAccount className={go} />,
     },
     {
       title: "Sell some shares",
       body: "See who buys them, what it costs, and the money arriving.",
-      done: demo.connected && did("sell"),
+      done: ebb.connected && did("sell"),
       action: <Link href="/exit?amount=10000" className={go}>Sell 10,000 shares</Link>,
     },
     {
       title: "Get in line to buy back",
       body: "Only needed the cash for a while? Offer to buy again at full price.",
-      done: demo.connected && did("buy"),
+      done: ebb.connected && did("buy"),
       action: <Link href="/earn" className={go}>Get in line</Link>,
     },
   ];
@@ -54,11 +55,11 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
             className="absolute -bottom-8 -right-3 h-[190px] w-auto max-w-none [mask-composite:intersect] [mask-image:linear-gradient(90deg,transparent_8%,#000_42%),linear-gradient(transparent_4%,#000_30%,#000_74%,transparent_96%)] md:-right-1 md:h-[330px] xl:-bottom-14 xl:h-[460px]"
           />
         </div>
-        <div className={`relative flex flex-col items-start gap-6 p-5 pb-[148px] transition-opacity duration-300 sm:px-8 sm:pt-8 md:pb-8 lg:p-10 ${demo.ready ? "" : "opacity-0"}`}>
-          {demo.connected ? (
+        <div className={`relative flex flex-col items-start gap-6 p-5 pb-[148px] transition-opacity duration-300 sm:px-8 sm:pt-8 md:pb-8 lg:p-10 ${ebb.ready ? "" : "opacity-0"}`}>
+          {ebb.connected ? (
             <header>
               <h1 className="text-[16px] text-white/85">Your account</h1>
-              <p className="tabular pt-1 text-[clamp(44px,5.4vw,68px)] font-light leading-none tracking-[-0.045em]">${money(demo.lxf * NAV + demo.usdc, 0)}</p>
+              <p className="tabular pt-1 text-[clamp(44px,5.4vw,68px)] font-light leading-none tracking-[-0.045em]">${money(ebb.lxf * NAV + ebb.usdc, 0)}</p>
               <p className="max-w-[40ch] pt-3 text-[15px] text-white/85">Test money. LXF is a made-up fund, and one share is worth one dollar.</p>
             </header>
           ) : (
@@ -70,8 +71,8 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
 
           <Figures
             items={
-              demo.connected
-                ? [["Fund shares", `${money(demo.lxf, 0)} LXF`], ["Digital dollars", `${money(demo.usdc, 0)} USDC`], ["Orders waiting", String(demo.orders.length)]]
+              ebb.connected
+                ? [["Fund shares", `${money(ebb.lxf, 0)} LXF`], ["Digital dollars", `${money(ebb.usdc, 0)} USDC`], ["Orders waiting", String(ebb.orders.length)]]
                 : [[`Sell ${money(amount, 0)} LXF now, cost`, q ? pctText(q.bps) : "…"], ["Or wait for the fund", q ? daysText(q.waitDays) : "…"]]
             }
           />
@@ -87,7 +88,7 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
       </div>
 
       {next >= 0 && (
-        <section aria-label="Try it in three steps" className={`relative border-t border-white/20 bg-ultra/60 transition-opacity duration-300 ${demo.ready ? "" : "opacity-0"}`}>
+        <section aria-label="Try it in three steps" className={`relative border-t border-white/20 bg-ultra/60 transition-opacity duration-300 ${ebb.ready ? "" : "opacity-0"}`}>
           <ol className="grid grid-cols-3 divide-x divide-white/20">
             {steps.map((step, i) => (
               <li key={step.title} aria-current={i === next ? "step" : undefined} className="flex gap-2.5 px-3 py-4 max-sm:flex-col sm:items-center sm:gap-3 sm:px-8 lg:px-10">

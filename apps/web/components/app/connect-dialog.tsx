@@ -8,7 +8,7 @@ import { EbbMark } from "@/components/icons/brand";
 import { LiveMark } from "@/components/icons/live-mark";
 import { TideRim } from "@/components/motion/tide-edge";
 import { money } from "@/lib/app/model";
-import { useDemo } from "@/lib/app/store";
+import { client, useEbb } from "@/lib/app/store";
 import { askAddress, type Connector, connectors } from "@/lib/app/wallets";
 
 const Logo = ({ src }: { src: string }) => (
@@ -17,9 +17,9 @@ const Logo = ({ src }: { src: string }) => (
 
 const tile = "flex min-h-[76px] w-full items-center gap-3 rounded-[18px] bg-paper p-3 text-left transition-colors duration-200";
 
-/** The visitor's own Stellar wallets. Only the public address is read. */
-function Wallets({ asking, setAsking, onDone }: { asking: string; setAsking: (name: string) => void; onDone: () => void }) {
-  const demo = useDemo();
+/** The visitor's own Stellar wallets. Connecting only reads the public address. */
+function Wallets({ asking, setAsking }: { asking: string; setAsking: (name: string) => void }) {
+  const ebb = useEbb();
   const [found, setFound] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState("");
   const live = useRef(true);
@@ -41,8 +41,7 @@ function Wallets({ asking, setAsking, onDone }: { asking: string; setAsking: (na
     try {
       const wallet = await askAddress(c);
       if (!live.current) return;
-      demo.connectWallet(wallet);
-      onDone();
+      void ebb.connectWallet(wallet);
     } catch {
       if (live.current) setFailed(c.name);
     }
@@ -117,48 +116,48 @@ function Cover({ title, body, busy, onClose }: { title: string; body: string; bu
 }
 
 export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const demo = useDemo();
+  const ebb = useEbb();
   const [asking, setAsking] = useState("");
-  const title = !demo.connected ? "Connect a wallet" : demo.wallet ? "Your wallet" : "Demo account";
-  const body = !demo.connected
-    ? "Ebb only reads your public address. Nothing is signed."
-    : demo.wallet ? `Connected with ${demo.wallet.name}.` : "Test money, kept in this browser.";
+  const title = !ebb.connected ? "Connect a wallet" : ebb.wallet ? "Your wallet" : "Demo account";
+  const body = !ebb.connected
+    ? "Pick the Stellar wallet you want to trade with."
+    : ebb.wallet ? `Connected with ${ebb.wallet.name}.` : "Its key is kept in this browser, for test money only.";
 
   return (
     <Dialog open={open} onClose={onClose} title={title} cover={<Cover title={title} body={body} busy={!!asking} onClose={onClose} />}>
-      {demo.connected ? (
+      {ebb.connected ? (
         <>
-          {demo.wallet && (
-            <div className="flex items-center gap-3 rounded-[18px] bg-paper p-3">
-              <Logo src={connectors.find((c) => c.name === demo.wallet!.name)!.logo} />
-              <p className="min-w-0 break-all font-mono text-[12px] leading-[1.5]">{demo.wallet.address}</p>
-            </div>
-          )}
+          <div className="flex items-center gap-3 rounded-[18px] bg-paper p-3">
+            {ebb.wallet && <Logo src={connectors.find((c) => c.name === ebb.wallet!.name)!.logo} />}
+            <a href={client.accountUrl(ebb.address!)} target="_blank" rel="noreferrer" title="See this account on the public explorer" className="min-w-0 break-all py-1 font-mono text-[12px] leading-[1.5] hover:text-brand hover:underline">{ebb.address}</a>
+          </div>
           <div>
             <dl className="divide-y divide-line">
-              <Row label="Fund shares (LXF)" strong>{money(demo.lxf)}</Row>
-              <Row label="Digital dollars (USDC)" strong>{money(demo.usdc)}</Row>
+              <Row label="Fund shares (LXF)" strong>{money(ebb.lxf)}</Row>
+              <Row label="Digital dollars (USDC)" strong>{money(ebb.usdc)}</Row>
             </dl>
-            {demo.wallet && <p className="pt-2 text-[13px] text-muted">These balances are test money, not what your wallet holds.</p>}
+            <p className="pt-2 text-[13px] text-muted">{ebb.wallet ? `Set ${ebb.wallet.name} to the Stellar test network. ${ebb.empty || ebb.opening ? "Then get test money: you approve it once in your wallet." : "You approve every step there."}` : "Test money on the Stellar test network. It is worth nothing."}</p>
           </div>
+          {ebb.problem && <Notice tone="bad">{ebb.problem}</Notice>}
           <div className="grid grid-cols-2 gap-2.5">
-            <Action tone="paper" onClick={demo.reset}>Reset demo</Action>
-            <Action tone="paper" onClick={() => { demo.disconnect(); onClose(); }}>Disconnect</Action>
+            <Action tone={ebb.empty ? "brand" : "paper"} disabled={ebb.opening} onClick={ebb.fill}>{ebb.step ?? (ebb.empty ? "Get test money" : "Refill test money")}</Action>
+            <Action tone="paper" onClick={() => { ebb.disconnect(); onClose(); }}>Disconnect</Action>
           </div>
         </>
       ) : (
         <>
-          <Wallets asking={asking} setAsking={setAsking} onDone={onClose} />
+          <Wallets asking={asking} setAsking={setAsking} />
           <div className="flex flex-col gap-3 border-t border-line pt-5">
             <button
               type="button"
-              onClick={() => { demo.connect(); onClose(); }}
+              disabled={ebb.opening}
+              onClick={() => { void ebb.connect(); onClose(); }}
               className="btn btn-brand flex min-h-[68px] items-center gap-3.5 rounded-[18px] bg-brand px-4 py-3 text-left text-white hover:bg-[#2a10d0]"
             >
               <EbbMark size={30} className="shrink-0" />
               <span>
                 <span className="block text-[16px] font-medium">Demo account</span>
-                <span className="block text-[13px]">No wallet needed, ready in one click</span>
+                <span className="block text-[13px]">No wallet needed, ready in a few seconds</span>
               </span>
             </button>
             <p className="text-center text-[13px] text-muted">Either way, you trade with test money.</p>

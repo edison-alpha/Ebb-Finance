@@ -98,7 +98,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-6 border-t border-white/12 pt-8 text-[13px] leading-[1.6] text-white/60 lg:flex-row lg:justify-between lg:gap-16">
           <p className="max-w-[86ch]">
-            {stage.short} of a service planned for Stellar. {stage.long} LXF is a made-up fund, and its price is made up too. Third-party names and
+            Ebb runs on Stellar’s test network. {stage.long} LXF is a made-up fund, and its price is made up too. Third-party names and
             marks belong to their owners.
           </p>
           <p className="shrink-0">© 2027 Ebb Finance</p>

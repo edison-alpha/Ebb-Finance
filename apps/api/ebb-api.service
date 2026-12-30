@@ -1,0 +1,25 @@
+# /etc/systemd/system/ebb-api.service
+# Expects Node in /opt/ebb/node, the repo's API and SDK in /opt/ebb/app, and the keys in /etc/ebb/api.env.
+# It only listens for the server itself. The web server in front of it adds HTTPS.
+[Unit]
+Description=Ebb testnet API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=true
+StateDirectory=ebb
+WorkingDirectory=/opt/ebb/app
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=4100 EBB_DB=/var/lib/ebb/ebb.db
+EnvironmentFile=/etc/ebb/api.env
+ExecStart=/opt/ebb/node/bin/node apps/api/src/server.ts
+Restart=always
+RestartSec=5s
+MemoryMax=400M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

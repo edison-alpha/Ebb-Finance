@@ -2,7 +2,7 @@
 
 import { type PointerEvent, useState } from "react";
 import { daysText, money, pctText, quote } from "@/lib/app/model";
-import { useDemo } from "@/lib/app/store";
+import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 import { DAY, weekStart } from "@/lib/issuer-clock";
 
@@ -24,7 +24,7 @@ const stepFor = (most: number) => [0.5, 1, 2, 5, 10, 20].find((s) => most / s <=
 /** What selling costs at every hour of one week. The discount follows the wait, so it swells
  *  over the weekend and runs out again before the issuer opens. */
 export function Week({ shares }: { shares: number }) {
-  const { bids } = useDemo();
+  const { bids, loaded } = useEbb();
   const now = useNow();
   const [picked, setPicked] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -58,7 +58,7 @@ export function Week({ shares }: { shares: number }) {
   };
 
   return (
-    <section className={`flex min-w-0 flex-col rounded-card border border-line bg-white transition-opacity duration-500 ${now === null ? "opacity-0" : ""}`}>
+    <section className={`flex min-w-0 flex-col rounded-card border border-line bg-white transition-opacity duration-500 ${now === null || !loaded ? "opacity-0" : ""}`}>
       <div className="flex min-h-11 items-center justify-between gap-4 px-5 pt-4 sm:px-6">
         <h2 className="tabular text-[19px] font-medium leading-snug tracking-[-0.02em]">What selling {money(shares, 0)} LXF costs this week</h2>
         {picked === null ? (

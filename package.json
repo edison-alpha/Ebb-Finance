@@ -1,0 +1,13 @@
+{
+  "name": "ebb",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @ebb/web",
+    "api": "npm start -w @ebb/api",
+    "contracts": "node contracts/build.mjs",
+    "test:contracts": "cargo test --manifest-path contracts/Cargo.toml -p ebb-tests",
+    "test": "npm test -w @ebb/sdk -w @ebb/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

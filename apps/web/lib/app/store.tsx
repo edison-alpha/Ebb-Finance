@@ -1,204 +1,324 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
-import { demoBids, NAV } from "@/lib/site";
-import { type Bid, bidBps, FEE_BPS, type Fill, type Order, type Quote, quoteAt, simHash, type Trade, waitDays } from "./model";
-import type { Wallet } from "./wallets";
+import { type Deployment, Ebb, EbbError, type EbbEvent, keySigner, type Line, type LiveQuote, newSecret, type Placed, type Sent, type Signer } from "@ebb/sdk";
+import deployment from "@ebb/sdk/deployment.json";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { Bid, Order, Trade } from "./model";
+import { type Wallet, walletSigner } from "./wallets";
 
-const DAY = 86_400_000;
-const KEY = "ebb-demo-v4";
-const ORDER_DAYS = 7;
-/** Trades below this came with the demo. The visitor's own start here. */
-export const FIRST_ID = 44;
+/** The contracts on the test network. */
+export const client = new Ebb(deployment as Deployment);
 
-type State = {
-  connected: boolean;
-  /** The visitor's real wallet, if they connected one. Balances are test money either way. */
+const { passphrase } = client.at.network;
+const API = process.env.NEXT_PUBLIC_EBB_API ?? "https://api.ebb.eaco1.xyz";
+const SESSION = "ebb-session-v1";
+/** What the last visit saw, shown until the network answers. A new deployment starts empty. */
+const SEEN = `ebb-seen-${client.at.contracts.book.slice(0, 12)}`;
+const EVERY = 10_000;
+
+type Session = {
+  on: boolean;
+  /** The demo account's key. It is made in this browser and only ever holds test money. */
+  secret?: string;
   wallet?: Wallet;
+  /** Purchase orders placed from a receipt. The contract treats them like any other. */
+  tickets: string[];
+};
+type Seen = { address: string | null; lxf: number; usdc: number; line: Line | null; trades: Trade[] };
+
+const nobody: Session = { on: false, tickets: [] };
+const nothing: Seen = { address: null, lxf: 0, usdc: 0, line: null, trades: [] };
+
+const load = <T,>(key: string, or: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? or;
+  } catch {
+    return or;
+  }
+};
+const save = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private windows may refuse to store. The account then lasts for this visit.
+  }
+};
+
+const signerOf = (s: Session | null): Signer | null => {
+  if (!s?.on) return null;
+  if (s.wallet) return walletSigner(s.wallet, passphrase);
+  return s.secret ? keySigner(s.secret, passphrase) : null;
+};
+
+/** What went wrong, in words for the visitor. */
+export function sayError(e: unknown) {
+  if (e instanceof EbbError) return e.message;
+  console.error(e);
+  // A lost connection leaves it open whether the last step still arrived.
+  return "The connection failed. Check your activity before you try again.";
+}
+
+async function api<T>(path: string, body?: object): Promise<T> {
+  const post = body && { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
+  const res = await fetch(API + path, { signal: AbortSignal.timeout(body ? 60_000 : 8_000), ...post });
+  const value = await res.json();
+  if (!res.ok) throw new EbbError(value.error, "api", value.code);
+  return value;
+}
+
+// Without our API the history still comes straight from the network, which keeps about a week of it.
+let kept: { events: EbbEvent[]; cursor?: string } = { events: [] };
+async function history(who: string): Promise<Trade[]> {
+  try {
+    return await api<Trade[]>(`/trades?account=${who}`);
+  } catch {
+    const { events, cursor } = await client.events(kept.cursor);
+    if (cursor !== kept.cursor) {
+      const known = new Set(kept.events.map((e) => e.id));
+      kept = { events: [...kept.events, ...events.filter((e) => !known.has(e.id))], cursor };
+    }
+    return client.trades(kept.events, who);
+  }
+}
+
+type Store = {
+  /** The saved session has been read, so the page knows who is here. */
+  ready: boolean;
+  /** The line of buyers is known. */
+  loaded: boolean;
+  connected: boolean;
+  wallet?: Wallet;
+  address: string | null;
+  /** Connected, but the account holds no test money yet. */
+  empty: boolean;
   lxf: number;
   usdc: number;
   /** Other people's bids. The visitor's own are in `orders`. */
   bids: Bid[];
   orders: Order[];
   trades: Trade[];
-  nextId: number;
-};
-
-function seed(now: number): State {
-  const past = (id: number, side: Trade["side"], shares: number, days: number, fills: Fill[]): Trade => {
-    const discount = fills.reduce((sum, f) => sum + (f.usdc * f.bps) / 10_000, 0);
-    const fee = side === "sell" ? (shares * FEE_BPS) / 10_000 : 0;
-    return { id, side, shares, usdc: shares - discount - fee, bps: ((discount + fee) / shares) * 10_000, fee, fills, createdAt: now - days * DAY, tx: simHash() };
-  };
-  return {
-    connected: false,
-    lxf: 250_000,
-    usdc: 50_000,
-    bids: demoBids.map((b) => ({ ...b })),
-    orders: [],
-    trades: [
-      past(43, "sell", 8_000, 1, [{ who: "Waiting investors", usdc: 8_000, bps: 0 }]),
-      past(42, "buy", 4_200, 4, [{ who: "A seller leaving early", usdc: 4_200, bps: 3.7 }]),
-      past(41, "sell", 12_500, 6, [
-        { who: "Waiting investors", usdc: 5_000, bps: 0 },
-        { who: "Trading firm A", usdc: 7_500, bps: 2.1 },
-      ]),
-    ],
-    nextId: FIRST_ID,
-  };
-}
-
-type Store = State & {
-  ready: boolean;
-  connect: () => void;
-  connectWallet: (wallet: Wallet) => void;
+  /** Something is being set up for the account. */
+  opening: boolean;
+  /** What that setup is waiting for, in words for a button. */
+  step: string | null;
+  problem: string | null;
+  connect: () => Promise<void>;
+  connectWallet: (wallet: Wallet) => Promise<void>;
   disconnect: () => void;
-  reset: () => void;
+  /** Test money up to the starting amounts, for the account that is connected. */
+  fill: () => Promise<void>;
+  /** The contract's own price for this sale, good for a minute. */
+  quote: (shares: number) => Promise<LiveQuote>;
   /** Sells into the bids of a quote, all of it or nothing. */
-  exit: (quote: Quote) => Trade;
-  /** Meets waiting buyers at NAV now and leaves the rest standing. */
-  queueSell: (shares: number) => { trade: Trade | null; waiting: number };
-  placeBid: (usdc: number, base: number, rate: number, ticket?: boolean) => void;
-  cancel: (id: number) => void;
-  /** Demo only: someone arrives on the other side of a standing order. */
-  meet: (id: number) => Trade | null;
-  redeem: (tradeId: number) => void;
+  exit: (quote: LiveQuote, minUsdc: number) => Promise<Trade>;
+  /** Meets waiting buyers at full price now and leaves the rest standing. */
+  queueSell: (shares: number) => Promise<{ trade: Trade | null; waiting: number }>;
+  placeBid: (usdc: number, base: number, rate: number, ticket?: boolean) => Promise<Placed>;
+  cancel: (order: Order) => Promise<void>;
+  /** One of our test accounts takes the other side of a standing order. */
+  meet: (order: Order) => Promise<Trade | null>;
+  redeem: (trade: Trade) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
 
-export function useDemo() {
+export function useEbb() {
   const store = useContext(Ctx);
-  if (!store) throw new Error("useDemo must be used inside <DemoProvider>");
+  if (!store) throw new Error("useEbb must be used inside <EbbProvider>");
   return store;
 }
 
-/** What a standing order can still do: the assets never left the wallet, so they may be gone. */
-export const covered = (order: Order, wallet: { lxf: number; usdc: number }) => Math.min(order.amount, order.side === "sell" ? wallet.lxf : wallet.usdc);
+/** What a button says while the network settles something. */
+export const waitingFor = (wallet?: Wallet) => (wallet ? `Approve it in ${wallet.name}…` : "Settling on Stellar…");
 
-/** Demo balances and history, kept in this browser only. */
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State | null>(null);
+/** Runs one action at a time for a component, and keeps what it has to show meanwhile. */
+export function useAct() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (job: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await job();
+    } catch (e) {
+      setError(sayError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, run, clear: () => setError(null) };
+}
+
+/** The account, the line and the history, read from the contracts on the test network. */
+export function EbbProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [seen, setSeen] = useState<Seen>(nothing);
+  /** The account whose balances were really read, so zero means zero. */
+  const [known, setKnown] = useState<string | null>(null);
+  const [step, setStep] = useState<string | null>(null);
+  const opening = step !== null;
+  const [problem, setProblem] = useState<string | null>(null);
+  const [offline, setOffline] = useState<string | null>(null);
+  const turn = useRef(0);
+  const setup = useRef(0);
+
+  const signer = useMemo(() => signerOf(session), [session]);
+  const address = signer?.address ?? null;
 
   useEffect(() => {
-    let saved: State | null = null;
+    setSeen(load(SEEN, nothing));
+    setSession(load(SESSION, nobody));
+  }, []);
+  useEffect(() => {
+    if (session) save(SESSION, session);
+  }, [session]);
+
+  const refresh = useCallback(async (who: string | null) => {
+    const mine = ++turn.current;
+    const stale = client.price().then(
+      () => false,
+      (e) => {
+        if (e instanceof EbbError && e.code === 200) return true;
+        throw e;
+      },
+    );
     try {
-      saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+      const [line, has, trades, old] = await Promise.all([client.line(), who ? client.balances(who) : { lxf: 0, usdc: 0 }, who ? history(who) : [], stale]);
+      // A newer reading has started, and it knows more than this one.
+      if (mine !== turn.current) return;
+      const next = { address: who, ...has, line, trades };
+      setSeen(next);
+      setKnown(who);
+      save(SEEN, next);
+      setOffline(old ? "The fund’s price is out of date, so sales are paused until a new one arrives." : null);
     } catch {
-      saved = null;
+      if (mine === turn.current) setOffline("The Stellar test network does not answer right now. We keep trying. Until then, the figures may be old.");
     }
-    const now = Date.now();
-    setState(saved ? { ...saved, orders: saved.orders.filter((o) => o.expiresAt > now) } : seed(now));
   }, []);
 
+  const here = session !== null;
   useEffect(() => {
-    if (!state) return;
+    if (!here) return;
+    void refresh(address);
+    const id = setInterval(() => document.visibilityState === "visible" && void refresh(address), EVERY);
+    return () => clearInterval(id);
+  }, [here, address, refresh]);
+
+  const need = () => {
+    if (!signer) throw new EbbError("Connect an account first.", "no account");
+    return signer;
+  };
+  const patch = (change: Partial<Session>) => setSession((s) => ({ ...(s ?? nobody), ...change }));
+  const setUp = async (what: string, job: () => Promise<unknown>) => {
+    // Someone who disconnects meanwhile no longer needs to hear how this ended.
+    const mine = ++setup.current;
+    setStep(what);
+    setProblem(null);
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      // Private windows may refuse to store; the demo still works for this visit.
+      await job();
+    } catch (e) {
+      if (mine === setup.current) setProblem(sayError(e));
+    } finally {
+      if (mine === setup.current) setStep(null);
     }
-  }, [state]);
-
-  const patch = (change: (s: State) => Partial<State>) => setState((s) => s && { ...s, ...change(s) });
-
-  const standing = (side: Order["side"], amount: number, base: number, rate: number, ticket?: boolean): Omit<Order, "id"> => {
-    const now = Date.now();
-    return { side, amount, base, rate, createdAt: now, expiresAt: now + ORDER_DAYS * DAY, ...(ticket && { ticket }) };
   };
 
-  const sold = (q: Quote): Trade => ({
-    id: state!.nextId,
-    side: "sell",
-    shares: q.shares,
-    usdc: q.out,
-    bps: q.bps,
-    fee: q.fee,
-    fills: q.fills,
-    createdAt: Date.now(),
-    tx: simHash(),
-  });
+  const { lxf, usdc, trades } = seen.address === address ? seen : nothing;
+  const line = seen.line ?? { bids: [], asks: [] };
+  const orders: Order[] = [
+    ...line.bids
+      .filter((b) => b.owner === address)
+      .map((b) => ({ id: b.id, side: "buy" as const, amount: b.left, covered: b.usdc, base: b.base, rate: b.rate, expiresAt: b.expiresAt, ticket: session?.tickets.includes(b.id) })),
+    ...line.asks.filter((a) => a.owner === address).map((a) => ({ id: a.id, side: "sell" as const, amount: a.left, covered: a.shares, base: 0, rate: 0, expiresAt: a.expiresAt })),
+  ];
 
-  /** The state after a sale: balances move and the bids that paid get smaller. */
-  const settleSale = (s: State, trade: Trade): Partial<State> => ({
-    nextId: s.nextId + 1,
-    lxf: s.lxf - trade.shares,
-    usdc: s.usdc + trade.usdc,
-    trades: [trade, ...s.trades],
-    bids: s.bids
-      .map((b) => {
-        const used = trade.fills.find((f) => f.who === b.who);
-        return used ? { ...b, usdc: b.usdc - used.usdc * (1 - used.bps / 10_000) } : b;
-      })
-      .filter((b) => b.usdc >= 0.01),
+  const soldAs = (sent: Sent<unknown>, sale: Pick<Trade, "shares" | "usdc" | "bps" | "fee" | "fills">): Trade => ({
+    id: sent.hash,
+    side: "sell",
+    createdAt: sent.at,
+    tx: sent.hash,
+    ...sale,
   });
 
   const store: Store = {
-    ...(state ?? seed(0)),
-    ready: state !== null,
-    connect: () => patch(() => ({ connected: true })),
-    connectWallet: (wallet) => patch(() => ({ connected: true, wallet })),
-    disconnect: () => patch(() => ({ connected: false, wallet: undefined })),
-    reset: () => setState((s) => ({ ...seed(Date.now()), connected: true, wallet: s?.wallet })),
-    exit: (q) => {
-      const trade = sold(q);
-      patch((s) => settleSale(s, trade));
-      return trade;
-    },
-    queueSell: (shares) => {
-      const nav = state!.bids.filter((b) => b.base === 0 && b.rate === 0);
-      const now = Math.min(shares, nav.reduce((sum, b) => sum + b.usdc, 0));
-      const trade = now >= 0.01 ? sold(quoteAt(now, nav, 0)) : null;
-      const waiting = shares - now;
-      patch((s) => {
-        const after = { ...s, ...(trade && settleSale(s, trade)) };
-        if (waiting < 0.01) return after;
-        return { ...after, nextId: after.nextId + 1, orders: [{ ...standing("sell", waiting, 0, 0), id: after.nextId }, ...after.orders] };
-      });
-      return { trade, waiting: waiting < 0.01 ? 0 : waiting };
-    },
-    placeBid: (usdc, base, rate, ticket) =>
-      patch((s) => ({ nextId: s.nextId + 1, orders: [{ ...standing("buy", usdc, base, rate, ticket), id: s.nextId }, ...s.orders] })),
-    cancel: (id) => patch((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
-    meet: (id) => {
-      const order = state!.orders.find((o) => o.id === id);
-      const amount = order ? covered(order, state!) : 0;
-      if (!order || amount < 0.01) return null;
-      const now = Date.now();
-      const bps = order.side === "sell" ? 0 : bidBps(order, waitDays(now));
-      const shares = order.side === "sell" ? amount : amount / NAV / (1 - bps / 10_000);
-      const fee = order.side === "sell" ? (amount * FEE_BPS) / 10_000 : 0;
-      const trade: Trade = {
-        id: state!.nextId,
-        side: order.side,
-        shares,
-        usdc: amount - fee,
-        bps: order.side === "sell" ? FEE_BPS : bps,
-        fee,
-        fills: [{ who: order.side === "sell" ? "A new investor" : "A seller leaving early", usdc: shares * NAV, bps }],
-        createdAt: now,
-        tx: simHash(),
-      };
-      const sign = order.side === "sell" ? 1 : -1;
-      patch((s) => ({
-        nextId: s.nextId + 1,
-        lxf: s.lxf - sign * trade.shares,
-        usdc: s.usdc + sign * trade.usdc,
-        orders: s.orders.filter((o) => o.id !== id),
-        trades: [trade, ...s.trades],
-      }));
-      return trade;
-    },
-    redeem: (id) =>
-      patch((s) => {
-        const trade = s.trades.find((t) => t.id === id);
-        if (!trade || trade.side !== "buy" || trade.redeemed || trade.shares > s.lxf) return {};
-        return {
-          lxf: s.lxf - trade.shares,
-          usdc: s.usdc + trade.shares * NAV,
-          trades: s.trades.map((t) => (t.id === id ? { ...t, redeemed: { at: Date.now(), tx: simHash() } } : t)),
-        };
+    ready: here,
+    loaded: seen.line !== null,
+    connected: !!address,
+    wallet: session?.on ? session.wallet : undefined,
+    address,
+    empty: !!address && known === address && !opening && lxf === 0 && usdc === 0,
+    lxf,
+    usdc,
+    bids: line.bids.filter((b) => b.owner !== address && b.usdc >= 0.01),
+    orders,
+    trades,
+    opening,
+    step,
+    problem: problem ?? offline,
+
+    connect: () =>
+      setUp("Setting up your account…", async () => {
+        const secret = session?.secret ?? newSecret();
+        patch({ secret });
+        const demo = keySigner(secret, passphrase);
+        const has = await client.balances(demo.address);
+        if (has.lxf + has.usdc === 0) await client.openAccount(demo);
+        await refresh(demo.address);
+        patch({ on: true, wallet: undefined });
       }),
+    connectWallet: (wallet) =>
+      setUp("Preparing your account…", async () => {
+        patch({ on: true, wallet });
+        await client.fund(wallet.address);
+      }),
+    disconnect: () => {
+      setup.current++;
+      setStep(null);
+      setProblem(null);
+      patch({ on: false, wallet: undefined });
+    },
+    fill: () =>
+      setUp(waitingFor(session?.wallet), async () => {
+        await client.openAccount(need());
+        await refresh(address);
+      }),
+
+    quote: (shares) => client.quote(shares, address ?? undefined),
+    exit: async (quote, minUsdc) => {
+      const sent = await client.exit(need(), quote, minUsdc);
+      await refresh(address);
+      const { shares, out, bps, fee, fills } = sent.value;
+      return soldAs(sent, { shares, usdc: out, bps, fee, fills });
+    },
+    queueSell: async (shares) => {
+      const sent = await client.placeAsk(need(), shares);
+      await refresh(address);
+      const { shares: sold, usdc: paid, waiting } = sent.value;
+      const fee = sold - paid;
+      const fills = [{ who: "Full-price buyers", usdc: sold, bps: 0 }];
+      return { trade: sold > 0 ? soldAs(sent, { shares: sold, usdc: paid, bps: (fee / sold) * 10_000, fee, fills }) : null, waiting };
+    },
+    placeBid: async (amount, base, rate, ticket) => {
+      const { value } = await client.placeBid(need(), amount, base, rate);
+      const { id } = value;
+      if (ticket && id) setSession((s) => s && { ...s, tickets: [...s.tickets, id] });
+      await refresh(address);
+      return value;
+    },
+    cancel: async (order) => {
+      await (order.side === "buy" ? client.cancelBid : client.cancelAsk)(need(), order.id);
+      await refresh(address);
+    },
+    meet: async (order) => {
+      const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id });
+      const now = await history(need().address);
+      await refresh(address);
+      return now.find((t) => t.tx === tx) ?? null;
+    },
+    redeem: async (trade) => {
+      await client.redeem(need(), trade.shares);
+      await refresh(address);
+    },
   };
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

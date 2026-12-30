@@ -38,7 +38,7 @@ const questions = [
   },
   {
     q: "Is this live with real money?",
-    a: "No. What you see is a demo that runs in your browser. LXF is a made-up fund, and the programs that would run Ebb on Stellar are not live or audited yet.",
+    a: "No. The app trades on Stellar’s test network, with test money that is worth nothing. The programs there really run, but LXF is a made-up fund and nobody has audited Ebb yet.",
   },
 ];
 

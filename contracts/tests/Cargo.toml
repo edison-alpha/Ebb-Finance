@@ -1,0 +1,17 @@
+[package]
+name = "ebb-tests"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ebb-types = { workspace = true }
+ebb-book = { path = "../ebb_book" }
+nav-guard = { path = "../nav_guard" }
+mock-issuer = { path = "../mock_issuer" }
+leaky-fund = { path = "../leaky_fund" }
+ed25519-dalek = "2"
