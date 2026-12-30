@@ -69,35 +69,39 @@
 :root:has([data-app]) {
   --bar: transparent;
   &[data-scrollbar],
-  & dialog:hover {
+  & dialog {
     --bar: #8a86b5;
   }
+  /* Same scrolling as before; the change is what makes Chromium redraw the page's bar. */
+  &[data-scrollbar] {
+    overflow-y: auto;
+  }
   &::-webkit-scrollbar,
-  & ::-webkit-scrollbar {
+  & dialog::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   &::-webkit-scrollbar-button,
-  & ::-webkit-scrollbar-button {
+  & dialog::-webkit-scrollbar-button {
     display: none;
   }
   &::-webkit-scrollbar-track {
     background: var(--color-paper);
   }
   /* Keeps clear of a card's round corners. */
-  & ::-webkit-scrollbar-track {
+  & dialog::-webkit-scrollbar-track {
     margin: 24px;
     background: transparent;
   }
   &::-webkit-scrollbar-thumb,
-  & ::-webkit-scrollbar-thumb {
+  & dialog::-webkit-scrollbar-thumb {
     min-height: 44px;
     border: 2px solid transparent;
     border-radius: 99px;
     background: var(--bar) content-box;
   }
   &::-webkit-scrollbar-thumb:is(:hover, :active),
-  & ::-webkit-scrollbar-thumb:is(:hover, :active) {
+  & dialog::-webkit-scrollbar-thumb:is(:hover, :active) {
     background-color: var(--color-brand);
   }
 }
