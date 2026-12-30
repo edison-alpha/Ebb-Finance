@@ -4,17 +4,15 @@ import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
 import { HomeIcon } from "@moebicon/pro/icons/home";
 import { ReceiptIcon } from "@moebicon/pro/icons/receipt";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
-import { WalletIcon } from "@moebicon/pro/icons/wallet";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { AccountButton } from "@/components/app/account-menu";
 import { useQuietScrollbar } from "@/components/app/quiet-scrollbar";
-import { ConnectDialog } from "@/components/app/connect-dialog";
-import { Action, Notice } from "@/components/app/ui";
+import { Notice } from "@/components/app/ui";
 import { LiveMark } from "@/components/icons/live-mark";
 import { GlassTabBar } from "@/components/moebui/glass-tab-bar";
 import { useEbb } from "@/lib/app/store";
-import { shortAddress } from "@/lib/app/wallets";
 import { useIssuerClock } from "@/lib/issuer-clock";
 import { stage } from "@/lib/site";
 
@@ -46,20 +44,6 @@ function Network() {
       <span className="sr-only">{stage.short}</span>
       <span aria-hidden>Testnet</span>
     </p>
-  );
-}
-
-function Wallet() {
-  const ebb = useEbb();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Action tone={ebb.connected ? "paper" : "brand"} onClick={() => setOpen(true)} disabled={!ebb.ready || ebb.opening} className="!min-h-11 !rounded-[13px] !px-3.5 !text-[14px]">
-        <WalletIcon size={18} variant="solid" animate="press" className={ebb.wallet ? "max-sm:hidden" : undefined} />
-        <span className="whitespace-nowrap">{ebb.opening ? "Setting up…" : !ebb.connected ? "Connect" : ebb.wallet ? shortAddress(ebb.wallet.address) : "Account"}</span>
-      </Action>
-      <ConnectDialog open={open} onClose={() => setOpen(false)} />
-    </>
   );
 }
 
@@ -105,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <IssuerStatus />
               <Network />
             </div>
-            <Wallet />
+            <AccountButton />
           </div>
         </div>
         <main id="main" className={`mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-5 px-4 pb-32 pt-2 sm:px-8 lg:pb-16 ${path === "/home" ? "" : "lg:pt-8"}`}>

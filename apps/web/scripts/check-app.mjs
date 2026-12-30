@@ -88,6 +88,20 @@ async function trade({ page, shot, button, go }) {
   await page.getByText("1,500,000").first().waitFor(long);
   say("account opened");
 
+  // The account menu closes with Escape, copies, and can add money again.
+  const menu = page.locator("#account-menu");
+  const account = page.getByRole("button", { name: /^Account/ });
+  await account.click();
+  await shot("1-menu");
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached" });
+  await account.click();
+  await menu.getByRole("button", { name: "Copy address" }).click();
+  await menu.getByText("Address copied").waitFor();
+  await menu.getByRole("button", { name: "Refill balance" }).click();
+  await menu.getByText("Balance refilled").waitFor(long);
+  say("account menu copies and refills");
+
   await go("/exit?amount=10000");
   await button("Receive USDC on Stellar").click(long);
   await shot("2-receive-on");
@@ -138,7 +152,7 @@ async function trade({ page, shot, button, go }) {
   await shot("5-activity");
   say("the payment to Base is in Activity");
 
-  await phone(page, shot, go);
+  await phone(page, shot, go, ["/claims"]);
 }
 
 /** A third visitor turns the form around and leaves a sell order. */
@@ -212,6 +226,13 @@ async function otherFund({ page, shot, button, go }) {
   await page.getByRole("dialog").getByRole("button", { name: /^USTRY/ }).click();
   await page.getByText("Who is buying USTRY").waitFor(long);
   say("fund changed to USTRY");
+
+  await phone(page, shot, go, ["/home", "/exit", "/earn", "/proof#contracts"]);
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await shot("phone-menu");
+  await button("Disconnect").click();
+  await page.getByRole("button", { name: "Connect", exact: true }).waitFor(long);
+  say("disconnected from the menu");
 }
 
 async function safety({ page, shot, button, go }) {
@@ -232,16 +253,16 @@ async function safety({ page, shot, button, go }) {
   say("contracts, price signers and server read");
 }
 
-async function phone(page, shot, go) {
+async function phone(page, shot, go, paths) {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/exit", "/earn", "/claims", "/proof#contracts"]) {
+  for (const path of paths) {
     await go(path);
     await page.waitForTimeout(700);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) errors.push(`${path} is ${over} px too wide on a phone`);
     await shot(`phone${path.replace(/\W/g, "-")}`);
   }
-  say("phone widths checked");
+  say(`phone widths checked: ${paths.join(" ")}`);
 }
 
 await Promise.all([visit(trade), visit(otherFund), visit(turning), visit(safety)]);
