@@ -13,6 +13,9 @@ export type Deployment = {
   tokens: { main: string; usdc: string };
   /** Every fund in the app, the main one first. */
   funds: Fund[];
+  /** Payouts on Base, through Circle's CCTP. `usdc` is Circle's own testnet token on Stellar. */
+  /** Payouts on Base, once `npm run base` has set them up. */
+  base?: { desk: string; usdc: string };
   /** Names for the accounts we run ourselves. */
   people: Record<string, string>;
   /** Accounts and funds that exist only to show a rule at work. */
@@ -53,10 +56,26 @@ type RawBook = { bids: { bid: RawBid; usable: bigint }[]; asks: { ask: RawAsk; u
 type RawPlaced = { id: bigint; shares: bigint; usdc: bigint; resting: bigint };
 
 export const QUOTE_SECONDS = 60;
-export const ORDER_DAYS = 7;
+/** How long an order can stay open. The contract takes up to 30 days. */
+export const ORDER_DAYS = [1, 7, 30] as const;
+export type OrderDays = (typeof ORDER_DAYS)[number];
+const DAY_SECONDS = 86_400;
+/** The network's clock runs a little behind ours, so the longest order stays an hour under the contract's limit. */
+const MAX_ORDER_SECONDS = 30 * DAY_SECONDS - 3_600;
 const LEDGER_SECONDS = 5;
 /** Ledgers can close a little faster than 5 seconds, so an allowance gets 10% on top. */
 const ledgersFor = (seconds: number) => Math.ceil((seconds / LEDGER_SECONDS) * 1.1);
+
+/** When a new order ends, and the one allowance that has to cover it and the owner's other orders until the last of them ends. */
+export function orderTerms(amount: bigint, days: number, others: { left: bigint; expires_at: bigint }[], now: number, ledger: number) {
+  const seconds = Math.min(days * DAY_SECONDS, MAX_ORDER_SECONDS);
+  const open = others.filter((o) => Number(o.expires_at) > now);
+  const longest = Math.max(seconds, ...open.map((o) => Number(o.expires_at) - now));
+  return {
+    expires_at: BigInt(Math.floor(now) + seconds),
+    allow: { amount: open.reduce((sum, o) => sum + o.left, amount), until: ledger + ledgersFor(longest) },
+  };
+}
 
 /** Ebb, seen from one fund. `in` gives the same Ebb for another one. */
 export class Ebb {
@@ -183,15 +202,15 @@ export class Ebb {
     return { ...sent, value: this.quoteOf(sent.value) };
   }
 
-  async placeAsk(signer: Signer, shares: number): Promise<Sent<Placed>> {
+  async placeAsk(signer: Signer, shares: number, days: OrderDays = 7): Promise<Sent<Placed>> {
     const amount = toUnits(shares);
-    const args = { seller: signer.address, fund: this.fund.token, shares: amount, ...(await this.terms(signer.address, "asks", amount)) };
+    const args = { seller: signer.address, fund: this.fund.token, shares: amount, ...(await this.terms(signer.address, "asks", amount, days)) };
     return placed(await this.act<RawPlaced>("book", "place_ask", args, signer));
   }
 
-  async placeBid(signer: Signer, usdc: number, base: number, rate: number): Promise<Sent<Placed>> {
+  async placeBid(signer: Signer, usdc: number, base: number, rate: number, days: OrderDays = 7): Promise<Sent<Placed>> {
     const amount = toUnits(usdc);
-    const args = { buyer: signer.address, fund: this.fund.token, max_usdc: amount, base_bps: base, rate_bps: rate, ...(await this.terms(signer.address, "bids", amount)) };
+    const args = { buyer: signer.address, fund: this.fund.token, max_usdc: amount, base_bps: base, rate_bps: rate, ...(await this.terms(signer.address, "bids", amount, days)) };
     return placed(await this.act<RawPlaced>("book", "place_bid", args, signer));
   }
 
@@ -206,8 +225,7 @@ export class Ebb {
     return { ...sent, value: fromUnits(sent.value) };
   }
 
-  /** When a new order ends, and an allowance that covers it next to the owner's other orders. */
-  private async terms(owner: string, side: "bids" | "asks", amount: bigint) {
+  private async terms(owner: string, side: "bids" | "asks", amount: bigint, days: OrderDays) {
     // One allowance of USDC serves the bids in every fund. Each fund's shares have their own.
     const tokens = side === "bids" ? this.at.funds.map((f) => f.token) : [this.fund.token];
     const [books, { sequence }, now] = await Promise.all([
@@ -216,11 +234,7 @@ export class Ebb {
       Date.now() / 1000,
     ]);
     const mine = books.flatMap((book) => (side === "bids" ? book.bids.map((b) => b.bid) : book.asks.map((a) => a.ask))).filter((o) => o.owner === owner);
-    const seconds = ORDER_DAYS * 86_400;
-    return {
-      expires_at: BigInt(Math.floor(now) + seconds),
-      allow: { amount: mine.reduce((sum, o) => sum + o.left, amount), until: sequence + ledgersFor(seconds) },
-    };
+    return orderTerms(amount, days, mine, now, sequence);
   }
 
   // The plumbing both kinds share.

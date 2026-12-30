@@ -14,7 +14,8 @@ const say = (text) => console.log(`${((performance.now() - start) / 1000).toFixe
 /** One visitor with a browser of their own. */
 async function visit(job) {
   const page = await (await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // Circle answers 404 until it has seen a payment, and the app then asks again.
+  page.on("console", (m) => m.type() === "error" && !(m.location().url.includes("circle.com") && m.text().includes("404")) && errors.push(`${m.text()} ${m.location().url}`));
   page.on("pageerror", (e) => errors.push(String(e)));
   const shot = (name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
   const button = (name) => page.getByRole("button", { name, exact: false });
@@ -32,6 +33,40 @@ async function visit(job) {
 }
 const long = { timeout: 45_000 };
 
+/** Sends 2 USDC on to Base and waits until Circle has delivered it. */
+async function sendToBase(page, button, shot) {
+  await button("Send it to Base").click();
+  await page.getByText("Enter your Base address").waitFor(long);
+  // The whole sale fits in one payment.
+  await page.getByText(/^9,99\d\.\d\d$/).first().waitFor(long);
+  await shot("2-base-empty");
+  await page.getByLabel("Your address on Base").fill("0x1234");
+  await page.getByText("That is not an address on Base").waitFor(long);
+  // The address of our first test payout.
+  await page.getByLabel("Your address on Base").fill("0xd6ae3981267d8bc76abb8c5658ac33a8ac7ea196");
+  await page.getByLabel("From", { exact: true }).fill("2");
+  await shot("2-base-form");
+  await button("Send 2.00 USDC").click(long);
+  await page.getByText("On its way to Base").waitFor(long);
+  await shot("2-base-travels");
+  await page.getByText("Arrived on Base", { exact: true }).waitFor({ timeout: 60_000 });
+  await shot("2-base-arrived");
+  await button("Done").click();
+  // Back at the sale, which now shows the payment too.
+  await page.getByText("2.00 USDC arrived on Base").waitFor(long);
+  await shot("2-base-back");
+  say("2 USDC arrived on Base");
+}
+
+/** Places a buy order for 1,000 USDC. */
+async function buyOrder(page, button, days) {
+  await page.getByLabel("You spend").fill("1000");
+  await button("Ask for a discount").or(page.getByText("Ask for a discount")).first().click(long);
+  await button(days).click(long);
+  await button("Place buy order").click(long);
+  await page.getByText(/^Your order for .* USDC is open/).waitFor(long);
+}
+
 async function trade({ page, shot, button, go }) {
   await go("/home");
   await button("Open account").first().click();
@@ -46,26 +81,57 @@ async function trade({ page, shot, button, go }) {
   await page.getByRole("dialog").getByText("In your wallet.").waitFor(long);
   await shot("2-sold");
   say("10,000 BENJI sold");
-  await button("Take a return ticket").click();
-  await page.getByText("You are in line to buy back").or(page.getByText("You bought back")).waitFor(long);
-  say("return ticket placed");
+  await sendToBase(page, button, shot);
   await page.getByRole("link", { name: "See the receipt" }).click();
   await page.getByRole("heading", { name: /^Receipt #/ }).waitFor(long);
   await shot("3-receipt");
   say("receipt opened");
 
   await go("/earn");
-  await button("Bring a testnet seller").first().click(long);
+  await buyOrder(page, button, "30 days");
+  await shot("4-buy-order");
+  // A shorter order beside it must leave the first one its month.
+  await buyOrder(page, button, "1 day");
+  await page.getByText("Ends in 30.0 days").first().waitFor(long);
+  await page.getByText("Ends in 1.0 day").first().waitFor(long);
+  say("orders for 30 days and for 1 day placed");
+  await button("Fill with a test account").first().click(long);
   await page.getByText(/^Done\./).waitFor(long);
-  say("a test seller filled the ticket");
-  await button("Cash in").first().click(long);
-  await page.getByText("Cashed in").first().waitFor(long);
-  await shot("4-cashed-in");
-  say("shares cashed in");
+  say("a test seller filled the order");
+  await button("Redeem").first().click(long);
+  await page.getByText("All redeemed").first().waitFor(long);
+  await shot("4-redeemed");
+  say("shares redeemed");
+
+  await go("/home");
+  await button("Send USDC to Base").click(long);
+  await page.getByText("Enter an amount").waitFor(long);
+  await shot("4-send-from-home");
+  await button("Close").click();
+  say("sending from the balance opens");
 
   await go("/claims");
   await page.getByText("From your sales").waitFor(long);
+  await button(/USDC.*to Base.*Arrived/).first().click(long);
+  await page.getByText("Arrived on Base", { exact: true }).waitFor(long);
+  await button("Close").click();
+  await button("Sent").first().click();
   await shot("5-activity");
+  say("the payment to Base is in Activity");
+
+  await go("/exit?amount=100000");
+  await page.getByText("Wait for full price").click(long);
+  await button("30 days").click();
+  await button("Review order").click(long);
+  await page.getByRole("dialog").getByText("30 days").waitFor(long);
+  await shot("5-sell-order");
+  await button("Place sell order").click(long);
+  await page.getByText("waits for a full-price buyer").waitFor(long);
+  await button("Done").click();
+  await page.getByText("Ends in 30.0 days").first().waitFor(long);
+  await button("Cancel").first().click(long);
+  await page.getByText("Ends in 30.0 days").waitFor({ ...long, state: "detached" });
+  say("sell order for 30 days placed and cancelled");
 
   await phone(page, shot, go);
 }
@@ -88,21 +154,20 @@ async function otherFund({ page, shot, button, go }) {
   await button("Review sale").click(long);
   await button("Confirm sale").click(long);
   await page.getByRole("dialog").getByText("In your wallet.").waitFor(long);
-  await button("Take a return ticket").click();
-  await page.getByText("You are in line to buy back").or(page.getByText("You bought back")).waitFor(long);
   say("5,000 CETES sold");
   await go("/earn");
+  await buyOrder(page, button, "7 days");
   await page.getByText("Buy CETES with").first().waitFor(long);
-  await button("Bring a testnet seller").first().click(long);
+  await button("Fill with a test account").first().click(long);
   await page.getByText(/^Done\..* CETES for/).waitFor(long);
-  await button("Cash in").first().click(long);
-  await page.getByText("Cashed in").first().waitFor(long);
-  await shot("7-cetes-cashed-in");
-  say("CETES bought back and cashed in");
+  await button("Redeem").first().click(long);
+  await page.getByText("All redeemed").first().waitFor(long);
+  await shot("7-cetes-redeemed");
+  say("CETES bought and redeemed");
   await button(/^Fund: CETES/).click();
   await shot("7-picker");
   await page.getByRole("menuitemradio", { name: /^USTRY/ }).click();
-  await page.getByText("The line for USTRY right now").waitFor(long);
+  await page.getByText("Who is buying USTRY right now").waitFor(long);
   say("fund changed to USTRY");
 }
 

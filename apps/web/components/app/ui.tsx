@@ -163,7 +163,7 @@ export function Dropdown<T extends string>({ label, value, onChange, options, cl
 }
 
 export function TradePill({ trade }: { trade: Trade }) {
-  const [label, tone] = trade.redeemed ? ["Cashed in", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
+  const [label, tone] = trade.redeemed ? ["Redeemed", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ${tone}`}>{label}</span>;
 }
 

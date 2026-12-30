@@ -103,8 +103,6 @@ export type Order = {
   base: number;
   rate: number;
   expiresAt: number;
-  /** Placed from the receipt of an exit, to get back in. */
-  ticket?: boolean;
 };
 
 export type { Trade } from "@ebb/sdk";

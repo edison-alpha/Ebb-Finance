@@ -1,6 +1,6 @@
 "use client";
 
-import { type Attempt, attempt, codeHashes, type EbbError, lastReport } from "@ebb/sdk";
+import { type Attempt, attempt, baseTxUrl, codeHashes, type EbbError, lastReport } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
@@ -20,7 +20,9 @@ const lines: { kind: Attempt; label: string; good: string; bad: string }[] = [
   { kind: "keepsMoney", label: "Left inside Ebb", good: "Nothing", bad: "Some of the shares" },
 ];
 const recorded: Partial<Record<string, string>> = Object.fromEntries(story.refused.map((r) => [r.kind, r.tx]));
-const { contracts: at, tokens, lab, funds } = client.at;
+const { contracts: at, tokens, lab, funds, base } = client.at;
+/** Our own test of a payout, 9,998.12 USDC: burned on Stellar, minted on Base. */
+const payout = { stellar: "410c7ecc814e76b5524f3e1ac761cafae9da38556aa614652a95b86f60dfe6e9", base: "0x8d4f6f268c9b4fd8d138dac091a779b9e45137a0d3bfe5f2d41484f24b968d86" };
 
 const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 const age = (from: number, now: number) => {
@@ -45,7 +47,7 @@ function useLoaded<T>(read: () => Promise<T>): Loaded<T> {
   }, [read]);
   return loaded;
 }
-const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund]);
+const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(base ? [base.desk] : [])]);
 const readReport = () => lastReport(client);
 
 /** What the live contract answered: a refusal, or that it could not be asked. */
@@ -215,9 +217,16 @@ function Waterline() {
           <h2 className="display text-[clamp(28px,3vw,38px)]">Above the water, it is real</h2>
           <ServerState />
         </div>
-        <ul className={`${list} lg:grid-cols-3`}>
+        <ul className={`${list} lg:grid-cols-4`}>
           <Piece name="ebb_book" id={at.book} hash={hash(at.book)}>The contract that lines up buyers and swaps both sides in one step.</Piece>
           <Piece name="nav_guard" id={at.guard} hash={hash(at.guard)}>The contract that checks a fund’s price before every sale. Each price source signs twice, and the second signature (ML-DSA-65) is made to withstand quantum computers.</Piece>
+          {base && (
+            <Piece name="payout_desk" id={base.desk} hash={hash(base.desk)}>
+              The contract that sends USDC to Base through CCTP, Circle’s own bridge. See one payment{" "}
+              <a href={client.txUrl(payout.stellar)} target="_blank" rel="noreferrer" className="relative text-brand underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">leave Stellar</a> and{" "}
+              <a href={baseTxUrl(payout.base)} target="_blank" rel="noreferrer" className="relative text-brand underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">arrive on Base</a>.
+            </Piece>
+          )}
           <Piece name="Every sale and order">
             A public transaction that anyone can open. Here is one:
             <span className="block pt-3"><Hash value={story.steps[1].tx} /></span>
@@ -240,7 +249,7 @@ function Waterline() {
               ))}
             </span>
           </Piece>
-          <Piece name="USDC" id={tokens.usdc}>Our own test dollars, not Circle’s. Worth nothing.</Piece>
+          <Piece name="USDC" id={tokens.usdc}>Our own test dollars, not Circle’s. Worth nothing. For Base, payout_desk swaps them one for one for Circle’s test USDC.</Piece>
           <Piece name="leaky_fund" id={lab.leakyFund} hash={hash(lab.leakyFund)}>Broken on purpose, for the last line of the slip above.</Piece>
           <Piece name="The funds’ prices"><PriceSigners /></Piece>
           <Piece name="The first buyers">The investors and trading firms in line are our own test accounts.</Piece>
@@ -254,7 +263,7 @@ function Waterline() {
 
 const tides = [
   { title: "The tide goes out", body: "Someone needs cash, so they sell.", steps: story.steps.slice(0, 4), from: 1 },
-  { title: "The tide comes back in", body: "With a return ticket, they buy some back once someone else sells.", steps: story.steps.slice(4), from: 5 },
+  { title: "The tide comes back in", body: "They want to invest again, so they place a buy order. It is filled once someone else sells.", steps: story.steps.slice(4), from: 5 },
 ];
 
 /** One account's whole story, out and back, in transactions anyone can open. */

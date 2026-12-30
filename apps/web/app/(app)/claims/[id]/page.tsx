@@ -3,7 +3,9 @@
 import { ArrowLeftIcon } from "@moebicon/pro/icons/arrow-left";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import { Fills } from "@/components/app/book";
+import { BaseDialog, BaseRow } from "@/components/app/send-to-base";
 import { Action, Hash, Notice, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
 import { money, pctText, receiptName, when } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
@@ -14,6 +16,7 @@ export default function ReceiptPage() {
   const ebb = useEbb();
   const trade = ebb.trades.find((t) => t.id === id);
   const act = useAct();
+  const [toBase, setToBase] = useState(false);
 
   const back = (
     <Link href="/claims" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-brand">
@@ -36,7 +39,7 @@ export default function ReceiptPage() {
     <Page
       back={back}
       title={`Receipt ${receiptName(trade.id)}`}
-      body={sale ? "A finished sale. Nothing to repay and nothing left to wait for." : trade.redeemed ? "You cashed these shares in at the fund, for the full price." : "These shares are yours, with what the fund earns and its risk."}
+      body={sale ? "A finished sale. Nothing to repay and nothing left to wait for." : trade.redeemed ? "You redeemed these shares at the fund, for the full price." : "These shares are yours, with what the fund earns and its risk."}
     >
       <div className="grid items-start gap-5 lg:grid-cols-2">
       <Panel className="flex flex-col gap-6">
@@ -53,6 +56,7 @@ export default function ReceiptPage() {
             <Row label="Transaction"><Hash value={trade.tx} /></Row>
           </dl>
         </div>
+        {sale && <BaseRow trade={trade} onOpen={() => setToBase(true)} />}
       </Panel>
 
       <Panel className="flex flex-col gap-4">
@@ -64,18 +68,19 @@ export default function ReceiptPage() {
             <Row label="Seller">{trade.fills[0].who}</Row>
             <Row label="Worth at full price">{money(trade.shares * NAV)} USDC</Row>
             <Row label={trade.redeemed ? "You earned" : "You saved"} strong>{money(gain)} USDC</Row>
-            {trade.redeemed && <Row label="Cashed in"><Hash value={trade.redeemed.tx} /></Row>}
+            {trade.redeemed && <Row label="Redeemed"><Hash value={trade.redeemed.tx} /></Row>}
           </dl>
         )}
         {!sale && !trade.redeemed && ebb.connected && (
           <Action tone="paper" disabled={act.busy || gone} onClick={() => act.run(() => ebb.redeem(fund, trade.shares))}>
-            {act.busy ? waitingFor(ebb.wallet) : gone ? "You have sold these shares" : "Cash in at the fund"}
+            {act.busy ? waitingFor(ebb.wallet) : gone ? "You have sold these shares" : "Redeem at the fund"}
           </Action>
         )}
         {act.error && <Notice tone="bad">{act.error}</Notice>}
       </Panel>
       </div>
       <p className="text-center text-[13px] text-muted">Settled on Stellar testnet. Open the transaction to check it yourself.</p>
+      {sale && <BaseDialog trade={trade} open={toBase} onClose={() => setToBase(false)} />}
     </Page>
   );
 }

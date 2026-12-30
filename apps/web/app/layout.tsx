@@ -11,7 +11,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   title: "Ebb Finance: sell fund shares, even when the fund is closed",
   description:
-    "The market closes. Your exit doesn’t. Ebb lets people who want out of a fund swap with people who want in, at any hour. Running on the Stellar test network.",
+    "Cash out your fund, even on a Sunday. Ebb lets people who want out of a fund swap with people who want in, at any hour. Running on the Stellar test network.",
   icons: { icon: "/icons/favicon.svg" },
 };
 

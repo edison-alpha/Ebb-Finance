@@ -20,6 +20,7 @@ const interfaces = {
   issuer: new contract.Spec(specs.issuer),
   funds: new contract.Spec(specs.funds),
   leaky: new contract.Spec(specs.leaky),
+  desk: new contract.Spec(specs.desk),
 };
 export type ContractName = keyof typeof interfaces;
 export const spec = (name: ContractName) => interfaces[name];

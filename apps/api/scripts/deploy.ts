@@ -74,6 +74,7 @@ const book = await deploy("book", "ebb_book", { admin: admin.address, guard, usd
 const issuer = await deploy("issuer", "mock_issuer", { admin: admin.address, guard, fund: main, usdc });
 const leaky = await deploy("leaky", "leaky_fund", null);
 
+// Without `base`: the desk takes this deployment's own test USDC, so `npm run base` makes a new one.
 const deployment: Deployment = {
   network,
   since,

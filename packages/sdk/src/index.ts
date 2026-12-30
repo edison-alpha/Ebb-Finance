@@ -1,3 +1,4 @@
+export * from "./base.ts";
 export * from "./chain.ts";
 export * from "./ebb.ts";
 export * from "./errors.ts";

@@ -5,8 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenAccount } from "@/components/app/open-account";
+import { SendButton } from "@/components/app/send-to-base";
 import { Figures } from "@/components/app/ui";
-import { daysText, money, pctText, type Quote } from "@/lib/app/model";
+import { daysText, money, type Quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { NAV } from "@/lib/site";
 
@@ -32,10 +33,10 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
       action: <Link href="/exit?amount=10000" className={go}>Sell 10,000 shares</Link>,
     },
     {
-      title: "Get in line to buy back",
-      body: "Only needed the cash for a while? Offer to buy again at full price.",
+      title: "Buy some shares",
+      body: "Now be the other side. Your order buys from the next person who sells.",
       done: ebb.connected && did("buy"),
-      action: <Link href="/earn" className={go}>Get in line</Link>,
+      action: <Link href="/earn" className={go}>Place a buy order</Link>,
     },
   ];
   const next = steps.findIndex((s) => !s.done);
@@ -65,7 +66,7 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
           ) : (
             <header>
               <h1 className="display max-w-[12ch] text-[clamp(38px,4.6vw,58px)]">Sell fund shares, any day</h1>
-              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">The fund itself pays you only on business days, about a day later. Here, someone else buys your shares now, even on a Sunday.</p>
+              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">A fund pays you back only on business days, about a day later. Here, someone else buys your shares now, even on a Sunday.</p>
             </header>
           )}
 
@@ -73,7 +74,7 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
             items={
               ebb.connected
                 ? [["Shares in all funds", money(ebb.allShares, 0)], ["Digital dollars", `${money(ebb.usdc, 0)} USDC`], ["Orders waiting", String(ebb.orders.length)]]
-                : [[`Sell ${money(amount, 0)} ${ebb.fund.code} now, cost`, q ? pctText(q.bps) : "…"], ["Or wait for the fund", q ? daysText(q.waitDays) : "…"]]
+                : [[`Sell ${money(amount, 0)} ${ebb.fund.code} now`, !q ? "…" : q.short > 0 ? "Not enough buyers" : `${money(q.out)} USDC`], [`Or wait ${q ? daysText(q.waitDays) : "…"}`, `${money(amount * NAV, 0)} USDC`]]
             }
           />
 
@@ -81,6 +82,7 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
             <div className="flex flex-wrap gap-2.5">
               {next < 0 ? <Link href="/exit" className={go}>Sell shares</Link> : steps[next].action}
               {next < 0 ? <Link href="/earn" className={quiet}>Buy shares</Link> : <Link href="/proof" className={quiet}>See the proof</Link>}
+              {ebb.connected && ebb.usdc > 0 && <SendButton className={quiet} />}
             </div>
             {next >= 0 && <p className="max-w-[44ch] text-[14px] text-white/85">{steps[next].body}</p>}
           </div>

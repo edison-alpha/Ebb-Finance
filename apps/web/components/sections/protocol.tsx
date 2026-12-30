@@ -57,10 +57,9 @@ export function Protocol() {
             <Compliance />
           </Card>
           <Card
-            planned
             className="lg:col-span-2"
             title="Get paid where you want"
-            body="Keep the USDC on Stellar, or have it sent on to Base, another network, in the same sale."
+            body="Keep the USDC on Stellar, or send it on to Base, another network, once the sale is done. Circle’s own bridge carries it."
           >
             <Route />
           </Card>

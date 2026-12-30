@@ -5,7 +5,7 @@ Acuan untuk FE, kontrak, SDK, dan API. Kalau kode dan dokumen ini berbeda, salah
 ## 1. Gambaran besar
 
 ```text
-apps/web  ->  packages/sdk (@ebb/sdk)  ->  Stellar RPC  ->  ebb_book, nav_guard, mock_issuer, mock_funds
+apps/web  ->  packages/sdk (@ebb/sdk)  ->  Stellar RPC  ->  ebb_book, nav_guard, mock_issuer, mock_funds, payout_desk
                        |
                        +->  apps/api (@ebb/api): riwayat, harga harian, lawan transaksi demo
 ```
@@ -51,12 +51,12 @@ Pembulatan selalu ke arah yang tidak merugikan pembeli melebihi bidnya: diskon d
 | Connect a wallet | `connectWallet(w)` | sama, kalau wallet belum punya akun BENJI |
 | Reset demo | `reset()` | `mock_funds.open_account(user)`: saldo semua dana diisi lagi sampai jumlah awal |
 | Confirm sale | `exit(quote)` | `ebb_book.exit(...)` |
-| Confirm and get in line | `queueSell(shares)` | `ebb_book.place_ask(...)`: yang cocok terjual, sisanya antre |
-| Get in line to buy | `placeBid(...)` | `ebb_book.place_bid(...)` |
-| Take a return ticket | `placeBid(usdc, 0, 0, true)` | `place_bid` dengan diskon 0 |
+| Place sell order | `queueSell(shares, days)` | `ebb_book.place_ask(...)`: yang cocok terjual, sisanya antre |
+| Place buy order | `placeBid(usdc, base, rate, days)` | `ebb_book.place_bid(...)`, berlaku 1, 7 atau 30 hari. Izin USDC mengikuti order terbuka yang paling lama |
+| Send USDC to Base | `sendToBase(trade, amount, to, fee)` | `payout_desk.send(from, amount, to, max_fee)`, lalu `delivery(hash)` ke API Circle setiap 4 detik sampai tiba |
 | Cancel | `cancel(id)` | `cancel_ask` atau `cancel_bid` |
-| Cash in (demo) | `redeem(fund, shares)` | BENJI: `mock_issuer.redeem(holder, shares)`. Dana lain: `mock_funds.redeem(holder, fund, shares)` |
-| Simulate a buyer / seller | `meet(id)` | `POST /demo/meet`, akun demo yang bertransaksi |
+| Redeem at the fund (demo) | `redeem(fund, shares)` | BENJI: `mock_issuer.redeem(holder, shares)`. Dana lain: `mock_funds.redeem(holder, fund, shares)` |
+| Fill with a test account | `meet(id)` | `POST /demo/meet`, akun demo yang bertransaksi |
 | Try it (`/proof`) | `refusal()` | simulasi ke kontrak asli, tanpa mengirim |
 
 ## 4. Kontrak
@@ -150,8 +150,9 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | `filled` | fund, buyer | sale, bid, seller, shares, usdc, discount | riwayat pembeli, rincian struk |
 | `placed` | fund, owner | id, buy, amount, base_bps, rate_bps, expires_at | antrean |
 | `closed` | fund, owner | id | antrean |
-| `redeemed` (`mock_issuer`) | holder | shares, usdc | "Cashed in" |
-| `redeemed` (`mock_funds`) | holder | fund, shares, usdc | "Cashed in" |
+| `sent_to_base` (`payout_desk`) | from | to, amount | jejak di explorer, belum dibaca aplikasi |
+| `redeemed` (`mock_issuer`) | holder | shares, usdc | "Redeemed" |
+| `redeemed` (`mock_funds`) | holder | fund, shares, usdc | "Redeemed" |
 | `nav_set` (`nav_guard`) | fund | seq, price, as_of | riwayat harga |
 
 ## 5. Error
@@ -176,6 +177,9 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | 307 | `TooManyOrders` | book | You already have 3 orders. Cancel one first. |
 | 400 | `BadInput` | semua | Enter an amount of at least 10. |
 | 500 | `BalanceChanged` | book | Ebb would have kept something. Nothing was moved. |
+| 600 | `DeskEmpty` | desk | The desk that pays out on Base is empty right now. Your USDC is still in your wallet. |
+| 601 | `BadAmount` | desk | That amount cannot be sent to Base. |
+| 602 | `BadRecipient` | desk | That is not an address on Base. |
 
 Kode 102, 203, 302, 304 sampai 307, dan 400 tidak ada di PRD.
 

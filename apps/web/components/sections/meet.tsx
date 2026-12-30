@@ -17,7 +17,7 @@ export function Meet() {
             <BlurText as="div">Someone wants in.</BlurText>
           </h2>
           <p className="max-w-[46ch] text-[clamp(17px,1.3vw,19px)] leading-[1.55] text-muted">
-            The fund is closed, so both would have to wait for Monday. Ebb lets them swap right away, at the fund’s full price.
+            It is Saturday. One person needs their money back, another wants to invest. The fund is closed, so both would wait until Monday. Ebb lets them trade with each other now, at the fund’s full price.
           </p>
           <p className="max-w-[48ch] border-t border-line pt-6 text-[15px] leading-[1.55] text-muted">
             <span className="font-medium text-text">
@@ -33,9 +33,9 @@ export function Meet() {
           <Crossing />
         </div>
         <div className="border-t border-line pt-8 lg:col-span-2 lg:pt-10">
-          <h3 className="text-[clamp(22px,2vw,28px)] tracking-[-0.03em] text-text">What you can sell: fund tokens</h3>
+          <h3 className="text-[clamp(22px,2vw,28px)] tracking-[-0.03em] text-text">What is a fund share?</h3>
           <p className="max-w-[72ch] pt-2 text-[16px] leading-[1.55] text-muted">
-            One token is one share of a fund, and the fund owns the real thing. The app has testnet versions of these six, made by us. Their issuers are not involved, and a fund like BENJI would have to approve Ebb before the real one could trade here.
+            Many people put money into one pot, and the pot buys things like US government debt. A share is your part of the pot. On Stellar, that share is a token in your wallet, and these six are in the app. They are testnet versions made by us, and the real issuers are not involved.
           </p>
           <ul className="grid gap-x-8 gap-y-6 pt-7 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(demoLines).map(([code, { name, owns }]) => (

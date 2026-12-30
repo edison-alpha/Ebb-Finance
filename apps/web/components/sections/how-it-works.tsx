@@ -14,7 +14,7 @@ const steps = [
   { title: "Say how much", body: "Ebb looks up the fund’s price and when the fund opens next." },
   { title: "See who buys", body: "People who want the fund go first and pay full price. Trading firms take the rest at a small discount." },
   { title: "Confirm once", body: "Shares and USDC change hands at the same moment, or nothing moves." },
-  { title: "Your USDC arrives", body: "Only needed cash for a while? A return ticket puts you in line to buy your shares back at full price." },
+  { title: "Your USDC arrives", body: "It is yours, with nothing to repay. Need it on Base, another blockchain? Send it on from there." },
 ];
 
 /** The scroll walks through one exit. On small screens it plays by itself once,

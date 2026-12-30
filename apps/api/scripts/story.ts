@@ -39,10 +39,10 @@ async function run() {
   await step("They sell 10,000 BENJI, to a waiting investor and a trading firm", ebb.exit(me, quote, quote.out * 0.999));
   const ask = await step("They offer 9,000 more and wait for full price", ebb.placeAsk(me, 9_000));
   if (ask.waiting > 0) await step("An investor buys the waiting shares", ebb.placeBid(buyer, ask.waiting, 0, 0));
-  const ticket = await step("They take a return ticket for 2,000 USDC", ebb.placeBid(me, 2_000, 0, 0));
-  const back = ticket.waiting > 0 ? await step("Someone else sells, and the ticket buys shares back", ebb.placeAsk(seller, 2_000)) : ticket;
-  assert.ok(back.shares > 0, "the ticket bought nothing");
-  await step("They cash those shares in at the fund", ebb.redeem(me, back.shares));
+  const order = await step("They place an order to buy for 2,000 USDC", ebb.placeBid(me, 2_000, 0, 0));
+  const filled = order.waiting > 0 ? await step("Someone else sells, and that fills the order", ebb.placeAsk(seller, 2_000)) : order;
+  assert.ok(filled.shares > 0, "the order bought nothing");
+  await step("They redeem those shares at the fund", ebb.redeem(me, filled.shares));
 }
 
 if (process.argv.includes("refused")) {

@@ -2,6 +2,7 @@
 
 import { PlusIcon } from "@moebicon/pro/icons/plus";
 import { useId, useState } from "react";
+import { TideEdge } from "@/components/motion/tide-edge";
 import { BlurText } from "@/components/motion/text";
 import { Button } from "@/components/ui/primitives";
 import { ScrollTrigger } from "@/lib/gsap";
@@ -30,15 +31,19 @@ const questions = [
   },
   {
     q: "What if nobody is buying?",
-    a: "Then there is no sale, and you see that before you confirm anything. You can wait in line for a full-price buyer, or go to the fund when it opens. Ebb never locks your shares.",
+    a: "Then there is no sale, and you see that before you confirm anything. You can leave an order open for a full-price buyer, or go to the fund when it opens. Ebb never locks your shares.",
   },
   {
     q: "What happens to the shares after I sell?",
-    a: "They belong to the buyer, who gets what the fund earns from then on and can cash them in at the fund for the full price. Nothing comes back to you.",
+    a: "They belong to the buyer, who gets what the fund earns from then on and can redeem them at the fund for the full price. Nothing comes back to you.",
   },
   {
-    q: "Does a return ticket guarantee my place?",
-    a: "No. It puts you in line to buy your shares back at full price, and it works only when someone else sells. If nobody does, you buy from the fund when it opens.",
+    q: "Is this a loan against my shares?",
+    a: "No, it is a sale. Someone else becomes the owner of your shares, and the USDC is yours, with no interest and nothing to repay. If you want the fund again later, place a buy order like anyone else, or buy from the fund when it opens.",
+  },
+  {
+    q: "Can I get the money on Base?",
+    a: "Yes. The sale happens on Stellar, and afterwards you can send the USDC to an address on Base, another blockchain. It travels through CCTP, Circle’s own bridge, which takes a small fee. There is no limit. On the test network the only bound is the reserve of test USDC we keep for it.",
   },
   {
     q: "Is Ebb ready for quantum computers?",
@@ -84,7 +89,8 @@ export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="on-paper relative bg-paper">
-      <div className="shell grid gap-12 pb-[clamp(110px,12vw,180px)] pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-20">
+      <TideEdge color="var(--color-paper)" />
+      <div className="shell grid gap-12 section-pad lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-20">
         <div className="flex flex-col items-start gap-7 lg:sticky lg:top-28 lg:self-start">
           <BlurText className="display text-[clamp(36px,3.9vw,56px)]">Questions, in plain words.</BlurText>
           <p className="max-w-[36ch] text-[17px] leading-[1.55] text-muted">Want to see the rules at work? Try to break them on the safety page.</p>

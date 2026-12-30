@@ -22,7 +22,7 @@ const stats = [
   },
   {
     figure: <CountUp prefix="~" value={0.1} decimals={1} suffix="%" />,
-    text: "Of those assets back a loan on Stellar: $4.2M of $3.56B",
+    text: "Of those assets backed a loan on Stellar in October 2026: $4.2M of $3.56B",
     source: "RedStone, Oct 2026",
   },
   {

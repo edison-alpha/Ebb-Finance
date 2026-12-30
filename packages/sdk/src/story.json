@@ -19,15 +19,15 @@
       "tx": "85a7bd54a72d8d8985ab6b464a67cfdecca20e228441a97ad70f27c5a6b67c28"
     },
     {
-      "title": "They take a return ticket for 2,000 USDC",
+      "title": "They place an order to buy for 2,000 USDC",
       "tx": "37aca6dd58587a9cb1368f31ce3a9d68bd88fb4604685f7871b9e61bf4922a49"
     },
     {
-      "title": "Someone else sells, and the ticket buys shares back",
+      "title": "Someone else sells, and that fills the order",
       "tx": "3db33b01d74ed524eb1a83696edbd03ece2114f46c1810b7c6603dbfdf5eb892"
     },
     {
-      "title": "They cash those shares in at the fund",
+      "title": "They redeem those shares at the fund",
       "tx": "9f199380e8905b8e45579fed74d2d0e86b306dd148afd7afbe7baeb000e24fa5"
     }
   ],
