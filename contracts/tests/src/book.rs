@@ -187,7 +187,7 @@ fn waiting_sellers_meet_waiting_buyers() {
     w.bid(&buyer, units(6_000), 0, 0);
     let seller = w.person(10_000, 0);
     let placed = w.ask(&seller, units(10_000));
-    // "6,000 LXF sells now, the rest waits."
+    // "6,000 BENJI sells now, the rest waits."
     assert_eq!(placed.shares, units(6_000));
     assert_eq!(placed.resting, units(4_000));
     assert_eq!(placed.usdc, units(6_000) - units(6_000) / FEE_DIVISOR);

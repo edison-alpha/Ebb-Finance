@@ -72,13 +72,13 @@ test("cashing in an amount that fits no purchase marks nothing", () => {
 });
 
 test("shares cashed in at one fund leave the same amount of another alone", () => {
-  const codeOf = (token: unknown) => (token === "CR" ? "CRF" : "LXF");
+  const codeOf = (token: unknown) => (token === "CR" ? "CETES" : "BENJI");
   const buy = (tx: string, fund: string, at: number) => event(tx, "filled", { fund, buyer: "me", seller: "s", shares: u(10), usdc: u(10), discount: "0" }, at);
   const events = [buy("t1", "LX", 1), buy("t2", "CR", 2), event("t3", "redeemed", { holder: "me", fund: "CR", shares: u(10), usdc: u(10) }, 3)];
-  assert.deepEqual(toTrades(events, "me", name, codeOf).map((t) => [t.fund, t.redeemed?.tx]), [["CRF", "t3"], ["LXF", undefined]]);
+  assert.deepEqual(toTrades(events, "me", name, codeOf).map((t) => [t.fund, t.redeemed?.tx]), [["CETES", "t3"], ["BENJI", undefined]]);
   // The first stand-in knows one fund and does not name it.
   const first = [buy("t1", "LX", 1), buy("t2", "CR", 2), event("t3", "redeemed", { holder: "me", shares: u(10), usdc: u(10) }, 3)];
-  assert.deepEqual(toTrades(first, "me", name, codeOf).map((t) => [t.fund, t.redeemed?.tx]), [["CRF", undefined], ["LXF", "t3"]]);
+  assert.deepEqual(toTrades(first, "me", name, codeOf).map((t) => [t.fund, t.redeemed?.tx]), [["CETES", undefined], ["BENJI", "t3"]]);
 });
 
 test("every listed fund has its own token and a line of demo buyers", async () => {

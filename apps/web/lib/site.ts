@@ -6,7 +6,7 @@ const onExplorer = (id: string) => `${deployment.network.explorer}/contract/${id
 // not exist yet: it renders as plain text instead of a dead link.
 export const links = {
   app: "/home",
-  testLxf: "/exit",
+  testSale: "/exit",
   meet: "#meet",
   how: "#how",
   buyers: "#buyers",

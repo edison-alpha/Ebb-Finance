@@ -26,7 +26,7 @@ export function Book({ wait }: { wait: number }) {
   const tones = toned(all.map((b) => bidBps(b, wait)));
 
   if (!ebb.loaded) return <p className="text-[14px] text-muted">Reading the line from the network…</p>;
-  if (!all.length) return <p className="text-[14px] text-muted">Nobody is buying right now. Our test buyers come back within a few minutes.</p>;
+  if (!all.length) return <p className="text-[14px] text-muted">Nobody is buying right now. Buyers usually come back within a few minutes.</p>;
   return (
     <ul className="flex flex-col gap-4">
       {all.map((b, i) => (
@@ -157,7 +157,7 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
                 <span className="shrink-0 text-[13px] text-muted">Ends in {daysText((o.expiresAt - Date.now()) / 86_400_000)}</span>
               </span>
               <span className="flex flex-wrap gap-2">
-                <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? `The test ${o.side === "sell" ? "buyer" : "seller"} is on the way…` : `Bring a test ${o.side === "sell" ? "buyer" : "seller"}`}</Action>
+                <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? `The testnet ${o.side === "sell" ? "buyer" : "seller"} is on the way…` : `Bring a testnet ${o.side === "sell" ? "buyer" : "seller"}`}</Action>
                 <button type="button" disabled={act.busy} onClick={() => cancel(o)} className="min-h-11 rounded-[13px] px-4 text-[14px] font-medium text-muted enabled:hover:bg-paper enabled:hover:text-text">
                   {doingThis("cancel") ? waitingFor(ebb.wallet) : "Cancel"}
                 </button>

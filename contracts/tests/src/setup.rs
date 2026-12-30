@@ -1,6 +1,7 @@
 use ebb_book::{Allow, EbbBook, EbbBookClient, Placed, Quote};
-use ebb_types::{Error, Hours, NavReport, NavSig, UNIT};
+use ebb_types::{Error, Hours, NavReport, NavSig, NavSigner, UNIT};
 use ed25519_dalek::{Signer, SigningKey};
+use ml_dsa::{ExpandedSigningKey, MlDsa65};
 use mock_issuer::{MockIssuer, MockIssuerClient};
 use nav_guard::{NavGuard, NavGuardClient};
 use soroban_sdk::{
@@ -8,7 +9,7 @@ use soroban_sdk::{
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::ToXdr,
-    Address, BytesN, Env, Vec,
+    Address, Bytes, BytesN, Env, Vec,
 };
 
 pub const HOUR: u64 = 3_600;
@@ -80,15 +81,27 @@ pub fn world<'a>() -> World<'a> {
 }
 
 impl World<'_> {
-    pub fn signers(&self) -> Vec<BytesN<32>> {
-        Vec::from_iter(&self.env, self.keys.iter().map(|k| BytesN::from_array(&self.env, &k.verifying_key().to_bytes())))
+    pub fn signers(&self) -> Vec<NavSigner> {
+        Vec::from_iter(&self.env, self.keys.iter().map(|k| self.signer(k)))
+    }
+
+    pub fn signer(&self, key: &SigningKey) -> NavSigner {
+        let pq = Bytes::from_slice(&self.env, &pq_key(key).verifying_key().encode());
+        NavSigner {
+            key: BytesN::from_array(&self.env, &key.verifying_key().to_bytes()),
+            pq_hash: self.env.crypto().sha256(&pq).to_bytes(),
+        }
     }
 
     pub fn sign(&self, key: &SigningKey, seq: u64, as_of: u64, price: i128) -> NavSig {
+        self.sign_for(&self.lxf.address, key, seq, as_of, price)
+    }
+
+    pub fn sign_for(&self, fund: &Address, key: &SigningKey, seq: u64, as_of: u64, price: i128) -> NavSig {
         let message = (
             self.env.ledger().network_id(),
             self.guard.address.clone(),
-            self.lxf.address.clone(),
+            fund.clone(),
             seq,
             as_of,
             price,
@@ -99,7 +112,13 @@ impl World<'_> {
             signer: BytesN::from_array(&self.env, &key.verifying_key().to_bytes()),
             price,
             sig: BytesN::from_array(&self.env, &key.sign(&bytes).to_bytes()),
+            pq_key: exact(&self.env, &pq_key(key).verifying_key().encode()),
+            pq_sig: self.pq_sign(key, &bytes, b"ebb-nav-v1"),
         }
+    }
+
+    pub fn pq_sign(&self, key: &SigningKey, message: &[u8], context: &[u8]) -> BytesN<3309> {
+        exact(&self.env, &pq_key(key).sign_deterministic(message, context).unwrap().encode())
     }
 
     pub fn publish(&self, seq: u64, as_of: u64, price: i128) {
@@ -169,6 +188,15 @@ impl World<'_> {
     pub fn ebb_holds(&self) -> (i128, i128) {
         self.holds(&self.book.address)
     }
+}
+
+/// The ML-DSA-65 key that belongs to a test source. Real sources make theirs separately.
+pub fn pq_key(key: &SigningKey) -> ExpandedSigningKey<MlDsa65> {
+    ExpandedSigningKey::from_seed(&key.to_bytes().into())
+}
+
+pub fn exact<const N: usize>(env: &Env, bytes: &[u8]) -> BytesN<N> {
+    Bytes::from_slice(env, bytes).try_into().unwrap()
 }
 
 /// What a contract said, with anything but its own errors treated as a broken test.

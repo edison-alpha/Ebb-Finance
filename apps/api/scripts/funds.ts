@@ -1,10 +1,10 @@
-// Lists the other demo funds on the Ebb that is already on testnet, next to LXF.
+// Lists the other demo funds on the Ebb that is already on testnet, next to the main one.
 // Nothing that is there changes: same contracts, same addresses, same history.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, scValToNative } from "@stellar/stellar-sdk";
-import { demoLines, type Deployment, Ebb, keySigner, spec, toUnits } from "@ebb/sdk";
-import { keyOf, type Role } from "../src/keys.ts";
+import { demoLines, type Deployment, Ebb, keySigner, MAIN_FUND, spec, toUnits } from "@ebb/sdk";
+import { keyOf, navKeys, navSigner, type Role } from "../src/keys.ts";
 import { lastClose, OFFICE_HOURS, publishNav } from "../src/nav.ts";
 
 const root = join(import.meta.dirname, "../../..");
@@ -17,9 +17,9 @@ export async function listFunds(old: Omit<Deployment, "funds">) {
   const { passphrase } = old.network;
   const signer = (role: Role) => keySigner(keyOf(role).secret(), passphrase);
   const admin = signer("admin");
-  const deployment: Deployment = { ...old, funds: [{ code: "LXF", name: demoLines.LXF.name, token: old.tokens.lxf }] };
-  const lxf = new Ebb(deployment);
-  const { chain } = lxf;
+  const deployment: Deployment = { ...old, funds: [{ code: MAIN_FUND, name: demoLines[MAIN_FUND].name, token: old.tokens.main }] };
+  const ebb = new Ebb(deployment);
+  const { chain } = ebb;
   const { book, guard, issuer } = old.contracts;
 
   const wasm = readFileSync(join(root, "contracts/target/wasm/mock_funds.wasm"));
@@ -29,12 +29,12 @@ export async function listFunds(old: Omit<Deployment, "funds">) {
   const funds = Address.fromScVal(made.value!).toString();
   deployment.contracts = { ...old.contracts, funds };
   step(`mock_funds is at ${funds}`);
-  await lxf.act("issuer", "grant", { to: funds, shares: 0n, usdc: toUnits(RESERVE) }, admin);
+  await ebb.act("issuer", "grant", { to: funds, shares: 0n, usdc: toUnits(RESERVE) }, admin);
 
-  const signers = (["nav_1", "nav_2", "nav_3"] as const).map(keyOf);
+  const signers = navKeys();
   const close = lastClose(Date.now() / 1000);
   for (const [code, { name }] of Object.entries(demoLines)) {
-    if (code === "LXF") continue;
+    if (code === MAIN_FUND) continue;
     // Made for this one step and then forgotten: the stand-in takes over the token.
     const maker = keySigner(Keypair.random().secret(), passphrase);
     await chain.server.fundAddress(maker.address);
@@ -43,11 +43,11 @@ export async function listFunds(old: Omit<Deployment, "funds">) {
     const token = asset.contractId(passphrase);
     await chain.send(Operation.createStellarAssetContract({ asset }), maker);
     await chain.send(chain.tokenCall(token, "set_admin", funds), maker);
-    await lxf.act("funds", "add_fund", { fund: token }, admin);
-    await lxf.act("funds", "set_holder", { fund: token, who: book, allowed: true }, admin);
-    await lxf.act("guard", "add_fund", { fund: token, signers: signers.map((k) => k.rawPublicKey()), hours: OFFICE_HOURS }, admin);
-    await lxf.act("book", "add_fund", { fund: token }, admin);
-    await publishNav(lxf, token, toUnits(1), BigInt(close), BigInt(Math.floor(Date.now() / 1000)), signers, admin);
+    await ebb.act("funds", "add_fund", { fund: token }, admin);
+    await ebb.act("funds", "set_holder", { fund: token, who: book, allowed: true }, admin);
+    await ebb.act("guard", "add_fund", { fund: token, signers: signers.map(navSigner), hours: OFFICE_HOURS }, admin);
+    await ebb.act("book", "add_fund", { fund: token }, admin);
+    await publishNav(ebb, token, toUnits(1), BigInt(close), BigInt(Math.floor(Date.now() / 1000)), signers, admin);
     deployment.funds.push({ code, name, token });
     step(`${code} is at ${token}`);
   }

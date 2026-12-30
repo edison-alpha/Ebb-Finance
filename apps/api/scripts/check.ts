@@ -1,10 +1,10 @@
 // Walks one new account through everything the app can do, on testnet. The API has to be running.
 import assert from "node:assert/strict";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
-import { attempt, type Attempt, attempts, type Deployment, Ebb, keySigner, newSecret, type Trade } from "@ebb/sdk";
+import { attempt, type Attempt, attempts, type Deployment, Ebb, keySigner, MAIN_FUND, newSecret, type Trade } from "@ebb/sdk";
 
 const API = process.env.EBB_API ?? "http://localhost:4100";
-const code = process.argv[2] ?? "LXF";
+const code = process.argv[2] ?? MAIN_FUND;
 const ebb = new Ebb(deployment as Deployment, code);
 const me = keySigner(newSecret(), ebb.at.network.passphrase);
 

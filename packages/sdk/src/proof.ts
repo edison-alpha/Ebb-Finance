@@ -27,9 +27,9 @@ export async function lastReport(ebb: Ebb): Promise<Report> {
   const { token } = ebb.fund;
   const [now, fund] = await Promise.all([
     ebb.read<{ price: bigint; seq: bigint; as_of: bigint; valid_until: bigint }>("guard", "nav", { fund: token }),
-    ebb.read<{ signers: Uint8Array[] }>("guard", "fund", { fund: token }),
+    ebb.read<{ signers: { key: Uint8Array }[] }>("guard", "fund", { fund: token }),
   ]);
-  const keys = fund.signers.map((s) => StrKey.encodeEd25519PublicKey(s));
+  const keys = fund.signers.map((s) => StrKey.encodeEd25519PublicKey(s.key));
   const tx = await submission(ebb, now.seq, Number(now.as_of));
   const signed = tx ? await signatures(ebb, tx) : new Map<string, number>();
   return {

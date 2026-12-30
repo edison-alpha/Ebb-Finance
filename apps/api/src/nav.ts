@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { Address, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import type { Ebb, Signer } from "@ebb/sdk";
+import { type NavKey, signBoth } from "./keys.ts";
 
 const HOUR = 3_600;
 const WIB = 7 * HOUR;
@@ -27,9 +28,9 @@ export function navMessage(passphrase: string, guard: string, fund: string, seq:
 }
 
 /** Signs one price with every key and delivers it. */
-export async function publishNav(ebb: Ebb, fund: string, price: bigint, asOf: bigint, seq: bigint, keys: Keypair[], courier: Signer) {
+export async function publishNav(ebb: Ebb, fund: string, price: bigint, asOf: bigint, seq: bigint, keys: NavKey[], courier: Signer) {
   const { guard } = ebb.at.contracts;
   const message = navMessage(ebb.at.network.passphrase, guard, fund, seq, asOf, price);
-  const sigs = keys.map((k) => ({ signer: k.rawPublicKey(), price, sig: k.sign(message) }));
+  const sigs = keys.map((k) => ({ signer: k.ed.rawPublicKey(), price, pq_key: k.pqPublic, ...signBoth(k, message) }));
   return ebb.act("guard", "submit_nav", { fund, report: { seq, as_of: asOf }, sigs }, courier);
 }

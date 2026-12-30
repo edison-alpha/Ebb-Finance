@@ -1,5 +1,6 @@
 import type { rpc } from "@stellar/stellar-sdk";
 import { type ContractName, spec } from "./chain.ts";
+import { MAIN_FUND } from "./funds.ts";
 import { fromUnits, toBps } from "./units.ts";
 
 /** One contract event, flat enough to store and to send as JSON. */
@@ -36,7 +37,7 @@ export function readEvent(from: ContractName, e: rpc.Api.EventResponse): EbbEven
 const amount = (e: EbbEvent, key: string) => fromUnits(BigInt(e.data[key] as string));
 
 /** One account's trades, newest first. `events` have to be in the order they happened. */
-export function toTrades(events: EbbEvent[], account: string, nameOf: (address: string) => string, codeOf: (token: unknown) => string = () => "LXF"): Trade[] {
+export function toTrades(events: EbbEvent[], account: string, nameOf: (address: string) => string, codeOf: (token: unknown) => string = () => MAIN_FUND): Trade[] {
   const trades: Trade[] = [];
   const perTx = new Map<string, number>();
   const add = (e: EbbEvent, trade: Omit<Trade, "id" | "createdAt" | "tx">) => {

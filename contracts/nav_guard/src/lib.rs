@@ -1,13 +1,17 @@
 #![no_std]
 //! The fund's price and opening hours. A price is refused once it is late.
-use ebb_types::{Error, Hours, NavReading, NavReport, NavSig};
-use soroban_sdk::{contract, contractevent, contractimpl, contracttype, xdr::ToXdr, Address, BytesN, Env, Vec};
+//! Every price source signs twice, with Ed25519 and with ML-DSA-65, so a quantum computer
+//! that forges the first kind of signature still cannot set a price.
+use ebb_types::{Error, Hours, NavReading, NavReport, NavSig, NavSigner};
+use soroban_sdk::{contract, contractevent, contractimpl, contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec};
 
 const DAY: u64 = 86_400;
 const GRACE: u64 = 2 * 3_600;
 const MAX_AGE: u64 = 96 * 3_600;
 const MIN_SIGNERS: u32 = 2;
 const TTL: u32 = 17_280 * 60;
+/// Keeps an ML-DSA signature made for a price from counting anywhere else.
+const PQ_CONTEXT: &[u8] = b"ebb-nav-v1";
 
 #[contracttype]
 enum Key {
@@ -18,7 +22,7 @@ enum Key {
 
 #[contracttype]
 pub struct FundInfo {
-    pub signers: Vec<BytesN<32>>,
+    pub signers: Vec<NavSigner>,
     pub hours: Hours,
 }
 
@@ -47,14 +51,15 @@ impl NavGuard {
         env.storage().instance().set(&Key::Admin, &admin);
     }
 
-    pub fn add_fund(env: Env, fund: Address, signers: Vec<BytesN<32>>, hours: Hours) -> Result<(), Error> {
+    /// Calling it again replaces the keys, so a price source can move to new ones.
+    pub fn add_fund(env: Env, fund: Address, signers: Vec<NavSigner>, hours: Hours) -> Result<(), Error> {
         let admin: Address = env.storage().instance().get(&Key::Admin).unwrap();
         admin.require_auth();
         let sane = hours.open < hours.close
             && hours.close as u64 <= DAY
             && hours.days & 0x7f != 0
             && hours.offset.unsigned_abs() as u64 <= DAY;
-        if !sane || signers.len() < MIN_SIGNERS || repeats(&signers) {
+        if !sane || signers.len() < MIN_SIGNERS || repeats(&env, signers.iter().map(|s| s.key)) || repeats(&env, signers.iter().map(|s| s.pq_hash)) {
             return Err(Error::BadInput);
         }
         env.storage().persistent().set(&Key::Fund(fund), &FundInfo { signers, hours });
@@ -74,9 +79,10 @@ impl NavGuard {
             }
         }
 
-        let mut signers = Vec::new(&env);
+        let context = Bytes::from_slice(&env, PQ_CONTEXT);
         for s in sigs.iter() {
-            if !info.signers.contains(&s.signer) || s.price <= 0 {
+            let known = NavSigner { key: s.signer.clone(), pq_hash: env.crypto().sha256(s.pq_key.as_ref()).to_bytes() };
+            if !info.signers.contains(&known) || s.price <= 0 {
                 return Err(Error::BadSignature);
             }
             let message = (
@@ -89,9 +95,9 @@ impl NavGuard {
             )
                 .to_xdr(&env);
             env.crypto().ed25519_verify(&s.signer, &message, &s.sig);
-            signers.push_back(s.signer);
+            env.crypto().ml_dsa_65_verify(&s.pq_key, &message, &s.pq_sig, &context);
         }
-        if signers.len() < MIN_SIGNERS || repeats(&signers) {
+        if sigs.len() < MIN_SIGNERS || repeats(&env, sigs.iter().map(|s| s.signer)) {
             return Err(Error::BadSignature);
         }
 
@@ -162,7 +168,8 @@ fn next(hours: &Hours, from: u64, at: u32) -> u64 {
     }
 }
 
-fn repeats(keys: &Vec<BytesN<32>>) -> bool {
+fn repeats(env: &Env, keys: impl Iterator<Item = BytesN<32>>) -> bool {
+    let keys = Vec::from_iter(env, keys);
     keys.iter().enumerate().any(|(i, k)| keys.first_index_of(&k) != Some(i as u32))
 }
 

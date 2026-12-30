@@ -20,8 +20,8 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
   const did = (side: "sell" | "buy") => ebb.orders.some((o) => o.side === side) || ebb.trades.some((t) => t.side === side);
   const steps: { title: string; body: string; done: boolean; action: ReactNode }[] = [
     {
-      title: ebb.empty ? "Get test money" : "Open a demo account",
-      body: ebb.empty ? "Your wallet gets 250,000 test shares of each fund and 50,000 test dollars. You approve it once." : "You get 250,000 test shares of each fund and 50,000 test dollars. No wallet, no sign-up.",
+      title: ebb.empty ? "Add testnet funds" : "Open an account",
+      body: ebb.empty ? "Your wallet gets 250,000 shares of each fund and 50,000 USDC on Stellar testnet. You approve it once." : "It starts with 250,000 shares of each fund and 50,000 USDC on Stellar testnet. No wallet, no sign-up.",
       done: ebb.connected && !ebb.empty,
       action: <OpenAccount className={go} />,
     },
@@ -60,12 +60,12 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
             <header>
               <h1 className="text-[16px] text-white/85">Your account</h1>
               <p className="tabular pt-1 text-[clamp(44px,5.4vw,68px)] font-light leading-none tracking-[-0.045em]">${money(ebb.allShares * NAV + ebb.usdc, 0)}</p>
-              <p className="max-w-[40ch] pt-3 text-[15px] text-white/85">Test money. The funds are made up, and one share of each is worth one dollar.</p>
+              <p className="max-w-[40ch] pt-3 text-[15px] text-white/85">Your fund shares and digital dollars on Stellar testnet. One share is worth one dollar.</p>
             </header>
           ) : (
             <header>
               <h1 className="display max-w-[12ch] text-[clamp(38px,4.6vw,58px)]">Sell fund shares, any day</h1>
-              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">Funds pay out only in office hours. Here, someone who wants your shares pays you now, even on a Sunday.</p>
+              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">The fund itself pays you only on business days, about a day later. Here, someone else buys your shares now, even on a Sunday.</p>
             </header>
           )}
 

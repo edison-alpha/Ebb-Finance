@@ -18,7 +18,7 @@ apps/web  ->  packages/sdk (@ebb/sdk)  ->  Stellar RPC  ->  ebb_book, nav_guard,
 
 | Hal | Kontrak | FE | Konversi |
 | --- | --- | --- | --- |
-| LXF, USDC | `i128`, 7 desimal | `number` | `toUnits`, `fromUnits` |
+| BENJI, USDC | `i128`, 7 desimal | `number` | `toUnits`, `fromUnits` |
 | Harga dana (NAV) | `i128`, 7 desimal | `number` | sama |
 | Potongan tetap, bunga per tahun | `u32` bps | bps | tidak ada |
 | Diskon hasil hitung | `i128`, 1 = 10^-10 | bps, boleh pecahan | `/ 1_000_000` |
@@ -34,7 +34,7 @@ Pembulatan selalu ke arah yang tidak merugikan pembeli melebihi bidnya: diskon d
 
 | Layar | Data di FE | Sumber |
 | --- | --- | --- |
-| Semua | saldo `lxf`, `usdc` | `balance` di kedua token |
+| Semua | saldo dana, `usdc` | `balance` di kedua token |
 | `/home`, `/exit`, grafik minggu | `bids` milik orang lain | `ebb_book.book(fund)`, ambil `usable`, bukan `left` |
 | `/exit` | `Quote` | `ebb_book.quote(fund, shares, seller)` |
 | `/earn`, `/claims` | `orders` | `ebb_book.book(fund)`, disaring per pemilik |
@@ -48,14 +48,14 @@ Pembulatan selalu ke arah yang tidak merugikan pembeli melebihi bidnya: diskon d
 | Tombol | Aksi FE | Panggilan |
 | --- | --- | --- |
 | Open demo account | `connect()` | Friendbot, lalu `mock_funds.open_account(user)`, yang juga memanggil `mock_issuer` |
-| Connect a wallet | `connectWallet(w)` | sama, kalau wallet belum punya akun LXF |
+| Connect a wallet | `connectWallet(w)` | sama, kalau wallet belum punya akun BENJI |
 | Reset demo | `reset()` | `mock_funds.open_account(user)`: saldo semua dana diisi lagi sampai jumlah awal |
 | Confirm sale | `exit(quote)` | `ebb_book.exit(...)` |
 | Confirm and get in line | `queueSell(shares)` | `ebb_book.place_ask(...)`: yang cocok terjual, sisanya antre |
 | Get in line to buy | `placeBid(...)` | `ebb_book.place_bid(...)` |
 | Take a return ticket | `placeBid(usdc, 0, 0, true)` | `place_bid` dengan diskon 0 |
 | Cancel | `cancel(id)` | `cancel_ask` atau `cancel_bid` |
-| Cash in (demo) | `redeem(fund, shares)` | LXF: `mock_issuer.redeem(holder, shares)`. Dana lain: `mock_funds.redeem(holder, fund, shares)` |
+| Cash in (demo) | `redeem(fund, shares)` | BENJI: `mock_issuer.redeem(holder, shares)`. Dana lain: `mock_funds.redeem(holder, fund, shares)` |
 | Simulate a buyer / seller | `meet(id)` | `POST /demo/meet`, akun demo yang bertransaksi |
 | Try it (`/proof`) | `refusal()` | simulasi ke kontrak asli, tanpa mengirim |
 
@@ -87,7 +87,7 @@ Yang berbeda dari PRD, dan alasannya:
 | Perubahan | Alasan dari FE |
 | --- | --- |
 | `allow` di `place_*` | `approve` ikut di dalam panggilan, jadi satu tanda tangan, bukan dua. Angkanya datang dari SDK supaya tanda tangan tidak batal saat bid lain terisi. |
-| `place_ask` dan `place_bid` langsung mencocokkan | Layar menjanjikan "6,000 LXF sells now, the rest waits". Tanpa ini perlu transaksi `cross` terpisah. |
+| `place_ask` dan `place_bid` langsung mencocokkan | Layar menjanjikan "6,000 BENJI sells now, the rest waits". Tanpa ini perlu transaksi `cross` terpisah. |
 | `quote` menerima `seller` | Bid milik penjual sendiri tidak boleh ikut dihitung. |
 | `exit` mengembalikan `Quote` | Struk butuh rincian per pembeli. |
 | `book` | Daftar antrean dan "Your place in line". |
@@ -98,19 +98,19 @@ Yang berbeda dari PRD, dan alasannya:
 
 ```rust
 fn __constructor(admin: Address);
-fn add_fund(fund: Address, signers: Vec<BytesN<32>>, hours: Hours);   // hanya admin
+fn add_fund(fund: Address, signers: Vec<NavSigner>, hours: Hours);    // hanya admin, juga untuk mengganti kunci
 fn submit_nav(fund: Address, report: NavReport, sigs: Vec<NavSig>);   // siapa saja, asal 2 dari 3 tanda tangan sah
 fn nav(fund: Address) -> NavReading;                                  // gagal kalau basi
 fn payout_wait(fund: Address) -> u64;
 ```
 
-Yang ditandatangani tiap sumber harga: XDR dari `(network_id, alamat nav_guard, fund, seq, as_of, price)`.
+Yang ditandatangani tiap sumber harga: XDR dari `(network_id, alamat nav_guard, fund, seq, as_of, price)`. Pesan yang sama ditandatangani dua kali: Ed25519 dan ML-DSA-65 (tahan komputer kuantum, konteks `ebb-nav-v1`). Keduanya wajib sah. Kontrak hanya menyimpan sha256 dari kunci ML-DSA (`pq_hash`), kuncinya dikirim bersama harga.
 
 ### Banyak dana
 
-`ebb_book` dan `nav_guard` dari awal menerima banyak dana. `deployment.json` mendaftar lima: LXF, TRF, BDF, CRF, PRF. Setiap dana punya token, harga dan antrean sendiri. Di SDK, `ebb.in("TRF")` adalah Ebb yang sama untuk dana itu.
+`ebb_book` dan `nav_guard` dari awal menerima banyak dana. `deployment.json` mendaftar enam: BENJI, USTBL, USDY, USTRY, CETES, TESOURO. Setiap dana punya token, harga dan antrean sendiri. Di SDK, `ebb.in("USDY")` adalah Ebb yang sama untuk dana itu.
 
-`mock_funds` memerankan penerbit empat dana selain LXF: `add_fund`, `open_account`, `redeem`, `set_holder`, `grant`, `funds`, `config`.
+`mock_funds` memerankan penerbit lima dana selain BENJI: `add_fund`, `open_account`, `redeem`, `set_holder`, `grant`, `funds`, `config`.
 
 ### `mock_issuer` (tiruan)
 
@@ -135,7 +135,8 @@ struct Ask     { id: u64, owner: Address, left: i128, expires_at: u64 }
 struct Book    { bids: Vec<BidView>, asks: Vec<AskView> }             // View = order + usable
 struct Hours   { open: u32, close: u32, offset: i32, days: u32, settle: u64 }
 struct NavReport  { seq: u64, as_of: u64 }
-struct NavSig     { signer: BytesN<32>, price: i128, sig: BytesN<64> }
+struct NavSigner  { key: BytesN<32>, pq_hash: BytesN<32> }
+struct NavSig     { signer: BytesN<32>, price: i128, sig: BytesN<64>, pq_key: BytesN<1952>, pq_sig: BytesN<3309> }
 struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 ```
 
@@ -186,7 +187,7 @@ Kode 102, 203, 302, 304 sampai 307, dan 400 tidak ada di PRD.
 | --- | --- |
 | `GET /health` | status, ledger terakhir yang dibaca, umur harga |
 | `GET /trades?account=G...` | riwayat satu akun, bentuknya sama dengan `Trade` di FE |
-| `POST /demo/meet` `{ side, id, fund }` (`fund` boleh kosong, artinya LXF) | akun demo mengambil sisi lawan dari satu order |
+| `POST /demo/meet` `{ side, id, fund }` (`fund` boleh kosong, artinya BENJI) | akun demo mengambil sisi lawan dari satu order |
 
 Pekerjaan berkala: menerbitkan harga setelah jam tutup, menjaga bid demo tetap ada dan berisi, mencocokkan antrean yang baru terisi lagi.
 

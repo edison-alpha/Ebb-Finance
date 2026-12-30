@@ -15,6 +15,8 @@ const SESSION = "ebb-session-v1";
 /** What the last visit saw, shown until the network answers. A new deployment starts empty. */
 const SEEN = `ebb-seen-v2-${client.at.contracts.book.slice(0, 12)}`;
 const EVERY = 10_000;
+/** The picked fund is read every time, all the others once in this many times. */
+const ALL_EVERY = 3;
 
 type Session = {
   on: boolean;
@@ -32,7 +34,8 @@ const nobody: Session = { on: false, tickets: [] };
 const nothing: Seen = { address: null, shares: {}, usdc: 0, lines: null, trades: [] };
 const { funds } = client.at;
 
-const allLines = async () => Object.fromEntries(await Promise.all(funds.map(async ({ code }) => [code, await client.in(code).line()] as const)));
+const everyFund = funds.map((f) => f.code);
+const linesOf = async (codes: string[]) => Object.fromEntries(await Promise.all(codes.map(async (code) => [code, await client.in(code).line()] as const)));
 
 const load = <T,>(key: string, or: T): T => {
   try {
@@ -178,6 +181,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const turn = useRef(0);
+  const latest = useRef<Seen>(nothing);
   const setup = useRef(0);
 
   const fund = funds.find((f) => f.code === session?.fund) ?? funds[0];
@@ -193,8 +197,11 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     if (session) save(SESSION, session);
   }, [session]);
 
-  const refresh = useCallback(async (who: string | null) => {
+  const refresh = useCallback(async (who: string | null, onlyPicked = false) => {
     const mine = ++turn.current;
+    const old = latest.current;
+    const part = onlyPicked && old.lines !== null && old.address === who;
+    const codes = part ? [at.fund.code] : everyFund;
     const stale = at.price().then(
       () => false,
       (e) => {
@@ -203,14 +210,15 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       },
     );
     try {
-      const [lines, has, trades, old] = await Promise.all([allLines(), who ? client.holdings(who) : { shares: {}, usdc: 0 }, who ? history(who) : [], stale]);
+      const [lines, has, trades, outdated] = await Promise.all([linesOf(codes), who ? client.holdings(who, codes) : { shares: {}, usdc: 0 }, who ? history(who) : [], stale]);
       // A newer reading has started, and it knows more than this one.
       if (mine !== turn.current) return;
-      const next = { address: who, ...has, lines, trades };
+      const next: Seen = { address: who, usdc: has.usdc, shares: part ? { ...old.shares, ...has.shares } : has.shares, lines: part ? { ...old.lines, ...lines } : lines, trades };
+      latest.current = next;
       setSeen(next);
       setKnown(who);
       save(SEEN, next);
-      setOffline(old ? "The fund’s price is out of date, so sales are paused until a new one arrives." : null);
+      setOffline(outdated ? "The fund’s price is out of date, so sales are paused until a new one arrives." : null);
     } catch {
       if (mine === turn.current) setOffline("The Stellar test network does not answer right now. We keep trying. Until then, the figures may be old.");
     }
@@ -219,8 +227,9 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const here = session !== null;
   useEffect(() => {
     if (!here) return;
-    void refresh(address);
-    const id = setInterval(() => document.visibilityState === "visible" && void refresh(address), EVERY);
+    void refresh(address, true);
+    let n = 0;
+    const id = setInterval(() => document.visibilityState === "visible" && void refresh(address, ++n % ALL_EVERY > 0), EVERY);
     return () => clearInterval(id);
   }, [here, address, refresh]);
 

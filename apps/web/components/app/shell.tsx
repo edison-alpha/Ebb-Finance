@@ -55,7 +55,7 @@ function Wallet() {
     <>
       <Action tone={ebb.connected ? "paper" : "brand"} onClick={() => setOpen(true)} disabled={!ebb.ready || ebb.opening} className="!min-h-11 !rounded-[13px] !px-3.5 !text-[14px]">
         <WalletIcon size={18} variant="solid" animate="press" className={ebb.wallet ? "max-sm:hidden" : undefined} />
-        <span className="whitespace-nowrap">{ebb.opening ? "Setting up…" : !ebb.connected ? "Connect" : ebb.wallet ? shortAddress(ebb.wallet.address) : <>Demo<span className="max-sm:hidden"> account</span></>}</span>
+        <span className="whitespace-nowrap">{ebb.opening ? "Setting up…" : !ebb.connected ? "Connect" : ebb.wallet ? shortAddress(ebb.wallet.address) : "Account"}</span>
       </Action>
       <ConnectDialog open={open} onClose={() => setOpen(false)} />
     </>

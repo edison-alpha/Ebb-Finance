@@ -15,8 +15,8 @@ const lines: { kind: Attempt; label: string; good: string; bad: string }[] = [
   { kind: "oldPrice", label: "Fund price", good: "From the last closing", bad: "Ten days old" },
   { kind: "notApproved", label: "Seller", good: "Approved by the fund", bad: "Never approved" },
   { kind: "expiredQuote", label: "Quote", good: "Good for 60 seconds", bad: "Ran out 15 seconds ago" },
-  { kind: "belowMinimum", label: "Seller must get", good: "What the quote says", bad: "101 USDC for 100 LXF" },
-  { kind: "tooMuch", label: "Amount", good: "100 LXF", bad: "5,000,000 LXF" },
+  { kind: "belowMinimum", label: "Seller must get", good: "What the quote says", bad: "101 USDC for 100 BENJI" },
+  { kind: "tooMuch", label: "Amount", good: "100 BENJI", bad: "5,000,000 BENJI" },
   { kind: "keepsMoney", label: "Left inside Ebb", good: "Nothing", bad: "Some of the shares" },
 ];
 const recorded: Partial<Record<string, string>> = Object.fromEntries(story.refused.map((r) => [r.kind, r.tx]));
@@ -197,7 +197,7 @@ function PriceSigners() {
   const signed = report.reporters.filter((r) => r.price !== null);
   return (
     <>
-      Always {report.nav.toFixed(2)}. {report.tx ? `${signed.length} of ${report.reporters.length} test keys signed the one for LXF` : "Signed by our test keys"}{now ? `, ${age(report.asOf, now)} ago` : ""}.
+      Always {report.nav.toFixed(2)}. {report.tx ? `${signed.length} of ${report.reporters.length} test keys signed the one for BENJI` : "Signed by our test keys"}{now ? `, ${age(report.asOf, now)} ago` : ""}.
       {report.tx && <span className="block pt-3"><Hash value={report.tx} /></span>}
     </>
   );
@@ -217,7 +217,7 @@ function Waterline() {
         </div>
         <ul className={`${list} lg:grid-cols-3`}>
           <Piece name="ebb_book" id={at.book} hash={hash(at.book)}>The contract that lines up buyers and swaps both sides in one step.</Piece>
-          <Piece name="nav_guard" id={at.guard} hash={hash(at.guard)}>The contract that checks a fund’s price before every sale.</Piece>
+          <Piece name="nav_guard" id={at.guard} hash={hash(at.guard)}>The contract that checks a fund’s price before every sale. Each price source signs twice, and the second signature (ML-DSA-65) is made to withstand quantum computers.</Piece>
           <Piece name="Every sale and order">
             A public transaction that anyone can open. Here is one:
             <span className="block pt-3"><Hash value={story.steps[1].tx} /></span>
@@ -230,10 +230,10 @@ function Waterline() {
       <div className="-mt-px bg-[#d9f3f9] px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
         <h2 className="display pb-6 text-[clamp(28px,3vw,38px)]">Under it, we made it up</h2>
         <ul className={`${list} lg:grid-cols-3`}>
-          <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind LXF. It pays at once, a real one takes about a business day.</Piece>
-          <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other four funds.</Piece>
-          <Piece name="The five funds">
-            None of them exists. Each one is a token of its own:
+          <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once, a real one takes about a business day.</Piece>
+          <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other five funds.</Piece>
+          <Piece name="The six funds">
+            Our own copies of real funds, at a fixed price of 1 USDC. The real issuers have no part in them:
             <span className="flex flex-wrap gap-x-4 pt-1">
               {funds.map((f) => (
                 <a key={f.code} href={client.contractUrl(f.token)} target="_blank" rel="noreferrer" aria-label={`Open ${f.code} on the public explorer`} className="inline-flex min-h-11 items-center font-mono text-[13px] text-brand underline underline-offset-3">{f.code}</a>

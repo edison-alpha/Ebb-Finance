@@ -1,5 +1,5 @@
-import { type BidRow, demoLines, type Ebb, EbbError, keySigner, toUnits } from "@ebb/sdk";
-import { keyOf, type Role, secretOf } from "./keys.ts";
+import { type BidRow, demoLines, type Ebb, EbbError, keySigner, MAIN_FUND, toUnits } from "@ebb/sdk";
+import { navKeys, type Role, secretOf } from "./keys.ts";
 import { lastClose, publishNav } from "./nav.ts";
 import type { Store } from "./store.ts";
 
@@ -54,7 +54,7 @@ export class Keeper {
     if (last.as_of >= due) return;
     // Seconds always rise, also when the last number cannot be read because its price went stale.
     const seq = BigInt(Math.floor(Date.now() / 1000));
-    await publishNav(ebb, token, toUnits(1), due, seq, (["nav_1", "nav_2", "nav_3"] as const).map(keyOf), this.signer("admin"));
+    await publishNav(ebb, token, toUnits(1), due, seq, navKeys(), this.signer("admin"));
   }
 
   private async bids(ebb: Ebb) {
@@ -154,8 +154,8 @@ export class Keeper {
     const has = await ebb.balances(signer.address);
     const [moreShares, moreUsdc] = [shares - has.shares, usdc - has.usdc].map((n) => toUnits(Math.max(0, n) * 1.1));
     const [to, admin] = [signer.address, this.signer("admin")];
-    if (code !== "LXF" && moreShares) await ebb.act("funds", "grant", { fund: token, to, shares: moreShares }, admin);
-    const own = code === "LXF" ? moreShares : 0n;
+    if (code !== MAIN_FUND && moreShares) await ebb.act("funds", "grant", { fund: token, to, shares: moreShares }, admin);
+    const own = code === MAIN_FUND ? moreShares : 0n;
     if (own || moreUsdc) await ebb.act("issuer", "grant", { to, shares: own, usdc: moreUsdc }, admin);
   }
 }

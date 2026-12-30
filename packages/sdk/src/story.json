@@ -1,61 +1,61 @@
 {
-  "book": "CAVD2VDOOQD4UAWB7H44TJCAG5NSVAFMXHLCO3D3MKRVGVWUACQSCBWG",
-  "at": "2026-12-30T10:34:53.157Z",
+  "book": "CAMOREVDT5LPOYEE7OZPRQVUP2JN4APMH3MKKRVX4UHOP3FHBXTTZT35",
+  "at": "2026-12-30T13:44:13.179Z",
   "steps": [
     {
       "title": "A new holder gets approved and funded",
-      "tx": "a5159f2974a23adcaa6c843afe41fceb0ae7fffb5981bf9529fb8b2d88db9e69"
+      "tx": "c9884d1f0ddd9f66945d529e3d740fe214c932be51ffacbf397d98d8d8fb0155"
     },
     {
-      "title": "They sell 10,000 LXF, to a waiting investor and a trading firm",
-      "tx": "f2da4d4edda5dffdca2d25b51041410a3bfdf3f3642445a689f9a242ded7c98b"
+      "title": "They sell 10,000 BENJI, to a waiting investor and a trading firm",
+      "tx": "684d64f1c5544f95bf54775f0fb9ccae01c7fc308c44e8d1c1f34d3bc245ee1e"
     },
     {
       "title": "They offer 9,000 more and wait for full price",
-      "tx": "eca0b6096734ed6711c6b71b79cc75baf300f79d1b593c8c197157939113931a"
+      "tx": "7cec203c202ac0e655a00233b194fe82afceeee9d5054d4eb93bae7e7cc323f9"
     },
     {
       "title": "An investor buys the waiting shares",
-      "tx": "4f5edb2c1188505350a4d927f0d7bb83d0efdacff8b05a2cbc8d925a732ec581"
+      "tx": "85a7bd54a72d8d8985ab6b464a67cfdecca20e228441a97ad70f27c5a6b67c28"
     },
     {
       "title": "They take a return ticket for 2,000 USDC",
-      "tx": "110d94f6f88b85f57ac99e465051e65f34350c1e87146a2cc2a36980a121f47b"
+      "tx": "37aca6dd58587a9cb1368f31ce3a9d68bd88fb4604685f7871b9e61bf4922a49"
     },
     {
       "title": "Someone else sells, and the ticket buys shares back",
-      "tx": "f0221ec84494a6657434330192ff07d932021790bf432dddd45634d36370a364"
+      "tx": "3db33b01d74ed524eb1a83696edbd03ece2114f46c1810b7c6603dbfdf5eb892"
     },
     {
       "title": "They cash those shares in at the fund",
-      "tx": "c7c1078a00007ba18fec9a12ce1db0949a3dca36d57080cf9f94fc89029a8f23"
+      "tx": "9f199380e8905b8e45579fed74d2d0e86b306dd148afd7afbe7baeb000e24fa5"
     }
   ],
   "refused": [
     {
       "kind": "oldPrice",
       "code": 200,
-      "tx": "935af28800ab8cc1e1c19d42aa51c8cc9c937ec2ddc427cfb8b999c6ec4feb6d"
+      "tx": "1efb001dfb45d14719521b6567bccd607514bba159401f7a5ed7bd32b8d35a50"
     },
     {
       "kind": "notApproved",
       "code": 103,
-      "tx": "edf992e79ce0c7c37ae3f37d086709e88c4c3598f1017006446f4d1b7b164902"
+      "tx": "9eb713bd51c4137ee4cf6d226ff0cef6cc1168fe2c3085e6115586aa037a972a"
     },
     {
       "kind": "expiredQuote",
       "code": 300,
-      "tx": "ec6ea823517942cb51041de39bb98e440cb245578f2ef3f349eee21efaf28f38"
+      "tx": "c1276c6e6abba3a4d438ae18755a48ab78e077e61ec98402e8f4ba7146e61276"
     },
     {
       "kind": "belowMinimum",
       "code": 301,
-      "tx": "cb7bd64aaf7c22ca5cf310a36281630ddaa9b7a9171489fbdf75db258eb69e2f"
+      "tx": "d024437321c451b4a3b4b3ad657782fa47c2acc87641a3f24f9e5f6a76888450"
     },
     {
       "kind": "tooMuch",
       "code": 303,
-      "tx": "4148f41d98798921dc4741b55a5e6845d8eae2bfff689f79c76b074c4361aebf"
+      "tx": "b9896cb34264449a7694137edce1d1327926a0a416ea6bf1317a1232c4bfdf97"
     }
   ]
 }

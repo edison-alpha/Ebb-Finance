@@ -1,7 +1,7 @@
 use crate::setup::*;
-use ebb_types::{Error, Hours, NavReport, UNIT};
+use ebb_types::{Error, Hours, NavReport, NavSig, UNIT};
 use ed25519_dalek::SigningKey;
-use soroban_sdk::vec;
+use soroban_sdk::{vec, xdr::ToXdr};
 
 const DAY: u64 = 24 * HOUR;
 
@@ -73,6 +73,61 @@ fn refuses_strangers_and_altered_prices() {
     altered.price += 1;
     assert!(w.guard.try_submit_nav(fund, &report, &vec![&w.env, good, altered]).is_err());
     assert_eq!(w.guard.nav(fund).seq, 1);
+}
+
+#[test]
+fn a_forged_ed25519_signature_is_not_enough() {
+    let w = world();
+    let fund = &w.lxf.address;
+    let report = NavReport { seq: 2, as_of: SATURDAY };
+    let (good, real) = (w.sign(&w.keys[0], 2, SATURDAY, UNIT), w.sign(&w.keys[1], 2, SATURDAY, UNIT));
+    let send = |sig: NavSig| w.guard.try_submit_nav(fund, &report, &vec![&w.env, good.clone(), sig]);
+
+    // The attacker holds the Ed25519 key, but only an ML-DSA key of their own.
+    let thief = w.sign(&SigningKey::from_bytes(&[9; 32]), 2, SATURDAY, UNIT);
+    let own_key = NavSig { pq_key: thief.pq_key, pq_sig: thief.pq_sig.clone(), ..real.clone() };
+    assert_eq!(said(send(own_key)), Err(Error::BadSignature));
+    // Naming the right ML-DSA key does not help without its signature.
+    assert!(send(NavSig { pq_sig: thief.pq_sig, ..real.clone() }).is_err());
+    // An older signature by the right key fails too, and so does one made for another purpose.
+    let older = w.sign(&w.keys[1], 1, FRIDAY_CLOSE, UNIT);
+    assert!(send(NavSig { pq_sig: older.pq_sig, ..real.clone() }).is_err());
+    let message = (w.env.ledger().network_id(), w.guard.address.clone(), fund.clone(), 2u64, SATURDAY, UNIT).to_xdr(&w.env);
+    let bytes: std::vec::Vec<u8> = message.iter().collect();
+    assert!(send(NavSig { pq_sig: w.pq_sign(&w.keys[1], &bytes, b""), ..real.clone() }).is_err());
+    // The other way round: a good ML-DSA signature does not excuse a bad Ed25519 one.
+    assert!(send(NavSig { sig: older.sig, ..real.clone() }).is_err());
+
+    assert_eq!(w.guard.nav(fund).seq, 1);
+    assert!(send(real).is_ok());
+    assert_eq!(w.guard.nav(fund).seq, 2);
+}
+
+#[test]
+fn a_source_can_move_to_new_keys() {
+    let w = world();
+    let fund = &w.lxf.address;
+    let fresh = SigningKey::from_bytes(&[7; 32]);
+    let mut signers = w.signers();
+    signers.set(1, w.signer(&fresh));
+    w.guard.add_fund(fund, &signers, &WIB_OFFICE);
+    let report = NavReport { seq: 2, as_of: SATURDAY };
+    let a = w.sign(&w.keys[0], 2, SATURDAY, UNIT);
+    let old = w.sign(&w.keys[1], 2, SATURDAY, UNIT);
+    assert_eq!(said(w.guard.try_submit_nav(fund, &report, &vec![&w.env, a.clone(), old])), Err(Error::BadSignature));
+    w.guard.submit_nav(fund, &report, &vec![&w.env, a, w.sign(&fresh, 2, SATURDAY, UNIT)]);
+}
+
+#[test]
+fn two_sources_cannot_share_a_key() {
+    let w = world();
+    for part in 0..2 {
+        let mut signers = w.signers();
+        let (a, mut b) = (signers.get(0).unwrap(), signers.get(1).unwrap());
+        if part == 0 { b.key = a.key } else { b.pq_hash = a.pq_hash }
+        signers.set(1, b);
+        assert_eq!(said(w.guard.try_add_fund(&w.lxf.address, &signers, &WIB_OFFICE)), Err(Error::BadInput));
+    }
 }
 
 #[test]

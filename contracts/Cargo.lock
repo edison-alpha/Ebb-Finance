@@ -632,6 +632,7 @@ dependencies = [
  "ebb-types",
  "ed25519-dalek",
  "leaky-fund",
+ "ml-dsa",
  "mock-funds",
  "mock-issuer",
  "nav-guard",

@@ -24,3 +24,7 @@ lto = true
 # Smaller test binaries link much faster on Windows.
 [profile.dev]
 debug = 0
+
+# Lattice maths is very slow without this, and every test world signs a price.
+[profile.dev.package.ml-dsa]
+opt-level = 3

@@ -238,9 +238,9 @@ export default function ExitPage() {
         )}
         <p className="text-center text-[13px] text-muted">
           {!trading
-            ? "Test money only, on the Stellar test network."
+            ? "Opens in a few seconds, no wallet needed."
             : mode === "now"
-              ? `${code} is a made-up fund. One share is worth 1 USDC.${valid ? ` Price updates in ${Math.max(0, left)} s.` : ""}`
+              ? `One ${code} share is worth 1 USDC.${valid ? ` Price updates in ${Math.max(0, left)} s.` : ""}`
               : "Your shares stay in your wallet while you wait."}
         </p>
       </Panel>

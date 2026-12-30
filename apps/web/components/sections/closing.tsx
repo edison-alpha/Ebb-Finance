@@ -21,7 +21,7 @@ export function Closing() {
       <div className="shell relative flex min-h-[760px] flex-col justify-start gap-8 pb-[320px] pt-24 lg:justify-center lg:py-24">
         <BlurText className="display max-w-[13ch] text-[clamp(44px,5.6vw,80px)]">The tide goes out every day. So can you.</BlurText>
         <p className="max-w-[31ch] text-[clamp(17px,1.4vw,20px)] font-light leading-[1.5] text-white/85">
-          Sell a few demo shares and see how it feels. It takes a minute and no wallet.
+          Sell your first shares and see how it feels. It takes a minute and no wallet.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button href={links.app} arrow>

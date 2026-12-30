@@ -272,7 +272,7 @@ export function Sdk() {
   const run = useRef<gsap.core.Timeline | null>(null);
   const lines: ReactNode[] = [
     <><K>const</K> q = <K>await</K> ebb.quote({"{"}</>,
-    <>{"  "}fund: <S>&apos;LXF&apos;</S>,</>,
+    <>{"  "}fund: <S>&apos;BENJI&apos;</S>,</>,
     <>{"  "}amount: <S>10_000n</S>,</>,
     <>{"});"}</>,
     <><K>await</K> ebb.exit(q, {"{"} payout: <S>&apos;base&apos;</S> {"});"}</>,

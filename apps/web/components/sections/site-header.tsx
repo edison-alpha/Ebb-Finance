@@ -18,7 +18,7 @@ export function Announcement() {
     >
       <span className="font-medium text-aqua">{stage.short}</span>
       <span className="hidden items-center gap-2 sm:flex">
-        Try it with test money, no wallet needed <ArrowIcon />
+        Try it in a minute, no wallet needed <ArrowIcon />
       </span>
     </a>
   );

@@ -1,3 +1,5 @@
+import { demoLines } from "@ebb/sdk/funds";
+import { FundToken } from "@/components/icons/brand";
 import { BlurText } from "@/components/motion/text";
 import { TideEdge } from "@/components/motion/tide-edge";
 import { Crossing } from "@/components/sections/match-art";
@@ -29,6 +31,23 @@ export function Meet() {
         </div>
         <div className="rounded-card border border-line bg-white p-5 sm:p-8">
           <Crossing />
+        </div>
+        <div className="border-t border-line pt-8 lg:col-span-2 lg:pt-10">
+          <h3 className="text-[clamp(22px,2vw,28px)] tracking-[-0.03em] text-text">What you can sell: fund tokens</h3>
+          <p className="max-w-[72ch] pt-2 text-[16px] leading-[1.55] text-muted">
+            One token is one share of a fund, and the fund owns the real thing. The app has testnet versions of these six, made by us. Their issuers are not involved, and a fund like BENJI would have to approve Ebb before the real one could trade here.
+          </p>
+          <ul className="grid gap-x-8 gap-y-6 pt-7 sm:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(demoLines).map(([code, { name, owns }]) => (
+              <li key={code} className="flex items-center gap-3.5">
+                <FundToken code={code} size={48} />
+                <span>
+                  <span className="block text-[17px] font-medium text-text">{code}</span>
+                  <span className="block text-[14px] leading-[1.45] text-muted">{name}, {owns}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
