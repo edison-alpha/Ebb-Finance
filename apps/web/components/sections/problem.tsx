@@ -26,7 +26,7 @@ const lanes: Lane[] = [
     steps: [["Fri 17:01", "You ask for cash"], ["Sat–Sun", "Fund closed"], ["Mon 09:00", "Fund opens"], ["Tue 09:00", "Cash arrives"]],
     points: ["Closed at night, on weekends and on holidays", "Cash comes one business day later", "Only one way out: the fund itself"],
     total: 88,
-    unit: "h",
+    unit: "hours",
     note: "from Friday evening to cash, if the fund pays the next business day",
   },
   {
@@ -36,7 +36,7 @@ const lanes: Lane[] = [
     steps: [["Fri 17:01", "You ask for a price"], ["+1 s", "Buyers found"], ["+3 s", "You confirm"], ["+5 s", "Cash arrives"]],
     points: ["Any hour, as long as someone is buying", "Full price first, then the smallest discount", "Your shares stay with you until they are sold"],
     total: 5,
-    unit: "s",
+    unit: "seconds",
     note: "or so, from asking for a price to cash, on Stellar’s test network",
   },
 ];
@@ -72,7 +72,7 @@ function LaneCard({ lane }: { lane: Lane }) {
         ))}
       </ul>
       <div className={`relative mt-auto flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t pt-8 ${ebb ? "border-white/15" : "border-text/15"}`}>
-        <p className="tabular whitespace-nowrap text-[72px] font-light leading-none tracking-[-0.04em]">
+        <p className="tabular whitespace-nowrap text-[clamp(50px,5vw,72px)] font-light leading-none tracking-[-0.04em]">
           <span data-total>{lane.total}</span> {lane.unit}
         </p>
         <p className={`max-w-[220px] text-[15px] ${ebb ? "text-white/75" : "text-muted"}`}>{lane.note}</p>
@@ -122,7 +122,7 @@ export function Problem() {
       <div className="shell section-pad flex flex-col gap-14">
         <SectionHeader
           title="Funds keep office hours. Your money shouldn’t."
-          body="Fund shares can live on a blockchain that never sleeps. To get your money back, you still ask the fund and wait until it opens."
+          body="The same sale on a Friday evening, two ways."
         />
         <div data-lanes className="grid gap-6 lg:grid-cols-2">
           {lanes.map((lane) => (

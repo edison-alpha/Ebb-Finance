@@ -33,7 +33,7 @@ export function ForBuyers() {
           </p>
           <div className="flex flex-wrap gap-3">
             <Button href={links.buy} arrow>
-              Get in line to buy
+              Buy fund shares
             </Button>
             <Button href={`${links.proof}#market`} variant="outline">
               See the evidence

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Banner } from "@/components/app/banner";
 import { Book } from "@/components/app/book";
-import { FundList, FundPicker } from "@/components/app/funds";
+import { FundList } from "@/components/app/funds";
+import { FundPicker, UsdcOn } from "@/components/app/token";
 import { OpenAccount } from "@/components/app/open-account";
-import { AmountField, amountSize, Pair, Quick, TokenTag, TradePill } from "@/components/app/ui";
+import { AmountField, amountSize, Pair, Quick, TradePill } from "@/components/app/ui";
 import { Week } from "@/components/app/week";
-import { ChainIcon } from "@/components/icons/brand";
 import { day, money, pctText, type Quote, quote, receiptName } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
@@ -64,7 +64,7 @@ function QuickSale({ text, setText, shares, q }: { text: string; setText: (raw: 
           <p className="text-[14px] text-muted">You receive</p>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className={`tabular min-w-0 truncate ${amountSize(out)} tracking-[-0.035em]`}>{out}</span>
-            <TokenTag><ChainIcon name="usdc" size={24} /> USDC</TokenTag>
+            <UsdcOn chain="stellar" />
           </div>
         </div>
         <p role={error ? "alert" : undefined} className={`tabular mt-auto px-3 py-1.5 text-[14px] ${error ? "text-[#a3211b]" : "text-muted"}`}>{note}</p>

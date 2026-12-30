@@ -113,13 +113,15 @@ export function Ebbing({ now, atOpening }: { now: number; atOpening: number }) {
   );
 }
 
+export const orderDays = (d: number) => (d === 1 ? "1 day" : `${d} days`);
+
 /** Orders still waiting for the other side. Renders nothing when there are none. */
-export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
+export function Orders({ wait }: { wait: number }) {
   const ebb = useEbb();
   const [note, setNote] = useState<string | null>(null);
   const act = useAct();
   const [doing, setDoing] = useState("");
-  const list = ebb.orders.filter((o) => !side || o.side === side);
+  const list = ebb.orders;
   if (!list.length && !note && !act.error) return null;
 
   const keyOf = (o: Order, what: "meet" | "cancel") => `${what}-${o.fund}-${o.side}-${o.id}`;
@@ -139,8 +141,9 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
 
   return (
     <section aria-label="Orders waiting" className="rounded-card border border-line bg-white p-4 sm:p-6">
-      <h2 className="text-[17px] font-medium">Your place in line</h2>
-      <p className="pt-1 text-[14px] text-muted">{side === "sell" ? "Your shares stay in your wallet until someone buys them." : side === "buy" ? "Your USDC stays in your wallet until someone sells to you." : "Everything stays in your wallet until someone trades with you."}</p>
+      <h2 className="text-[17px] font-medium">Your open orders</h2>
+      <p className="pt-1 text-[14px] text-muted">Everything stays in your wallet until someone trades with you.</p>
+      {list.length > 0 && <p className="pt-1 text-[14px] text-muted">Nobody there yet? This is a test network, so one of our own test accounts can fill your order.</p>}
       <ul className="divide-y divide-line">
         {list.map((o) => {
           const doingThis = (what: "meet" | "cancel") => act.busy && doing === keyOf(o, what);
@@ -150,14 +153,14 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
                 <span>
                   <span className="font-medium">{o.side === "sell" ? `Sell ${money(o.amount)} ${o.fund}` : `Buy ${o.fund} with ${money(o.amount)} USDC`}</span>
                   <span className="block text-[14px] text-muted">
-                    {o.ticket ? "Return ticket, at full price" : atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off right now`}
+                    {atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off${o.rate ? " right now" : ""}`}
                   </span>
                   {o.covered < o.amount - 0.005 && <span className="block text-[14px] text-[#8a4b08]">Your wallet covers {money(o.covered)} of it.</span>}
                 </span>
                 <span className="shrink-0 text-[13px] text-muted">Ends in {daysText((o.expiresAt - Date.now()) / 86_400_000)}</span>
               </span>
               <span className="flex flex-wrap gap-2">
-                <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? `The testnet ${o.side === "sell" ? "buyer" : "seller"} is on the way…` : `Bring a testnet ${o.side === "sell" ? "buyer" : "seller"}`}</Action>
+                <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? "A test account is trading…" : "Fill with a test account"}</Action>
                 <button type="button" disabled={act.busy} onClick={() => cancel(o)} className="min-h-11 rounded-[13px] px-4 text-[14px] font-medium text-muted enabled:hover:bg-paper enabled:hover:text-text">
                   {doingThis("cancel") ? waitingFor(ebb.wallet) : "Cancel"}
                 </button>

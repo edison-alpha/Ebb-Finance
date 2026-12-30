@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod book;
 #[cfg(test)]
+mod desk;
+#[cfg(test)]
 mod funds;
 #[cfg(test)]
 mod guard;

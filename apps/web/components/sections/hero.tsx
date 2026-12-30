@@ -104,23 +104,23 @@ export function Hero() {
       </div>
 
       <div className="shell relative pt-6 lg:absolute lg:left-1/2 lg:top-[calc(var(--top)+var(--w)*.176)] lg:m-0 lg:w-auto lg:max-w-none lg:-translate-x-1/2 lg:p-0 lg:text-center">
-        <h1 className="text-[clamp(36px,10.9vw,84px)] leading-none tracking-[-0.05em] lg:whitespace-nowrap lg:text-[calc(var(--w)*.05)]">
+        <h1 className="text-[clamp(32px,10vw,84px)] leading-none tracking-[-0.05em] lg:whitespace-nowrap lg:text-[calc(var(--w)*.05)]">
           <span data-closes className="block">
             <BlurText as="div" when="load" delay={0.35}>
-              The market closes.
+              Cash out your fund,
             </BlurText>
           </span>
           <BlurText as="div" when="load" delay={0.75}>
-            Your exit doesn’t.
+            even on a Sunday.
           </BlurText>
         </h1>
         <div data-rise className="mt-5 flex flex-col gap-5 lg:mt-[clamp(12px,2.2*var(--svh),24px)] lg:items-center lg:gap-[clamp(14px,2.2*var(--svh),22px)]">
           <p className="max-w-[42ch] text-balance text-[clamp(17px,1.35vw,20px)] font-light leading-[1.45] text-white/85 lg:max-w-[66ch]">
-            A fund pays you out only on business days. Ebb finds someone who buys your share right now, for digital dollars, even on a Saturday.
+            Funds pay you back only on business days. Ebb finds someone who buys your shares now. Sell 10,000 on a Friday night and get {usd(RECEIVED)} digital dollars in about 5 seconds.
           </p>
           <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1 max-sm:*:px-4">
-            <Button href={links.app} arrow>
-              Launch app
+            <Button href={links.testSale} arrow>
+              Try a sale
             </Button>
             <Button href={links.meet} variant="outline">
               See how it works
@@ -145,7 +145,7 @@ export function Hero() {
           )}
         </StoryTag>
         <StoryTag dot="bg-aqua">
-          Demo sale{" "}
+          Example sale{" "}
           <span className="font-medium text-aqua">
             +<span ref={received}>{usd(RECEIVED)}</span>
           </span>{" "}

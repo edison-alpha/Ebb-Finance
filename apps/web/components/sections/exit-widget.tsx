@@ -45,7 +45,6 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
   // The visitor types one side and Ebb works out the other. The swap button changes which.
   const [typed, setTyped] = useState<Side>("sell");
   const [amount, setAmount] = useState(10_000);
-  const [ticket, setTicket] = useState(false);
   // Priced to the hour, so the figures hold still while someone reads them.
   const wait = Math.round(clockWait(clock) * 24) / 24;
   const sides: Record<Side, { label: string; token: ReactNode; max: number }> = {
@@ -209,10 +208,7 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
           </Panel>
 
           <Panel on={step === 3}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] bg-paper px-3 text-[13px] has-focus-visible:outline-2 has-focus-visible:outline-brand">
-              <input type="checkbox" checked={ticket} onChange={(e) => setTicket(e.target.checked)} className="size-[18px] shrink-0 accent-brand outline-none" />
-              Return ticket: get in line to buy back at full price
-            </label>
+            <p className="flex min-h-11 items-center rounded-[12px] bg-paper px-3 text-[13px]">A sale, not a loan. Nothing to repay.</p>
           </Panel>
 
           <button
@@ -226,7 +222,7 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
           <p role="status" className="text-center text-[12px] leading-[18px] text-muted">
             {step < 2 && "Simulated price. No wallet needed."}
             {step === 2 && "Shares and USDC change hands together, or not at all."}
-            {step === 3 && (ticket ? "Simulated. Your USDC now waits for a full-price seller." : `Simulated. ${usd(receive)} USDC received.`)}
+            {step === 3 && `Simulated. ${usd(receive)} USDC received.`}
           </p>
         </div>
 

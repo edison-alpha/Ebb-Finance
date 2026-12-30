@@ -18,6 +18,9 @@ export const refusals = {
   307: ["TooManyOrders", "You already have 3 orders waiting. Cancel one first."],
   400: ["BadInput", "That amount does not work. The smallest order is 10."],
   500: ["BalanceChanged", "Something would have stayed with Ebb, so nothing was moved."],
+  600: ["DeskEmpty", "The desk that pays out on Base is empty right now. Your USDC is still in your wallet."],
+  601: ["BadAmount", "That amount cannot be sent to Base."],
+  602: ["BadRecipient", "That is not an address on Base."],
 } as const;
 
 /** What the token contracts themselves say. */

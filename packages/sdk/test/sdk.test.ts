@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type EbbEvent, explain, fromUnits, spec, toTrades, toUnits } from "../src/index.ts";
+import { type EbbEvent, explain, fromUnits, orderTerms, spec, toTrades, toUnits } from "../src/index.ts";
 
 test("amounts survive the trip to the chain and back", () => {
   for (const n of [0, 0.01, 0.1 + 0.2, 9_998.1234567, 250_000, 1_000_000_000]) assert.ok(Math.abs(fromUnits(toUnits(n)) - n) < 1e-6, String(n));
@@ -8,6 +8,24 @@ test("amounts survive the trip to the chain and back", () => {
   assert.equal(toUnits(1.99999999), 19_999_999n);
   assert.throws(() => toUnits(-1));
   assert.throws(() => toUnits(NaN));
+});
+
+test("a short order never cuts off the money of a longer one", () => {
+  const now = 1_000_000;
+  const day = 86_400;
+  const alone = orderTerms(100n, 1, [], now, 500);
+  assert.equal(Number(alone.expires_at), now + day);
+  assert.equal(alone.allow.amount, 100n);
+
+  const beside = orderTerms(100n, 1, [{ left: 40n, expires_at: BigInt(now + 30 * day) }], now, 500);
+  assert.equal(Number(beside.expires_at), now + day);
+  assert.equal(beside.allow.amount, 140n);
+  assert.ok((beside.allow.until - 500) * 5 >= 30 * day);
+
+  // One that has ended already needs nothing any more.
+  assert.deepEqual(orderTerms(100n, 1, [{ left: 40n, expires_at: BigInt(now - 1) }], now, 500), alone);
+  // The contract refuses anything over 30 days on its own clock, which runs a little behind.
+  assert.ok(Number(orderTerms(100n, 30, [], now, 500).expires_at) < now - 60 + 30 * day);
 });
 
 test("the first code in the network's text is the one that counts", () => {
@@ -21,7 +39,7 @@ test("the first code in the network's text is the one that counts", () => {
 
 test("every code in the contract has words, and the other way round", async () => {
   const { refusals } = await import("../src/errors.ts");
-  const codes = spec("book").errorCases().map((c) => Number(c.value));
+  const codes = [...spec("book").errorCases(), ...spec("desk").errorCases()].map((c) => Number(c.value));
   assert.deepEqual(codes.sort((a, b) => a - b), Object.keys(refusals).map(Number));
 });
 

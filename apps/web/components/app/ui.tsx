@@ -1,11 +1,10 @@
 "use client";
 
-import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { CloseIcon } from "@moebicon/pro/icons/close";
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { ChainIcon, FundToken } from "@/components/icons/brand";
-import type { Trade } from "@/lib/app/model";
+import { money, type Trade } from "@/lib/app/model";
 import { client } from "@/lib/app/store";
 
 /** Every page starts at the same left edge. `aside` sits beside the form that depends on it. */
@@ -91,79 +90,8 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
   );
 }
 
-/** One choice out of a few, folded away until asked for. `detail` only shows in the open list. */
-export function Dropdown<T extends string>({ label, value, onChange, options, className, menu = "w-44" }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; detail?: ReactNode }[]; className?: string; menu?: string }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    root.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
-    const outside = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-
-  return (
-    <div
-      ref={root}
-      className="relative"
-      onKeyDown={(e) => {
-        if (!open) return;
-        if (e.key === "Escape") close();
-        if (e.key === "Tab") setOpen(false);
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault();
-          const items = [...root.current!.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
-          const at = items.indexOf(document.activeElement as HTMLElement);
-          items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
-        }
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        aria-label={className ? label : undefined}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className={className ?? "ml-auto flex min-h-11 items-center gap-2 rounded-[12px] px-3 text-[14px] font-medium transition-colors hover:bg-paper aria-expanded:bg-paper"}
-      >
-        <span className="flex items-center gap-2">{options.find((o) => o.value === value)?.label}</span>
-        <ChevronDownIcon size={16} className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div role="menu" aria-label={label} className={`absolute right-0 top-[calc(100%+6px)] z-20 flex ${menu} flex-col gap-0.5 rounded-[14px] bg-white p-1 shadow-[0_12px_36px_-8px_#0b0a1f33]`}>
-          {options.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              role="menuitemradio"
-              aria-checked={o.value === value}
-              onClick={() => {
-                onChange(o.value);
-                close();
-              }}
-              className="flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 text-left text-[14px] hover:bg-paper focus-visible:bg-paper"
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-2">{o.label}{o.detail}</span>
-              {o.value === value && <CheckIcon size={15} className="text-brand" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function TradePill({ trade }: { trade: Trade }) {
-  const [label, tone] = trade.redeemed ? ["Cashed in", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
+  const [label, tone] = trade.redeemed ? ["Redeemed", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ${tone}`}>{label}</span>;
 }
 
@@ -243,10 +171,11 @@ const commas = (raw: string) => {
 };
 
 /** Long amounts step down a size on phones, so they are never cut off. */
-export const amountSize = (shown: string) => (shown.length > 9 ? "text-[27px] leading-[45px] sm:text-[36px]" : "text-[36px] leading-[45px]");
+export const amountSize = (shown: string) => (shown.length > 10 ? "text-[22px] leading-[45px] sm:text-[36px]" : shown.length > 7 ? "text-[27px] leading-[45px] sm:text-[36px]" : "text-[36px] leading-[45px]");
 
-/** A large amount box. The value is plain digits; the thousands separators are only drawn. */
-export function AmountField({ id, label, value, onChange, token, foot, invalid }: { id: string; label: string; value: string; onChange: (raw: string) => void; token: ReactNode; foot?: ReactNode; invalid?: boolean }) {
+/** A large amount box. The value is plain digits; the thousands separators are only drawn.
+ *  With a `balance`, its corner shows it and fills it in, down to `digits` decimals. */
+export function AmountField({ id, label, value, onChange, token, foot, balance, digits = 2, invalid }: { id: string; label: string; value: string; onChange: (raw: string) => void; token: ReactNode; foot?: ReactNode; balance?: number; digits?: 0 | 2; invalid?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const tail = useRef<number | null>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -264,7 +193,14 @@ export function AmountField({ id, label, value, onChange, token, foot, invalid }
 
   return (
     <div className={`rounded-[20px] bg-paper p-4 ring-2 ring-inset transition-shadow sm:p-5 ${invalid ? "ring-[#d9493f]" : "ring-transparent focus-within:ring-brand"}`}>
-      <label htmlFor={id} className="text-[14px] text-muted">{label}</label>
+      <div className="flex min-h-6 items-center justify-between gap-3 text-[14px] text-muted">
+        <label htmlFor={id}>{label}</label>
+        {balance !== undefined && (
+          <button type="button" title="Use all of it" onClick={() => onChange(String(Math.floor(balance * 10 ** digits) / 10 ** digits))} className="tabular relative underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-brand">
+            Balance {money(balance, digits)}
+          </button>
+        )}
+      </div>
       <div className="mt-1 flex items-center gap-3">
         <input
           ref={ref}
@@ -329,25 +265,5 @@ export function Row({ label, children, strong }: { label: ReactNode; children: R
       <dt className="text-muted">{label}</dt>
       <dd className={`tabular text-right ${strong ? "font-medium" : ""}`}>{children}</dd>
     </div>
-  );
-}
-
-/** One of a few answers, each with what it means for the visitor. */
-export function Choice({ name, checked, onPick, title, body, value, note }: { name: string; checked: boolean; onPick: () => void; title: string; body: ReactNode; value?: ReactNode; note?: ReactNode }) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3.5 rounded-[16px] px-3.5 py-3 transition-colors hover:bg-paper has-checked:bg-brand/8 has-focus-visible:outline-2 has-focus-visible:outline-brand">
-      <input type="radio" name={name} checked={checked} onChange={onPick} className="peer sr-only" />
-      <span aria-hidden className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-[#8a88a8] bg-white transition-[border-width,border-color] duration-200 peer-checked:border-[6px] peer-checked:border-brand" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-3 text-[16px] font-medium">
-          {title}
-          {value && <span className="tabular shrink-0">{value}</span>}
-        </span>
-        <span className="flex items-baseline justify-between gap-3 text-[14px] text-muted">
-          <span>{body}</span>
-          {note && <span className="shrink-0">{note}</span>}
-        </span>
-      </span>
-    </label>
   );
 }

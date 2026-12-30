@@ -1,29 +1,9 @@
 "use client";
 
 import { demoLines } from "@ebb/sdk/funds";
-import { Dropdown } from "@/components/app/ui";
 import { ChainIcon, FundToken } from "@/components/icons/brand";
 import { money, pctText, quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
-
-/** The fund inside an amount box. Changing it changes every page. */
-export function FundPicker() {
-  const ebb = useEbb();
-  return (
-    <Dropdown
-      label={`Fund: ${ebb.fund.code}, ${ebb.fund.name}`}
-      value={ebb.fund.code}
-      onChange={ebb.pick}
-      menu="w-[272px]"
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white pl-1.5 pr-3 text-[15px] font-medium transition-shadow hover:shadow-[0_1px_4px_#0b0a1f26]"
-      options={ebb.funds.map(({ code, name }) => ({
-        value: code,
-        label: <><FundToken code={code} size={26} /> {code}</>,
-        detail: <span className="min-w-0 flex-1 truncate text-right text-[13px] text-muted">{ebb.connected && ebb.sharesOf(code) ? <span className="tabular">{money(ebb.sharesOf(code), 0)}</span> : name}</span>,
-      }))}
-    />
-  );
-}
 
 /** Every pair side by side: what a sale costs now, and who is waiting to buy. Picking one sets the page. */
 export function FundList({ shares, now }: { shares: number; now: number | null }) {

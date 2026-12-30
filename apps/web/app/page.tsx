@@ -20,13 +20,13 @@ export default function Page() {
       <main id="main">
         <Hero />
         <Meet />
-        <Opportunity />
-        <Problem />
         <HowItWorks />
+        <Problem />
         <OffHoursClock />
         <Protocol />
         <ForBuyers />
         <WhyEbb />
+        <Opportunity />
         <Faq />
         <Closing />
       </main>

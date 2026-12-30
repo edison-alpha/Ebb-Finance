@@ -1,13 +1,13 @@
 "use client";
 
 import type { IconProps } from "@moebicon/pro";
+import { BanknoteIcon } from "@moebicon/pro/icons/banknote";
 import { ClockIcon } from "@moebicon/pro/icons/clock";
 import { FileCheckIcon } from "@moebicon/pro/icons/file-check";
 import { FlaskIcon } from "@moebicon/pro/icons/flask";
 import { GaugeIcon } from "@moebicon/pro/icons/gauge";
 import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
-import { TicketIcon } from "@moebicon/pro/icons/ticket";
 import { WalletIcon } from "@moebicon/pro/icons/wallet";
 import { type ComponentType, useRef } from "react";
 import { MoebIcon } from "@/components/icons/moeb";
@@ -20,8 +20,8 @@ const reasons: { icon: ComponentType<IconProps>; title: string; body: string }[]
   { icon: HandshakeIcon, title: "Both sides or neither", body: "The swap happens in one step. If any part of it fails, nothing moves." },
   { icon: ShieldCheckIcon, title: "Approved people only", body: "The fund decides who may hold its shares. Both sides are checked against its list." },
   { icon: ClockIcon, title: "Fresh prices only", body: "Sales stop when the fund’s price is more than two hours late." },
-  { icon: GaugeIcon, title: "Buyers set a limit", body: "An order never spends more than its amount, and it ends on its end date." },
-  { icon: TicketIcon, title: "Return ticket", body: "After a sale, one tap puts you in line to buy back at full price. It is a chance, not a promise." },
+  { icon: GaugeIcon, title: "Buyers set a limit", body: "An order never spends more than its amount, and it ends after 1, 7 or 30 days, as the buyer chose." },
+  { icon: BanknoteIcon, title: "A sale, not a loan", body: "You sell your shares, and the USDC is yours. There is no interest and nothing to repay." },
   { icon: FileCheckIcon, title: "Break it yourself", body: "The safety page lets you try to cheat, and shows which rule stops you." },
   { icon: FlaskIcon, title: "Honest about today", body: "Ebb runs on a test network, with test money. The programs behind it are not audited yet." },
 ];
