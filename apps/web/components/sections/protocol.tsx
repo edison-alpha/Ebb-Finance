@@ -8,8 +8,9 @@ function Card({ title, body, planned, className = "", children }: { title: strin
   // A soft light follows the pointer across the card.
   const glow = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--x", `${event.clientX - box.left}px`);
-    event.currentTarget.style.setProperty("--y", `${event.clientY - box.top}px`);
+    const scale = box.width / event.currentTarget.offsetWidth;
+    event.currentTarget.style.setProperty("--x", `${(event.clientX - box.left) / scale}px`);
+    event.currentTarget.style.setProperty("--y", `${(event.clientY - box.top) / scale}px`);
   };
   return (
     <article data-card onPointerMove={glow} className={`spotlight flex min-w-0 flex-col justify-between gap-9 rounded-card border border-line bg-white p-6 sm:p-8 ${className}`}>

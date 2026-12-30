@@ -1,4 +1,4 @@
-import { Account, Address, BASE_FEE, contract, Keypair, nativeToScVal, Operation, rpc, scValToNative, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import { Account, Address, BASE_FEE, contract, Keypair, nativeToScVal, Operation, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
 import { EbbError, explain, RefusedLate } from "./errors.ts";
 import specs from "./specs.json" with { type: "json" };
 
@@ -18,6 +18,7 @@ const interfaces = {
   book: new contract.Spec(specs.book),
   guard: new contract.Spec(specs.guard),
   issuer: new contract.Spec(specs.issuer),
+  funds: new contract.Spec(specs.funds),
   leaky: new contract.Spec(specs.leaky),
 };
 export type ContractName = keyof typeof interfaces;
@@ -82,15 +83,17 @@ export class Chain {
     return unwrap<T>(spec(name).funcResToNative(method, value));
   }
 
-  async balance(token: string, who: string): Promise<bigint> {
+  /** Null when the account was never set up for this token. */
+  async holding(token: string, who: string): Promise<bigint | null> {
     try {
       return scValToNative(await this.simulate(this.tokenCall(token, "balance", who)));
     } catch (e) {
-      // Before an account is set up it holds none of this token.
-      if (e instanceof EbbError) return 0n;
+      if (e instanceof EbbError) return null;
       throw e;
     }
   }
+
+  balance = async (token: string, who: string) => (await this.holding(token, who)) ?? 0n;
 
   allowance = async (token: string, owner: string, spender: string): Promise<bigint> => scValToNative(await this.simulate(this.tokenCall(token, "allowance", owner, spender)));
 
@@ -122,7 +125,7 @@ export class Chain {
     if (op.body.type === "invokeHostFunction") {
       const sim = await this.server.simulateTransaction(tx);
       if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
-      ready = rpc.assembleTransaction(tx, sim).build();
+      ready = rpc.assembleTransaction(tx, { ...sim, transactionData: withRoom(sim.transactionData) }).build();
     }
     const signed = await signer.sign(ready.toXDR());
     // Some wallets only know the main network. Their signature would be worthless here.
@@ -149,6 +152,14 @@ export class Chain {
     if (done.status === "FAILED") throw new RefusedLate(sent.hash, done.diagnosticEventsXdr ?? []);
     throw new EbbError("The network has not answered yet. Check your activity before you try again.", sent.hash);
   }
+}
+
+/** The line can grow between the check and the settlement. The check's exact limits would then be too tight. */
+function withRoom(checked: SorobanDataBuilder): SorobanDataBuilder {
+  const { resources, resourceFee } = checked.build();
+  return new SorobanDataBuilder(checked.build())
+    .setResources(Math.ceil(resources.instructions * 1.25) + 5_000_000, resources.diskReadBytes + 4_096, resources.writeBytes + 4_096)
+    .setResourceFee((resourceFee * 3n) / 2n + 100_000n);
 }
 
 /** Contract functions that can fail answer with a wrapper around the value. */

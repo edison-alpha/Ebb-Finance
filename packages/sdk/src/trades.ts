@@ -11,6 +11,8 @@ export type Trade = {
   /** The transaction, plus a number when one transaction holds more than one trade. */
   id: string;
   side: "sell" | "buy";
+  /** The code of the fund. */
+  fund: string;
   shares: number;
   /** What the account was paid, or what it paid. */
   usdc: number;
@@ -34,7 +36,7 @@ export function readEvent(from: ContractName, e: rpc.Api.EventResponse): EbbEven
 const amount = (e: EbbEvent, key: string) => fromUnits(BigInt(e.data[key] as string));
 
 /** One account's trades, newest first. `events` have to be in the order they happened. */
-export function toTrades(events: EbbEvent[], account: string, nameOf: (address: string) => string): Trade[] {
+export function toTrades(events: EbbEvent[], account: string, nameOf: (address: string) => string, codeOf: (token: unknown) => string = () => "LXF"): Trade[] {
   const trades: Trade[] = [];
   const perTx = new Map<string, number>();
   const add = (e: EbbEvent, trade: Omit<Trade, "id" | "createdAt" | "tx">) => {
@@ -66,17 +68,22 @@ export function toTrades(events: EbbEvent[], account: string, nameOf: (address: 
         last.bps = (1 - last.usdc / worth) * 10_000;
         return;
       }
-      add(e, { side: "sell", shares: amount(e, "shares"), usdc, bps: (1 - usdc / gross) * 10_000, fee: amount(e, "fee"), fills });
+      add(e, { side: "sell", fund: codeOf(e.data.fund), shares: amount(e, "shares"), usdc, bps: (1 - usdc / gross) * 10_000, fee: amount(e, "fee"), fills });
     }
     if (e.name === "filled" && e.data.buyer === account) {
       const fill = fillOf(e, e.data.seller as string);
-      add(e, { side: "buy", shares: amount(e, "shares"), usdc: amount(e, "usdc"), bps: fill.bps, fee: 0, fills: [fill] });
+      add(e, { side: "buy", fund: codeOf(e.data.fund), shares: amount(e, "shares"), usdc: amount(e, "usdc"), bps: fill.bps, fee: 0, fills: [fill] });
     }
     if (e.name === "redeemed" && e.data.holder === account) {
       // The issuer does not know which purchase the shares came from, so the amount decides.
       const shares = amount(e, "shares");
-      const bought = trades.find((t) => t.side === "buy" && !t.redeemed && Math.abs(t.shares - shares) < 1e-6);
-      if (bought) bought.redeemed = { at: e.at, tx: e.tx };
+      const open = trades.filter((t) => t.side === "buy" && !t.redeemed && t.fund === codeOf(e.data.fund));
+      const same = (n: number) => Math.abs(n - shares) < 1e-6;
+      const one = open.find((t) => same(t.shares));
+      // Several at once: the oldest ones that add up to it. Newer ones may have come in meanwhile.
+      let total = 0;
+      const upTo = open.findIndex((t) => same((total += t.shares)));
+      for (const t of one ? [one] : open.slice(0, upTo + 1)) t.redeemed = { at: e.at, tx: e.tx };
     }
   });
   return trades.reverse();

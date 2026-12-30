@@ -38,7 +38,7 @@ const questions = [
   },
   {
     q: "Is this live with real money?",
-    a: "No. The app trades on Stellar’s test network, with test money that is worth nothing. The programs there really run, but LXF is a made-up fund and nobody has audited Ebb yet.",
+    a: "No. The app trades on Stellar’s test network, with test money that is worth nothing. The programs there really run, but the funds are made up and nobody has audited Ebb yet.",
   },
 ];
 

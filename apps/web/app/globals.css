@@ -28,6 +28,19 @@
   --ease-ebb: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* On wide screens everything is drawn at nine tenths of its size. Phones and tablets
+   keep full size, for fingers. Zoom shrinks viewport units as well, so whatever has to
+   fill the window uses --svh, --dvh and --vw instead. */
+:root {
+  --scale: 1;
+  --svh: calc(1svh / var(--scale));
+  --dvh: calc(1dvh / var(--scale));
+  --vw: calc(1vw / var(--scale));
+  @media (min-width: 1024px) {
+    --scale: 0.9;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-ink);
@@ -40,6 +53,7 @@
     color: var(--color-text);
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
+    zoom: var(--scale);
   }
   ::selection {
     background: var(--color-aqua);
@@ -69,20 +83,27 @@
 :root:has([data-app]) {
   --bar: transparent;
   &[data-scrollbar],
-  & dialog {
+  & dialog,
+  & .scroller:is(:hover, :focus-visible, :focus-within) {
     --bar: #8a86b5;
+  }
+  /* A list that scrolls inside its card shows its bar only while it is in use. */
+  & .scroller {
+    --bar: transparent;
   }
   /* Same scrolling as before; the change is what makes Chromium redraw the page's bar. */
   &[data-scrollbar] {
     overflow-y: auto;
   }
   &::-webkit-scrollbar,
-  & dialog::-webkit-scrollbar {
+  & dialog::-webkit-scrollbar,
+  & .scroller::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   &::-webkit-scrollbar-button,
-  & dialog::-webkit-scrollbar-button {
+  & dialog::-webkit-scrollbar-button,
+  & .scroller::-webkit-scrollbar-button {
     display: none;
   }
   &::-webkit-scrollbar-track {
@@ -94,20 +115,22 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb,
-  & dialog::-webkit-scrollbar-thumb {
+  & dialog::-webkit-scrollbar-thumb,
+  & .scroller::-webkit-scrollbar-thumb {
     min-height: 44px;
     border: 2px solid transparent;
     border-radius: 99px;
     background: var(--bar) content-box;
   }
   &::-webkit-scrollbar-thumb:is(:hover, :active),
-  & dialog::-webkit-scrollbar-thumb:is(:hover, :active) {
+  & dialog::-webkit-scrollbar-thumb:is(:hover, :active),
+  & .scroller::-webkit-scrollbar-thumb:is(:hover, :active) {
     background-color: var(--color-brand);
   }
 }
 @supports not selector(::-webkit-scrollbar) {
   :root:has([data-app]),
-  :root:has([data-app]) dialog {
+  :root:has([data-app]) :is(dialog, .scroller) {
     scrollbar-width: thin;
     scrollbar-color: var(--bar) transparent;
   }
@@ -126,11 +149,11 @@ html.lenis body {
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding-inline: clamp(20px, 5.56vw, 80px);
+  padding-inline: clamp(20px, 5.56 * var(--vw), 80px);
 }
 
 @utility section-pad {
-  padding-block: clamp(80px, 8.9vw, 128px);
+  padding-block: clamp(80px, 8.9 * var(--vw), 128px);
 }
 
 @utility display {

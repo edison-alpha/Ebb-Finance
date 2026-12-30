@@ -142,7 +142,7 @@ export function SiteHeader() {
           </nav>
           <div data-menu-item className="grid" onClickCapture={leave}>
             <Button href={links.app} arrow>
-              Try the demo
+              Launch app
             </Button>
           </div>
         </div>
@@ -189,7 +189,7 @@ export function SiteHeader() {
           </nav>
           <div className="relative flex items-center gap-2.5" data-nav-item>
             <Button href={links.app} size="sm" arrow className={`max-sm:hidden ${stuck ? "!min-h-[38px] !rounded-[13px] !px-4" : ""}`}>
-              Try the demo
+              Launch app
             </Button>
             <button
               ref={toggle}

@@ -21,7 +21,7 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
   const steps: { title: string; body: string; done: boolean; action: ReactNode }[] = [
     {
       title: ebb.empty ? "Get test money" : "Open a demo account",
-      body: ebb.empty ? "Your wallet gets 250,000 test shares and 50,000 test dollars. You approve it once." : "You get 250,000 test shares and 50,000 test dollars. No wallet, no sign-up.",
+      body: ebb.empty ? "Your wallet gets 250,000 test shares of each fund and 50,000 test dollars. You approve it once." : "You get 250,000 test shares of each fund and 50,000 test dollars. No wallet, no sign-up.",
       done: ebb.connected && !ebb.empty,
       action: <OpenAccount className={go} />,
     },
@@ -59,8 +59,8 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
           {ebb.connected ? (
             <header>
               <h1 className="text-[16px] text-white/85">Your account</h1>
-              <p className="tabular pt-1 text-[clamp(44px,5.4vw,68px)] font-light leading-none tracking-[-0.045em]">${money(ebb.lxf * NAV + ebb.usdc, 0)}</p>
-              <p className="max-w-[40ch] pt-3 text-[15px] text-white/85">Test money. LXF is a made-up fund, and one share is worth one dollar.</p>
+              <p className="tabular pt-1 text-[clamp(44px,5.4vw,68px)] font-light leading-none tracking-[-0.045em]">${money(ebb.allShares * NAV + ebb.usdc, 0)}</p>
+              <p className="max-w-[40ch] pt-3 text-[15px] text-white/85">Test money. The funds are made up, and one share of each is worth one dollar.</p>
             </header>
           ) : (
             <header>
@@ -72,15 +72,15 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
           <Figures
             items={
               ebb.connected
-                ? [["Fund shares", `${money(ebb.lxf, 0)} LXF`], ["Digital dollars", `${money(ebb.usdc, 0)} USDC`], ["Orders waiting", String(ebb.orders.length)]]
-                : [[`Sell ${money(amount, 0)} LXF now, cost`, q ? pctText(q.bps) : "…"], ["Or wait for the fund", q ? daysText(q.waitDays) : "…"]]
+                ? [["Shares in all funds", money(ebb.allShares, 0)], ["Digital dollars", `${money(ebb.usdc, 0)} USDC`], ["Orders waiting", String(ebb.orders.length)]]
+                : [[`Sell ${money(amount, 0)} ${ebb.fund.code} now, cost`, q ? pctText(q.bps) : "…"], ["Or wait for the fund", q ? daysText(q.waitDays) : "…"]]
             }
           />
 
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-2.5">
               {next < 0 ? <Link href="/exit" className={go}>Sell shares</Link> : steps[next].action}
-              {next < 0 ? <Link href="/earn" className={quiet}>Buy shares</Link> : <Link href="/proof" className={quiet}>Is it safe?</Link>}
+              {next < 0 ? <Link href="/earn" className={quiet}>Buy shares</Link> : <Link href="/proof" className={quiet}>See the proof</Link>}
             </div>
             {next >= 0 && <p className="max-w-[44ch] text-[14px] text-white/85">{steps[next].body}</p>}
           </div>

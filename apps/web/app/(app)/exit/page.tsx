@@ -5,10 +5,11 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { TicketIcon } from "@moebicon/pro/icons/ticket";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ebbing, Fills, Orders } from "@/components/app/book";
+import { Book, Ebbing, Fills, Orders } from "@/components/app/book";
+import { FundPicker } from "@/components/app/funds";
 import { OpenAccount } from "@/components/app/open-account";
 import { Action, AmountField, amountSize, Choice, Dialog, Hash, More, Notice, Page, Panel, Quick, Row, Segmented, TokenTag } from "@/components/app/ui";
-import { ChainIcon, LxfToken } from "@/components/icons/brand";
+import { ChainIcon } from "@/components/icons/brand";
 import { EbbError, type LiveQuote } from "@ebb/sdk";
 import { day, discountBps, FEE_BPS, MIN_ORDER, money, openButton, pctText, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
@@ -21,6 +22,7 @@ type Receipt = { trade: Trade | null; waiting: number };
 
 export default function ExitPage() {
   const ebb = useEbb();
+  const { code } = ebb.fund;
   const [text, setText] = useState("10000");
   const [mode, setMode] = useState<"now" | "queue">("now");
   const [slip, setSlip] = useState<"0.05" | "0.1" | "0.5">("0.1");
@@ -52,12 +54,12 @@ export default function ExitPage() {
   const opening = q && quoteAt(shares, ebb.bids, 1);
   const error = !trading
     ? null
-    : shares > ebb.lxf
-      ? ebb.lxf
-        ? `You hold ${money(ebb.lxf, 0)} LXF. Enter that or less.`
-        : "You have no LXF left to sell."
+    : shares > ebb.shares
+      ? ebb.shares
+        ? `You hold ${money(ebb.shares, 0)} ${code}. Enter that or less.`
+        : `You have no ${code} left to sell.`
       : mode === "queue" && shares > 0 && shares < MIN_ORDER
-        ? `The smallest order is ${MIN_ORDER} LXF.`
+        ? `The smallest order is ${MIN_ORDER} ${code}.`
         : null;
   const valid = shares > 0 && !error;
   const queued = shares * (1 - FEE_BPS / 10_000);
@@ -68,7 +70,7 @@ export default function ExitPage() {
   const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
   const expired = review?.mode === "now" && left <= 0;
 
-  const portion = (share: number) => setText(String(Math.floor(ebb.lxf * share)));
+  const portion = (share: number) => setText(String(Math.floor(ebb.shares * share)));
   const least = (r: LiveQuote) => r.out * (1 - Number(slip) / 100);
   /** From here on the figures are the contract's own. */
   const askPrice = (amount: number) =>
@@ -76,7 +78,7 @@ export default function ExitPage() {
       const live = await ebb.quote(amount);
       if (live.short > 0) {
         setReview(null);
-        throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} LXF right now. Sell that much, or wait for full price.`, "short", 303);
+        throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} ${code} right now. Sell that much, or wait for full price.`, "short", 303);
       }
       setReview({ mode: "now", q: live });
       setLeft(CONFIRM_SECONDS);
@@ -91,14 +93,14 @@ export default function ExitPage() {
   const takeTicket = (usdc: number) =>
     act.run(async () => {
       const { shares: bought, waiting } = await ebb.placeBid(usdc, 0, 0, true);
-      setTicket(waiting > 0 ? `You are in line to buy back with ${money(waiting)} USDC at full price.` : `You bought back ${money(bought)} LXF at full price.`);
+      setTicket(waiting > 0 ? `You are in line to buy back with ${money(waiting)} USDC at full price.` : `You bought back ${money(bought)} ${code} at full price.`);
     });
 
-  const aside = q && valid && (
+  const aside = q && valid ? (
     <>
       <Panel className="flex flex-col gap-4">
         <div>
-          <h2 className="tabular text-[17px] font-medium">Who buys your {money(shares, shares % 1 ? 2 : 0)} LXF</h2>
+          <h2 className="tabular text-[17px] font-medium">Who buys your {money(shares, shares % 1 ? 2 : 0)} {code}</h2>
           <p className="pt-1 text-[14px] text-muted">People who want the fund go first and pay full price. Trading firms take the rest at a small discount.</p>
         </div>
         {q.fills.length ? (
@@ -126,10 +128,25 @@ export default function ExitPage() {
         </Panel>
       )}
     </>
+  ) : (
+    // Without an amount there is no sale to show, but the line is there all the same.
+    <>
+      <Panel className="flex flex-col gap-5">
+        <div>
+          <h2 className="text-[17px] font-medium">Who would buy your {code}</h2>
+          <p className="pt-1 text-[14px] text-muted">{error && shares > ebb.shares && ebb.shares ? `Enter ${money(ebb.shares, 0)} or less to see what each of them takes.` : "Enter an amount to see what each of them takes."}</p>
+        </div>
+        <Book wait={q?.waitDays ?? 1} />
+      </Panel>
+      <Panel>
+        <h2 className="text-[17px] font-medium">Not in a hurry?</h2>
+        <p className="tabular pt-1 text-[14px] text-muted">The fund itself pays full price{q ? ` around ${day(now! + q.waitDays * 86_400_000)}` : ""}. You can always go there instead.</p>
+      </Panel>
+    </>
   );
 
   return (
-    <Page title="Sell fund shares" body="Get USDC, digital dollars, even while the fund is closed." aside={aside || undefined}>
+    <Page title="Sell fund shares" body="Get USDC, digital dollars, even while the fund is closed." aside={aside}>
       <Panel className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <AmountField
@@ -138,11 +155,11 @@ export default function ExitPage() {
             value={text}
             onChange={(raw) => { setText(raw); act.clear(); }}
             invalid={!!error}
-            token={<TokenTag><LxfToken size={26} /> LXF</TokenTag>}
+            token={<FundPicker />}
             foot={
               ebb.connected && (
                 <>
-                  <span className="tabular">Balance {money(ebb.lxf, 0)}</span>
+                  <span className="tabular">Balance {money(ebb.shares, 0)}</span>
                   <span className="flex gap-1.5">
                     <Quick onClick={() => portion(0.5)}>Half</Quick>
                     <Quick onClick={() => portion(1)}>Max</Quick>
@@ -155,7 +172,7 @@ export default function ExitPage() {
             <ArrowDownIcon size={17} strokeWidth={2.4} />
           </span>
           <div className="rounded-[20px] bg-paper p-4 sm:p-5" aria-live="polite">
-            <p className="text-[14px] text-muted">{blocked ? `You receive for the first ${money(depth, 0)} LXF` : mode === "now" ? "You receive" : "You receive once a buyer comes"}</p>
+            <p className="text-[14px] text-muted">{blocked ? `You receive for the first ${money(depth, 0)} ${code}` : mode === "now" ? "You receive" : "You receive once a buyer comes"}</p>
             <div className="mt-1 flex items-center justify-between gap-3">
               <span className={`tabular min-w-0 truncate ${amountSize(receiveText)} tracking-[-0.035em] ${valid ? "" : "text-muted/50"}`}>{receiveText}</span>
               <TokenTag><ChainIcon name="usdc" size={26} /> USDC</TokenTag>
@@ -181,7 +198,7 @@ export default function ExitPage() {
             checked={mode === "queue"}
             onPick={() => { setMode("queue"); act.clear(); }}
             title="Wait for full price"
-            body={q && valid && metNow > 0 ? (metNow < shares ? `${money(metNow, 0)} LXF sells now, the rest waits` : "All of it sells now") : "Sells when a buyer comes"}
+            body={q && valid && metNow > 0 ? (metNow < shares ? `${money(metNow, 0)} ${code} sells now, the rest waits` : "All of it sells now") : "Sells when a buyer comes"}
             value={q && valid ? `Costs ${money(shares - queued)}` : undefined}
             note={q && valid ? pctText(FEE_BPS) : undefined}
           />
@@ -190,10 +207,10 @@ export default function ExitPage() {
         {blocked && (
           <div className="flex flex-col gap-3 rounded-[20px] bg-[#fff4e5] p-4 text-[15px] text-[#6d3b06] sm:p-5">
             <p>
-              <span className="font-medium">Buyers want {money(depth, 0)} LXF right now.</span> Sell that much, or wait for more buyers.
+              <span className="font-medium">Buyers want {money(depth, 0)} {code} right now.</span> Sell that much, or wait for more buyers.
             </p>
             <div className="flex flex-wrap gap-2">
-              {depth > 0 && <Action tone="paper" onClick={() => setText(String(depth))}>Sell {money(depth, 0)} LXF</Action>}
+              {depth > 0 && <Action tone="paper" onClick={() => setText(String(depth))}>Sell {money(depth, 0)} {code}</Action>}
               <Action tone="paper" onClick={() => setMode("queue")}>Wait for buyers</Action>
             </div>
           </div>
@@ -223,7 +240,7 @@ export default function ExitPage() {
           {!trading
             ? "Test money only, on the Stellar test network."
             : mode === "now"
-              ? `LXF is a made-up fund. One share is worth 1 USDC.${valid ? ` Price updates in ${Math.max(0, left)} s.` : ""}`
+              ? `${code} is a made-up fund. One share is worth 1 USDC.${valid ? ` Price updates in ${Math.max(0, left)} s.` : ""}`
               : "Your shares stay in your wallet while you wait."}
         </p>
       </Panel>
@@ -238,9 +255,9 @@ export default function ExitPage() {
               <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{money(review.q.out)} USDC</p>
             </div>
             <dl>
-              <Row label="You sell">{money(review.q.shares)} LXF</Row>
-              <Row label="Sold at full price">{money(review.q.crossed)} LXF</Row>
-              <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} LXF</Row>
+              <Row label="You sell">{money(review.q.shares)} {code}</Row>
+              <Row label="Sold at full price">{money(review.q.crossed)} {code}</Row>
+              <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} {code}</Row>
               <Row label="Total cost">{money(review.q.gross - review.q.out)} USDC ({pctText(review.q.bps)})</Row>
               <Row label="Never less than">{money(least(review.q))} USDC</Row>
             </dl>
@@ -258,8 +275,8 @@ export default function ExitPage() {
         {review?.mode === "queue" && (
           <>
             <dl>
-              <Row label="Sells right now" strong>{money(metNow)} LXF</Row>
-              <Row label="Waits for a buyer">{money(review.shares - metNow)} LXF</Row>
+              <Row label="Sells right now" strong>{money(metNow)} {code}</Row>
+              <Row label="Waits for a buyer">{money(review.shares - metNow)} {code}</Row>
               <Row label="Price">Full price, minus {pctText(FEE_BPS)} fee</Row>
               <Row label="Ends after">7 days</Row>
             </dl>
@@ -282,7 +299,7 @@ export default function ExitPage() {
             )}
             {receipt.waiting > 0 && (
               <p className="tabular rounded-[16px] bg-paper p-4 text-[15px]">
-                {money(receipt.waiting)} LXF waits for a full-price buyer. It is still in your wallet.
+                {money(receipt.waiting)} {code} waits for a full-price buyer. It is still in your wallet.
               </p>
             )}
             {receipt.trade &&

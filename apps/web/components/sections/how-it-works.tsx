@@ -60,12 +60,12 @@ export function HowItWorks() {
   return (
     <section ref={ref} id="how" className="relative bg-ink text-white">
       <TideEdge color="var(--color-ink)" />
-      <div ref={track} className="relative pin:h-[340svh]">
+      <div ref={track} className="relative pin:h-[calc(340*var(--svh))]">
         {/* Anchor for the demo: the start of the pinned walk, or the widget itself on small screens. */}
         {pinned && <span id="exit-demo" className="absolute top-0" />}
-        <div className="shell grid gap-12 py-20 pin:sticky pin:top-0 pin:h-svh pin:grid-cols-[minmax(0,1fr)_minmax(0,1.62fr)] pin:items-center pin:gap-12 pin:pb-6 pin:pt-[88px]">
-          <div className="flex flex-col gap-[clamp(18px,3svh,32px)]">
-            <BlurText className="display text-[clamp(38px,min(3.6vw,7.2svh),54px)]">Sell your shares in four steps.</BlurText>
+        <div className="shell grid gap-12 py-20 pin:sticky pin:top-0 pin:h-[calc(100*var(--svh))] pin:grid-cols-[minmax(0,1fr)_minmax(0,1.62fr)] pin:items-center pin:gap-12 pin:pb-6 pin:pt-[88px]">
+          <div className="flex flex-col gap-[clamp(18px,3*var(--svh),32px)]">
+            <BlurText className="display text-[clamp(38px,min(3.6*var(--vw),7.2*var(--svh)),54px)]">Sell your shares in four steps.</BlurText>
             <p className="max-w-[46ch] text-[16px] leading-[1.55] text-white/70">
               You get USDC, a digital dollar. Your shares stay in your wallet until a buyer is there, and Ebb keeps nothing but its fee.
             </p>

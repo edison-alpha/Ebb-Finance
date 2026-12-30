@@ -32,7 +32,7 @@ async function run() {
   const me = keySigner(newSecret(), passphrase);
   const buyer = keySigner(secretOf("buyer"), passphrase);
   const seller = keySigner(secretOf("seller"), passphrase);
-  await Promise.all([ebb.openAccount(buyer), ebb.openAccount(seller), ebb.fund(me.address)]);
+  await Promise.all([ebb.openAccount(buyer), ebb.openAccount(seller), ebb.giveXlm(me.address)]);
 
   await step("A new holder gets approved and funded", ebb.openAccount(me));
   const quote = await ebb.quote(10_000, me.address);

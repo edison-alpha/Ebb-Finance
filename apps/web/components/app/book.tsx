@@ -15,13 +15,13 @@ const toned = (bps: number[]) => {
 };
 
 /** The visitor's purchase orders, seen as bids next to everybody else's. */
-const mine = (orders: Order[]): Bid[] =>
-  orders.filter((o) => o.side === "buy").map((o) => ({ id: o.id, who: "You", usdc: o.covered, base: o.base, rate: o.rate }));
+const mine = (orders: Order[], fund: string): Bid[] =>
+  orders.filter((o) => o.side === "buy" && o.fund === fund).map((o) => ({ id: o.id, who: "You", usdc: o.covered, base: o.base, rate: o.rate }));
 
-/** Everyone buying right now, cheapest for the seller first. */
+/** Everyone buying the picked fund right now, cheapest for the seller first. */
 export function Book({ wait }: { wait: number }) {
   const ebb = useEbb();
-  const all = ranked([...ebb.bids, ...mine(ebb.orders)], wait);
+  const all = ranked([...ebb.bids, ...mine(ebb.orders, ebb.fund.code)], wait);
   const most = Math.max(...all.map((b) => b.usdc), 1);
   const tones = toned(all.map((b) => bidBps(b, wait)));
 
@@ -63,7 +63,7 @@ export function Fills({ fills, fee, filled }: { fills: Fill[]; fee: number; fill
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tones[i]}`} />
             <span className="min-w-0 flex-1">
               {f.who}
-              <span className="block text-[13px] text-muted">{money(f.usdc)} LXF, {f.bps ? `${pctText(f.bps)} off` : "at full price"}</span>
+              <span className="block text-[13px] text-muted">{money(f.usdc)} shares, {f.bps ? `${pctText(f.bps)} off` : "at full price"}</span>
             </span>
             <span>{f.bps ? `-${money((f.usdc * f.bps) / 10_000)}` : "0.00"}</span>
           </li>
@@ -122,13 +122,13 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
   const list = ebb.orders.filter((o) => !side || o.side === side);
   if (!list.length && !note && !act.error) return null;
 
-  const keyOf = (o: Order, what: "meet" | "cancel") => `${what}-${o.side}-${o.id}`;
+  const keyOf = (o: Order, what: "meet" | "cancel") => `${what}-${o.fund}-${o.side}-${o.id}`;
   const meet = (o: Order) => {
     setDoing(keyOf(o, "meet"));
     setNote(null);
     void act.run(async () => {
       const trade = await ebb.meet(o);
-      setNote(trade ? `Done. You ${trade.side === "sell" ? "sold" : "bought"} ${money(trade.shares)} LXF for ${money(trade.usdc)} USDC.` : "Done. It shows up in your activity in a moment.");
+      setNote(trade ? `Done. You ${trade.side === "sell" ? "sold" : "bought"} ${money(trade.shares)} ${trade.fund} for ${money(trade.usdc)} USDC.` : "Done. It shows up in your activity in a moment.");
     });
   };
   const cancel = (o: Order) => {
@@ -145,10 +145,10 @@ export function Orders({ side, wait }: { side?: Order["side"]; wait: number }) {
         {list.map((o) => {
           const doingThis = (what: "meet" | "cancel") => act.busy && doing === keyOf(o, what);
           return (
-            <li key={`${o.side}-${o.id}`} className="flex flex-col gap-3 py-4">
+            <li key={`${o.fund}-${o.side}-${o.id}`} className="flex flex-col gap-3 py-4">
               <span className="tabular flex items-start justify-between gap-3 text-[15px]">
                 <span>
-                  <span className="font-medium">{o.side === "sell" ? `Sell ${money(o.amount)} LXF` : `Buy with ${money(o.amount)} USDC`}</span>
+                  <span className="font-medium">{o.side === "sell" ? `Sell ${money(o.amount)} ${o.fund}` : `Buy ${o.fund} with ${money(o.amount)} USDC`}</span>
                   <span className="block text-[14px] text-muted">
                     {o.ticket ? "Return ticket, at full price" : atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off right now`}
                   </span>

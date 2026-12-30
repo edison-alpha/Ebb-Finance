@@ -8,7 +8,7 @@ import { contract } from "@stellar/stellar-sdk";
 const here = import.meta.dirname;
 const installed = "C:/Program Files (x86)/Stellar CLI/stellar.exe";
 const stellar = existsSync(installed) ? installed : "stellar";
-const crates = { book: "ebb-book", guard: "nav-guard", issuer: "mock-issuer", leaky: "leaky-fund" };
+const crates = { book: "ebb-book", guard: "nav-guard", issuer: "mock-issuer", funds: "mock-funds", leaky: "leaky-fund" };
 
 const specs = {};
 for (const [name, crate] of Object.entries(crates)) {

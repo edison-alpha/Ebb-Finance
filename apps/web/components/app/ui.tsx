@@ -4,7 +4,7 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { CloseIcon } from "@moebicon/pro/icons/close";
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
-import { ChainIcon, LxfToken } from "@/components/icons/brand";
+import { ChainIcon, FundToken } from "@/components/icons/brand";
 import type { Trade } from "@/lib/app/model";
 import { client } from "@/lib/app/store";
 
@@ -48,12 +48,12 @@ export function Figures({ items }: { items: [label: string, value: string][] }) 
 }
 
 /** What went out and what came in, the incoming one in front. */
-export function Pair({ side }: { side: Trade["side"] }) {
-  const lxf = <LxfToken size={30} />;
+export function Pair({ trade: { side, fund } }: { trade: Pick<Trade, "side" | "fund"> }) {
+  const shares = <FundToken code={fund} size={30} />;
   const usdc = <ChainIcon name="usdc" size={30} />;
   return (
     <span aria-hidden className="flex shrink-0 items-center *:rounded-full *:ring-2 *:ring-white [&>*+*]:-ml-2.5">
-      {side === "sell" ? <>{lxf}{usdc}</> : <>{usdc}{lxf}</>}
+      {side === "sell" ? <>{shares}{usdc}</> : <>{usdc}{shares}</>}
     </span>
   );
 }
@@ -91,8 +91,8 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
   );
 }
 
-/** One choice out of a few, folded away until asked for. */
-export function Dropdown<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
+/** One choice out of a few, folded away until asked for. `detail` only shows in the open list. */
+export function Dropdown<T extends string>({ label, value, onChange, options, className, menu = "w-44" }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; detail?: ReactNode }[]; className?: string; menu?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -129,16 +129,17 @@ export function Dropdown<T extends string>({ label, value, onChange, options }: 
       <button
         ref={trigger}
         type="button"
+        aria-label={className ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="ml-auto flex min-h-11 items-center gap-2 rounded-[12px] px-3 text-[14px] font-medium transition-colors hover:bg-paper aria-expanded:bg-paper"
+        className={className ?? "ml-auto flex min-h-11 items-center gap-2 rounded-[12px] px-3 text-[14px] font-medium transition-colors hover:bg-paper aria-expanded:bg-paper"}
       >
         <span className="flex items-center gap-2">{options.find((o) => o.value === value)?.label}</span>
         <ChevronDownIcon size={16} className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div role="menu" aria-label={label} className="absolute right-0 top-[calc(100%+6px)] z-20 flex w-44 flex-col gap-0.5 rounded-[14px] bg-white p-1 shadow-[0_12px_36px_-8px_#0b0a1f33]">
+        <div role="menu" aria-label={label} className={`absolute right-0 top-[calc(100%+6px)] z-20 flex ${menu} flex-col gap-0.5 rounded-[14px] bg-white p-1 shadow-[0_12px_36px_-8px_#0b0a1f33]`}>
           {options.map((o) => (
             <button
               key={o.value}
@@ -149,9 +150,9 @@ export function Dropdown<T extends string>({ label, value, onChange, options }: 
                 onChange(o.value);
                 close();
               }}
-              className="flex min-h-10 items-center gap-2 rounded-[10px] px-2.5 text-left text-[14px] hover:bg-paper focus-visible:bg-paper"
+              className="flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 text-left text-[14px] hover:bg-paper focus-visible:bg-paper"
             >
-              <span className="flex flex-1 items-center gap-2">{o.label}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-2">{o.label}{o.detail}</span>
               {o.value === value && <CheckIcon size={15} className="text-brand" />}
             </button>
           ))}
@@ -164,6 +165,23 @@ export function Dropdown<T extends string>({ label, value, onChange, options }: 
 export function TradePill({ trade }: { trade: Trade }) {
   const [label, tone] = trade.redeemed ? ["Cashed in", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ${tone}`}>{label}</span>;
+}
+
+const states = {
+  good: ["bg-mint-soft text-[#06734f]", "bg-mint"],
+  warn: ["bg-[#fff1dc] text-[#8a4f00]", "bg-[#e08a1e]"],
+  busy: ["bg-brand/8 text-brand", "bg-brand"],
+};
+
+/** A state in one or two words. */
+export function Badge({ tone, children }: { tone: keyof typeof states; children: ReactNode }) {
+  const [box, dot] = states[tone];
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-2 pr-2.5 text-[12px] font-medium ${box}`}>
+      <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
+      {children}
+    </span>
+  );
 }
 
 /** A transaction, linked to the public explorer. */

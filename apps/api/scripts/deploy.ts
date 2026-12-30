@@ -1,11 +1,12 @@
 // Puts a fresh Ebb on testnet and writes its addresses into the SDK.
 // Accounts are created once and kept in apps/api/.env, which stays out of git.
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { Chain, type ContractName, type Deployment, Ebb, keySigner, type Signer, spec, toUnits } from "@ebb/sdk";
 import { envName, keyOf, type Role, roles } from "../src/keys.ts";
 import { lastClose, OFFICE_HOURS, publishNav } from "../src/nav.ts";
+import { listFunds } from "./funds.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const network = {
@@ -69,8 +70,9 @@ const leaky = await deploy("leaky", "leaky_fund", null);
 const deployment: Deployment = {
   network,
   since,
-  contracts: { book, guard, issuer },
+  contracts: { book, guard, issuer, funds: "" },
   tokens: { lxf, usdc },
+  funds: [{ code: "LXF", name: "Demo money fund", token: lxf }],
   people: {
     [address("investor")]: "Waiting investors",
     [address("firm_a")]: "Trading firm A",
@@ -102,28 +104,18 @@ await publishNav(ebb, old, par, close - 864_000n, 1n, signers, admin);
 step(`price signed by 3 test accounts, as of ${new Date(Number(close) * 1000).toISOString()}`);
 
 const lab = signer("lab");
-await ebb.openAccount(lab);
+await ebb.act("issuer", "open_account", { user: lab.address }, lab);
 await ebb.act("issuer", "grant", { to: lab.address, shares: toUnits(10_000_000), usdc: 0n }, admin);
 await chain.send(chain.tokenCall(old, "trust", lab.address), lab);
 await chain.send(chain.tokenCall(old, "mint", lab.address, toUnits(1_000)), usdcIssuer);
 await ebb.actOn("leaky", leaky, "give", { to: lab.address, amount: toUnits(1_000) }, admin);
 await ebb.actOn("leaky", leaky, "short", { who: book }, admin);
 
-const line = [["investor", 6_000, 0, 0], ["firm_a", 40_000, 1, 300], ["firm_b", 120_000, 3, 500]] as const;
-await Promise.all(
-  line.map(([role]) => ebb.openAccount(signer(role))),
-);
-for (const [role, size, base, rate] of line) {
-  await ebb.act("issuer", "grant", { to: address(role), shares: 0n, usdc: toUnits(size * 20) }, admin);
-  await ebb.placeBid(signer(role), size, base, rate);
-}
 // The leaky fund needs a buyer of its own.
+await ebb.act("issuer", "open_account", { user: address("firm_a") }, signer("firm_a"));
 const { sequence } = await chain.server.getLatestLedger();
 await ebb.act("book", "place_bid", {
   buyer: address("firm_a"), fund: leaky, max_usdc: toUnits(1_000), base_bps: 0, rate_bps: 0,
   expires_at: BigInt(Math.floor(Date.now() / 1000) + 29 * 86_400), allow: { amount: toUnits(41_000), until: sequence + 550_000 },
 }, signer("firm_a"));
-step("three buyers are standing in line");
-
-writeFileSync(join(root, "packages/sdk/src/deployment.json"), JSON.stringify(deployment, null, 2) + "\n");
-console.log("Wrote packages/sdk/src/deployment.json");
+await listFunds(deployment);

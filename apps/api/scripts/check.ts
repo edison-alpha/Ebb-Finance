@@ -4,7 +4,8 @@ import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
 import { attempt, type Attempt, attempts, type Deployment, Ebb, keySigner, newSecret, type Trade } from "@ebb/sdk";
 
 const API = process.env.EBB_API ?? "http://localhost:4100";
-const ebb = new Ebb(deployment as Deployment);
+const code = process.argv[2] ?? "LXF";
+const ebb = new Ebb(deployment as Deployment, code);
 const me = keySigner(newSecret(), ebb.at.network.passphrase);
 
 async function step<T>(name: string, job: () => Promise<T>): Promise<T> {
@@ -23,7 +24,7 @@ const near = (a: number, b: number, by = 0.01) => assert.ok(Math.abs(a - b) <= b
 
 await step("open an account", () => ebb.openAccount(me));
 let has = await ebb.balances(me.address);
-near(has.lxf, 250_000);
+near(has.shares, 250_000);
 near(has.usdc, 50_000);
 
 const quote = await step("ask for a price", () => ebb.quote(10_000, me.address));
@@ -35,12 +36,12 @@ near((await ebb.balances(ebb.at.contracts.book)).usdc, 0, 0);
 
 const ask = await step("stand in line to sell", () => ebb.placeAsk(me, 9_000));
 assert.ok(ask.value.id, "nothing is waiting");
-await step("a test buyer takes it", () => api("/demo/meet", { side: "sell", id: ask.value.id }));
+await step("a test buyer takes it", () => api("/demo/meet", { side: "sell", id: ask.value.id, fund: code }));
 assert.ok(!(await ebb.line()).asks.some((a) => a.id === ask.value.id));
 
 const bid = await step("stand in line to buy", () => ebb.placeBid(me, 2_000, 0, 0));
 assert.ok(bid.value.id, "nothing is waiting");
-await step("a test seller takes it", () => api("/demo/meet", { side: "buy", id: bid.value.id }));
+await step("a test seller takes it", () => api("/demo/meet", { side: "buy", id: bid.value.id, fund: code }));
 
 const read = () => api<Trade[]>(`/trades?account=${me.address}`);
 const bought = (await step("read the history", read)).find((t) => t.side === "buy");
@@ -49,6 +50,7 @@ await step("cash the shares in at the fund", () => ebb.redeem(me, bought.shares)
 const trades = await read();
 assert.ok(trades.find((t) => t.id === bought.id)?.redeemed, "the purchase is not marked as cashed in");
 assert.ok(trades.some((t) => t.tx === sale.hash), "the sale is missing");
+assert.ok(trades.every((t) => t.fund === code), "a trade is under the wrong fund");
 
 const extra = await step("place and cancel an order", async () => {
   const placed = await ebb.placeBid(me, 100, 5, 500);

@@ -21,7 +21,7 @@ There is no pool. Bids are promises: the money stays in the buyer's own wallet u
 | Price check, 2 of 3 signatures (`nav_guard`) | Real contract on Stellar testnet |
 | Every sale, order and refusal in the app | Real testnet transactions, or a simulation against the real contract where the app says so |
 | The BENJI numbers | Real, from mainnet. Scripts and data are in `evidence/` |
-| The fund (LXF) and its issuer (`mock_issuer`) | Made up. A stand-in that approves accounts, hands out test shares and pays out |
+| The five funds (LXF, TRF, BDF, CRF, PRF) and their issuers (`mock_issuer`, `mock_funds`) | Made up. Stand-ins that approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
@@ -30,7 +30,7 @@ The code has not been audited. Nothing here holds real money.
 
 ## Try it
 
-Open the app, press **Open demo account**, sell some LXF, then look at **Proof** for the contracts, a recorded run and five sales the network refused.
+Open the app, press **Open demo account**, pick a fund, sell some of it, then look at **Proof** for the contracts, a recorded run and five sales the network refused.
 
 Addresses are in [`packages/sdk/src/deployment.json`](packages/sdk/src/deployment.json), the recorded transactions in [`packages/sdk/src/story.json`](packages/sdk/src/story.json).
 
@@ -64,6 +64,7 @@ Your own copy of the contracts, with your own test accounts:
 ```sh
 npm run contracts                # build the wasm
 npm run deploy -w @ebb/api       # deploy, make accounts, write deployment.json
+npm run funds -w @ebb/api        # only for a deployment from before the other funds: adds them
 npm run story -w @ebb/api        # record the run shown on the Proof page
 npm run api                      # start the API on http://localhost:4100
 npm run check -w @ebb/api        # walk through everything on testnet

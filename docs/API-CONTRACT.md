@@ -5,7 +5,7 @@ Acuan untuk FE, kontrak, SDK, dan API. Kalau kode dan dokumen ini berbeda, salah
 ## 1. Gambaran besar
 
 ```text
-apps/web  ->  packages/sdk (@ebb/sdk)  ->  Stellar RPC  ->  ebb_book, nav_guard, mock_issuer
+apps/web  ->  packages/sdk (@ebb/sdk)  ->  Stellar RPC  ->  ebb_book, nav_guard, mock_issuer, mock_funds
                        |
                        +->  apps/api (@ebb/api): riwayat, harga harian, lawan transaksi demo
 ```
@@ -47,15 +47,15 @@ Pembulatan selalu ke arah yang tidak merugikan pembeli melebihi bidnya: diskon d
 
 | Tombol | Aksi FE | Panggilan |
 | --- | --- | --- |
-| Open demo account | `connect()` | Friendbot, lalu `mock_issuer.open_account(user)` |
+| Open demo account | `connect()` | Friendbot, lalu `mock_funds.open_account(user)`, yang juga memanggil `mock_issuer` |
 | Connect a wallet | `connectWallet(w)` | sama, kalau wallet belum punya akun LXF |
-| Reset demo | `reset()` | `mock_issuer.open_account(user)`: saldo diisi lagi sampai jumlah awal |
+| Reset demo | `reset()` | `mock_funds.open_account(user)`: saldo semua dana diisi lagi sampai jumlah awal |
 | Confirm sale | `exit(quote)` | `ebb_book.exit(...)` |
 | Confirm and get in line | `queueSell(shares)` | `ebb_book.place_ask(...)`: yang cocok terjual, sisanya antre |
 | Get in line to buy | `placeBid(...)` | `ebb_book.place_bid(...)` |
 | Take a return ticket | `placeBid(usdc, 0, 0, true)` | `place_bid` dengan diskon 0 |
 | Cancel | `cancel(id)` | `cancel_ask` atau `cancel_bid` |
-| Cash in (demo) | `redeem(id)` | `mock_issuer.redeem(holder, shares)` |
+| Cash in (demo) | `redeem(fund, shares)` | LXF: `mock_issuer.redeem(holder, shares)`. Dana lain: `mock_funds.redeem(holder, fund, shares)` |
 | Simulate a buyer / seller | `meet(id)` | `POST /demo/meet`, akun demo yang bertransaksi |
 | Try it (`/proof`) | `refusal()` | simulasi ke kontrak asli, tanpa mengirim |
 
@@ -106,6 +106,12 @@ fn payout_wait(fund: Address) -> u64;
 
 Yang ditandatangani tiap sumber harga: XDR dari `(network_id, alamat nav_guard, fund, seq, as_of, price)`.
 
+### Banyak dana
+
+`ebb_book` dan `nav_guard` dari awal menerima banyak dana. `deployment.json` mendaftar lima: LXF, TRF, BDF, CRF, PRF. Setiap dana punya token, harga dan antrean sendiri. Di SDK, `ebb.in("TRF")` adalah Ebb yang sama untuk dana itu.
+
+`mock_funds` memerankan penerbit empat dana selain LXF: `add_fund`, `open_account`, `redeem`, `set_holder`, `grant`, `funds`, `config`.
+
 ### `mock_issuer` (tiruan)
 
 ```rust
@@ -144,6 +150,7 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | `placed` | fund, owner | id, buy, amount, base_bps, rate_bps, expires_at | antrean |
 | `closed` | fund, owner | id | antrean |
 | `redeemed` (`mock_issuer`) | holder | shares, usdc | "Cashed in" |
+| `redeemed` (`mock_funds`) | holder | fund, shares, usdc | "Cashed in" |
 | `nav_set` (`nav_guard`) | fund | seq, price, as_of | riwayat harga |
 
 ## 5. Error
@@ -179,7 +186,7 @@ Kode 102, 203, 302, 304 sampai 307, dan 400 tidak ada di PRD.
 | --- | --- |
 | `GET /health` | status, ledger terakhir yang dibaca, umur harga |
 | `GET /trades?account=G...` | riwayat satu akun, bentuknya sama dengan `Trade` di FE |
-| `POST /demo/meet` `{ side, id }` | akun demo mengambil sisi lawan dari satu order |
+| `POST /demo/meet` `{ side, id, fund }` (`fund` boleh kosong, artinya LXF) | akun demo mengambil sisi lawan dari satu order |
 
 Pekerjaan berkala: menerbitkan harga setelah jam tutup, menjaga bid demo tetap ada dan berisi, mencocokkan antrean yang baru terisi lagi.
 

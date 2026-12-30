@@ -25,7 +25,7 @@ export function Closing() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Button href={links.app} arrow>
-            Try the demo
+            Launch app
           </Button>
           <Button href={links.proof} variant="outline" className="backdrop-blur-md">
             Check the rules

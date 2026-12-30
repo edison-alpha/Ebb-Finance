@@ -24,7 +24,7 @@ const nav = [
   { href: "/exit", label: "Sell", icon: CoinSwapIcon },
   { href: "/earn", label: "Buy", icon: CoinsPlusIcon },
   { href: "/claims", label: "Activity", icon: ReceiptIcon },
-  { href: "/proof", label: "Safety", icon: ShieldCheckIcon },
+  { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];
 
 function IssuerStatus() {
@@ -82,8 +82,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div data-app className="on-paper min-h-dvh bg-paper text-text lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="grain relative isolate hidden bg-ultra p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-8">
+    <div data-app className="on-paper min-h-[calc(100*var(--dvh))] bg-paper text-text lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      <aside className="grain relative isolate hidden bg-ultra p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-[calc(100*var(--dvh))] lg:flex-col lg:gap-8">
         <Link href="/" className="relative flex items-center gap-3 px-2 pt-2">
           <LiveMark size={32} />
           <span className="text-[20px] tracking-[-0.05em]">Ebb Finance</span>

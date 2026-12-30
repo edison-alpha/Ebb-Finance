@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./deployment.json": "./src/deployment.json",
-    "./story.json": "./src/story.json"
+    "./story.json": "./src/story.json",
+    "./funds": "./src/funds.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
