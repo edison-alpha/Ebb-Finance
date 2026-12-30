@@ -57,6 +57,58 @@
   }
 }
 
+/* The landing shows no scrollbar at all. The app has a slim one that stays out of
+   sight until the page moves or the pointer comes near it (see quiet-scrollbar). */
+:root:not(:has([data-app])),
+:root:not(:has([data-app])) * {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+:root:has([data-app]) {
+  --bar: transparent;
+  &[data-scrollbar],
+  & dialog:hover {
+    --bar: #8a86b5;
+  }
+  &::-webkit-scrollbar,
+  & ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  &::-webkit-scrollbar-button,
+  & ::-webkit-scrollbar-button {
+    display: none;
+  }
+  &::-webkit-scrollbar-track {
+    background: var(--color-paper);
+  }
+  /* Keeps clear of a card's round corners. */
+  & ::-webkit-scrollbar-track {
+    margin: 24px;
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb,
+  & ::-webkit-scrollbar-thumb {
+    min-height: 44px;
+    border: 2px solid transparent;
+    border-radius: 99px;
+    background: var(--bar) content-box;
+  }
+  &::-webkit-scrollbar-thumb:is(:hover, :active),
+  & ::-webkit-scrollbar-thumb:is(:hover, :active) {
+    background-color: var(--color-brand);
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  :root:has([data-app]),
+  :root:has([data-app]) dialog {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bar) transparent;
+  }
+}
+
 /* Lenis */
 html.lenis,
 html.lenis body {
