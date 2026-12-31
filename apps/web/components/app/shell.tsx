@@ -17,7 +17,7 @@ import { LiveMark } from "@/components/icons/live-mark";
 import { GlassTabBar } from "@/components/moebui/glass-tab-bar";
 import { useEbb } from "@/lib/app/store";
 import { useIssuerClock } from "@/lib/issuer-clock";
-import { stage } from "@/lib/site";
+import { links, stage } from "@/lib/site";
 
 const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
@@ -80,6 +80,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            <a href={links.docs} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-full px-4 text-[16px] font-medium text-muted transition-colors hover:text-text">
+              Docs<span className="sr-only"> (opens in a new tab)</span>
+            </a>
           </nav>
           {/* Phones have no room for this. The line at the end of every page names the network there too. */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-4 max-sm:hidden">
@@ -94,7 +97,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-5 px-4 pb-32 pt-5 sm:px-8 lg:pb-12 lg:pt-8">
         {problem && <Notice tone="bad">{problem}</Notice>}
         {children}
-        <p className="mx-auto mt-auto max-w-[60ch] pt-4 text-center text-[13px] text-muted">{stage.short}. {stage.long}</p>
+        <p className="mx-auto mt-auto max-w-[60ch] pt-4 text-center text-[13px] text-muted">{stage.short}. {stage.long}{" "}
+          {/* The bar at the bottom of a phone is only for pages of the app. */}
+          <a href={links.docs} target="_blank" rel="noreferrer" className="relative text-link underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3 lg:hidden">Read the docs</a>
+        </p>
       </main>
 
       <GlassTabBar

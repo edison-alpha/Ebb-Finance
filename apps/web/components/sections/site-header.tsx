@@ -192,8 +192,8 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="relative flex items-center gap-2" data-nav-item>
-            <Button href={links.source} variant="outline" size="sm" className={`max-lg:hidden ${stuck ? "!min-h-[38px] !rounded-[13px] !px-3" : "!px-4"}`}>
-              <GithubIcon /> <span className={stuck ? "sr-only" : ""}>GitHub</span>
+            <Button href={links.source} variant="outline" size="sm" className={`max-lg:hidden ${stuck ? "!min-h-[38px] !rounded-[13px] !px-2.5" : "!px-3"}`}>
+              <GithubIcon size={20} /> <span className="sr-only">GitHub</span>
             </Button>
             <Button href={links.contract} variant="outline" size="sm" className={`max-xl:hidden !px-4 ${stuck ? "!min-h-[38px] !rounded-[13px]" : ""}`}>
               See it on Stellar
