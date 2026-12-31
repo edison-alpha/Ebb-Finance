@@ -11,10 +11,11 @@ const MIN_VOLUME = 10;
 const ODD = 0.03;
 
 /** `issuer`: the real token on Stellar. Many copies carry the same ticker, so it is written out here. */
-const funds: Record<string, { issuer?: string; /** Its contract, where the token is not a classic asset. */ contract?: string; from: "trades" | "llama" | "fixed" }> = {
+const funds: Record<string, { issuer?: string; /** Its contract, where the token is not a classic asset. */ contract?: string; from: "trades" | "llama" | "fixed"; /** Its name at DefiLlama. */ coin?: string }> = {
   BENJI: { issuer: "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5", from: "fixed" },
-  USTBL: { contract: "CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO", from: "llama" },
-  USDY: { issuer: "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6", from: "trades" },
+  USTBL: { contract: "CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO", from: "llama", coin: "spiko-us-t-bills-money-market-fund" },
+  // Traded on Stellar too, but so little that single trades move the average by percents.
+  USDY: { issuer: "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6", from: "llama", coin: "ondo-us-dollar-yield" },
   USTRY: { issuer: ETHERFUSE, from: "trades" },
   CETES: { issuer: ETHERFUSE, from: "trades" },
   TESOURO: { issuer: ETHERFUSE, from: "trades" },
@@ -71,8 +72,8 @@ async function trades(code: string, issuer: string, now: number) {
   return { points: clean(days), volume: days.filter((d) => d.at > now - 31 * DAY).reduce((sum, d) => sum + d.volume, 0) };
 }
 
-async function llama(now: number) {
-  const coin = "coingecko:spiko-us-t-bills-money-market-fund";
+async function llama(name: string, now: number) {
+  const coin = `coingecko:${name}`;
   const got = await get<{ coins: Record<string, { prices: { timestamp: number; price: number }[] }> }>(`https://coins.llama.fi/chart/${coin}?start=${Math.floor(now / 1000) - 365 * 86_400}&span=365&period=1d`);
   return { points: got.coins[coin].prices.map((p): Point => [p.timestamp * 1000, p.price]) };
 }
@@ -96,16 +97,17 @@ export async function readPrices(now = Date.now()): Promise<RealPrices> {
   const bonds = get<Record<string, { bond_symbol: string; current_basis_points: number }>>("https://api.etherfuse.com/lookup/bonds/cost");
   // Whoever needs it hears of a failure.
   bonds.catch(() => {});
-  const read = await Promise.all(Object.entries(funds).map(async ([code, { issuer, contract, from }]): Promise<[string, RealPrice | null]> => {
+  const read = await Promise.all(Object.entries(funds).map(async ([code, { issuer, contract, from, coin }]): Promise<[string, RealPrice | null]> => {
     try {
-      const [price, token, rate] = await Promise.all([
-        from === "trades" ? trades(code, issuer!, now) : from === "llama" ? llama(now) : { points: [[now - 365 * DAY, 1], [now, 1]] as Point[] },
+      const [price, token, rate, traded] = await Promise.all([
+        from === "trades" ? trades(code, issuer!, now) : from === "llama" ? llama(coin!, now) : { points: [[now - 365 * DAY, 1], [now, 1]] as Point[] },
         // The price is worth showing without these.
         issuer ? held(code, issuer).catch(() => null) : null,
         yieldOf(code, bonds).catch(() => undefined),
+        from === "llama" && issuer ? trades(code, issuer, now).catch(() => null) : null,
       ]);
       if (price.points.length < 2) throw new Error("no prices");
-      return [code, { from, ...price, ...token, yieldBps: rate, token: issuer ? `https://stellar.expert/explorer/public/asset/${code}-${issuer}` : contract && `https://stellar.expert/explorer/public/contract/${contract}` }];
+      return [code, { from, volume: traded?.volume, ...price, ...token, yieldBps: rate, token: issuer ? `https://stellar.expert/explorer/public/asset/${code}-${issuer}` : contract && `https://stellar.expert/explorer/public/contract/${contract}` }];
     } catch (e) {
       console.error("price of", code, e);
       return [code, null];

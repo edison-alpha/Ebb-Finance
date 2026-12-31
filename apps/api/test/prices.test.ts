@@ -20,15 +20,17 @@ test("a price moves at most as far as the contract allows, and ends exactly on t
   }
 });
 
-test("a price counts when the second source is close to it, silent or missing", async () => {
+test("a price counts when the second source is close to it, silent or missing, and counts alone when the first is silent", async () => {
   assert.equal(await agreed(is(1.0854)), 1.0854);
   assert.equal(await agreed(is(1.0854), is(1.09)), 1.0854);
   assert.equal(await agreed(is(1.0854), () => Promise.reject(new Error("down"))), 1.0854);
+  assert.equal(await agreed(() => Promise.reject(new Error("down")), is(1.09)), 1.09);
+  assert.equal(await agreed(is(0), is(1.09)), 1.09);
 });
 
-test("no price counts when the sources disagree or the first one has none", async () => {
+test("no price counts when the sources disagree or none has one", async () => {
   await assert.rejects(agreed(is(1.0854), is(1.12)), /disagree/);
   await assert.rejects(agreed(is(1.0854), is(1.05)), /disagree/);
-  for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) await assert.rejects(agreed(is(bad)), /no price/);
-  await assert.rejects(agreed(() => Promise.reject(new Error("down")), is(1)), /down/);
+  for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) await assert.rejects(agreed(is(bad)), /no source/);
+  await assert.rejects(agreed(() => Promise.reject(new Error("down")), () => Promise.reject(new Error("down"))), /no source/);
 });
