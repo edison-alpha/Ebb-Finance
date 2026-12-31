@@ -2,6 +2,7 @@
 
 import { BankIcon } from "@moebicon/pro/icons/bank";
 import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
+import { HandCoinIcon } from "@moebicon/pro/icons/hand-coin";
 import { HomeIcon } from "@moebicon/pro/icons/home";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
 import { motion, MotionConfig } from "motion/react";
@@ -23,6 +24,7 @@ const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
   { href: "/funds", label: "Funds", icon: BankIcon },
   { href: "/exit", label: "Trade", icon: CoinSwapIcon },
+  { href: "/lenders", label: "Lenders", icon: HandCoinIcon },
   { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];
 

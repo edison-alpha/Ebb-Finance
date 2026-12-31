@@ -57,7 +57,7 @@ export default function HomePage() {
 
       <Link href={links.lend} className={`${card} group flex min-h-[72px] items-center gap-4 px-5 py-4 sm:px-6`}>
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised"><BankIcon size={20} /></span>
-        <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug">Lenders: see how a loan against fund shares is repaid in full</span>
+        <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug">For lenders: see who would buy the collateral right now</span>
         <ChevronRightIcon size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
       </Link>
 

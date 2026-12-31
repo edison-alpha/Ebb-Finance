@@ -27,7 +27,9 @@ jobs:
         with:
           tool: cargo-mutants@27.1.0
       # 2 means that some were not caught, 3 that some never ended. The next job decides whether that is too many.
+      # A broken contract may fill the memory. It then has to fail by itself, or it takes the whole machine with it.
       - run: |
+          ulimit -v 12000000
           code=0
           cargo mutants -p ebb-book -p payout-desk -p lend-demo -j 2 --shard ${{ matrix.shard }}/8 || code=$?
           echo "cargo mutants ended with $code"

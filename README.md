@@ -53,11 +53,11 @@ Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
 
 ### And in one more minute: a loan that repays itself
 
-1. Open [Lend against it](https://ebb-finance-six.vercel.app/proof#lend). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract.
-2. Press **Borrow against 100 BENJI**. **You see** the debt grow at a DEMO rate of 1% a minute.
+1. Open [Lenders](https://ebb-finance-six.vercel.app/lenders). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract. Move the slider or pick another fund, and the tank fills or empties.
+2. Further down, press **Borrow against 100 BENJI**. **You see** the debt grow at a DEMO rate of 1% a minute.
 3. After about a minute the debt passes its limit, and **Liquidate it** lights up. Press it. **You see** who bought the shares, that the debt is repaid, and what went back to the borrower.
 4. Open the transaction. The same figures stand in its `liquidated` event.
-5. At the top of the page, pick the last line of the slip, **Buyer: frozen by the fund**. **You see** "Still sold": the contract passes over the frozen buyer.
+5. On [Proof](https://ebb-finance-six.vercel.app/proof), pick the last line of the slip, **Buyer: frozen by the fund**. **You see** "Still sold": the contract passes over the frozen buyer.
 
 With two more minutes, watch the fund pay. In Trade pick **USTRY**, where none of our test buyers bids the full price, then **Full price** and **In 2 minutes**. The order counts down, and Activity then shows "Paid by the fund. Full price, no fee". You sign once.
 

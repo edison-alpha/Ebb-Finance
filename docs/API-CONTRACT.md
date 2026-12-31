@@ -62,8 +62,8 @@ Rounding never makes a buyer pay more than the bid: discounts round up, payments
 | Fund clock, "wait until" | `waitDays` | `nav_guard.payout_wait(fund)`, worked out again in the app for the countdown |
 | Full price | `NAV` | `nav_guard.nav(fund)` |
 | `/proof` | contract addresses, reserve | `packages/sdk/src/deployment.json`, `payoutReserve` |
-| `/proof#lend` | what shares would fetch now | `ebb_book.depth(fund, shares, max_discount_bps)`, every 15 seconds |
-| `/proof#lend` | the limit, and whether a loan is still good | `lend_demo.limit(fund, shares)`, `loan(loan_id)`, `healthy(loan_id)` |
+| `/lenders` | what shares of any fund would fetch now | `ebb_book.depth(fund, shares, max_discount_bps)`, every 15 seconds and after every change |
+| `/lenders` | the limit, and whether a loan is still good | `lend_demo.limit(fund, shares)`, `loan(loan_id)`, `healthy(loan_id)` |
 
 ### Writing (one signature per row)
 
@@ -82,7 +82,7 @@ Rounding never makes a buyer pay more than the bid: discounts round up, payments
 | Redeem at the fund | `redeem(fund, shares)` | BENJI: `mock_issuer.redeem(holder, shares)`. Other funds: `mock_funds.redeem(holder, fund, shares)` |
 | Fill with a test account | `meet(order)` | `POST /demo/meet`, a demo account trades |
 | Try this bad sale (`/proof`) | `attempt(kind)`, and `tryPastFrozen()` for the frozen buyer | simulated against the real contract, never sent |
-| Borrow against 100 BENJI (`/proof#lend`) | `borrow(ebb, signer, shares, usdc)` | `lend_demo.borrow(...)`, signed by a test account that the page makes |
+| Borrow against 100 BENJI (`/lenders`) | `borrow(ebb, signer, shares, usdc)` | `lend_demo.borrow(...)`, signed by a test account that the page makes |
 | Liquidate it | `liquidate(ebb, signer, id)` | `lend_demo.liquidate(loan_id, 0)`. The contract itself keeps to its largest discount |
 | Repay it | `repay(ebb, signer, id, max)` | `lend_demo.repay(...)`. What is left of `max` comes back in the same transaction |
 
