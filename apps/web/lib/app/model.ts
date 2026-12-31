@@ -44,6 +44,14 @@ export type Quote = {
 export const clockWait = (clock: IssuerClock | null) => ((!clock || clock.open ? 0 : clock.left) + 86_400) / 86_400;
 export const waitDays = (now: number) => clockWait(issuerClock(now));
 
+/** When an order without a buyer goes to the fund: as it opens, or half an hour before it closes today. */
+export function fundTakes(now: number): number {
+  const { open, left } = issuerClock(now);
+  const change = now + left * 1000;
+  if (!open) return change;
+  return left > 3_600 ? change - 1_800_000 : fundTakes(change + 1000);
+}
+
 /** The discount of a bid, in basis points. It shrinks by itself as the wait gets shorter. */
 export const bidBps = (bid: Pick<Bid, "base" | "rate">, wait: number) => bid.base + (bid.rate * wait) / 365;
 
@@ -103,6 +111,8 @@ export type Order = {
   base: number;
   rate: number;
   expiresAt: number;
+  /** The fund pays for what is left at that moment. */
+  toFund: boolean;
 };
 
 export type { Trade } from "@ebb/sdk";
@@ -116,6 +126,8 @@ export const pctText = (bps: number) => `${(bps / 100).toLocaleString("en-US", {
 export const daysText = (days: number) => `${days.toFixed(1)} ${days.toFixed(1) === "1.0" ? "day" : "days"}`;
 export const when = (ms: number) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms) + " WIB";
+/** Day and time, for example "Mon 09:00". */
+export const moment = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms).replace(",", "");
 export const day = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(ms);
 
 /** What the buyers of a quote take off, without the Ebb fee. */

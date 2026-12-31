@@ -35,7 +35,7 @@ export function ForBuyers() {
             <Button href={links.buy} arrow>
               Buy fund shares
             </Button>
-            <Button href={`${links.proof}#market`} variant="outline">
+            <Button href={links.live} variant="outline">
               See the evidence
             </Button>
           </div>

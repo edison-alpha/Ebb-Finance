@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Fills } from "@/components/app/book";
-import { BaseDialog, BaseRow } from "@/components/app/send-to-base";
+import { PayoutDialog, PayoutRow } from "@/components/app/payout";
 import { Action, Hash, Notice, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
 import { money, pctText, receiptName, when } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
@@ -16,7 +16,7 @@ export default function ReceiptPage() {
   const ebb = useEbb();
   const trade = ebb.trades.find((t) => t.id === id);
   const act = useAct();
-  const [toBase, setToBase] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const back = (
     <Link href="/claims" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-brand">
@@ -31,7 +31,9 @@ export default function ReceiptPage() {
   const { fund } = trade;
   const gone = trade.shares > ebb.sharesOf(fund);
   const gain = trade.shares * NAV - trade.usdc;
-  const moves = sale
+  const moves = trade.byFund
+    ? [[`${fund}, you to the fund`, `${money(trade.shares)} ${fund}`], ["USDC, the fund to you", `${money(trade.usdc)} USDC`]]
+    : sale
     ? [[`${fund}, you to the buyers`, `${money(trade.shares)} ${fund}`], ["USDC, the buyers to you", `${money(trade.usdc)} USDC`], ["USDC, fee to Ebb", `${money(trade.fee)} USDC`]]
     : [["USDC, you to the seller", `${money(trade.usdc)} USDC`], [`${fund}, the seller to you`, `${money(trade.shares)} ${fund}`]];
 
@@ -39,7 +41,7 @@ export default function ReceiptPage() {
     <Page
       back={back}
       title={`Receipt ${receiptName(trade.id)}`}
-      body={sale ? "A finished sale. Nothing to repay and nothing left to wait for." : trade.redeemed ? "You redeemed these shares at the fund, for the full price." : "These shares are yours, with what the fund earns and its risk."}
+      body={trade.byFund ? "No buyer took these shares, so the fund paid for them. You did not have to do anything." : sale ? "A finished sale. Nothing to repay and nothing left to wait for." : trade.redeemed ? "You redeemed these shares at the fund, for the full price." : "These shares are yours, with what the fund earns and its risk."}
     >
       <div className="grid items-start gap-5 lg:grid-cols-2">
       <Panel className="flex flex-col gap-6">
@@ -56,14 +58,20 @@ export default function ReceiptPage() {
             <Row label="Transaction"><Hash value={trade.tx} /></Row>
           </dl>
         </div>
-        {sale && <BaseRow trade={trade} onOpen={() => setToBase(true)} />}
+        {sale && <PayoutRow trade={trade} onOpen={() => setSending(true)} />}
       </Panel>
 
       <Panel className="flex flex-col gap-4">
         <h2 className="tabular text-[17px] font-medium">
-          {sale ? `Who bought, and the ${pctText(trade.bps)} it cost` : trade.bps ? `Bought at ${pctText(trade.bps)} off` : "Bought at full price"}
+          {trade.byFund ? "Paid at the full price, without a fee" : sale ? `Who bought, and the ${pctText(trade.bps)} it cost` : trade.bps ? `Bought at ${pctText(trade.bps)} off` : "Bought at full price"}
         </h2>
-        {sale ? <Fills fills={trade.fills} fee={trade.fee} filled={trade.shares * NAV} /> : (
+        {trade.byFund ? (
+          <dl>
+            <Row label="Paid by">The fund itself</Row>
+            <Row label="Worth at full price">{money(trade.shares * NAV)} USDC</Row>
+            <Row label="Ebb’s fee">None</Row>
+          </dl>
+        ) : sale ? <Fills fills={trade.fills} fee={trade.fee} filled={trade.shares * NAV} /> : (
           <dl>
             <Row label="Seller">{trade.fills[0].who}</Row>
             <Row label="Worth at full price">{money(trade.shares * NAV)} USDC</Row>
@@ -80,7 +88,7 @@ export default function ReceiptPage() {
       </Panel>
       </div>
       <p className="text-center text-[13px] text-muted">Settled on Stellar testnet. Open the transaction to check it yourself.</p>
-      {sale && <BaseDialog trade={trade} open={toBase} onClose={() => setToBase(false)} />}
+      {sale && <PayoutDialog trade={trade} open={sending} onClose={() => setSending(false)} />}
     </Page>
   );
 }

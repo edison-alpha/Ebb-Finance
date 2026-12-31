@@ -4,7 +4,7 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
 import { LogoutIcon } from "@moebicon/pro/icons/logout";
-import { PlusIcon } from "@moebicon/pro/icons/plus";
+import { FaucetIcon } from "@moebicon/pro/icons/faucet";
 import { WalletIcon } from "@moebicon/pro/icons/wallet";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ConnectDialog } from "@/components/app/connect-dialog";
@@ -46,7 +46,7 @@ function Menu({ onClose }: { onClose: () => void }) {
         <Item icon={copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />} onClick={() => void navigator.clipboard.writeText(ebb.address!).then(() => setCopied(true), () => {})}>
           <span aria-live="polite">{copied ? "Address copied" : "Copy address"}</span>
         </Item>
-        <Item icon={filled ? <CheckIcon size={18} /> : <PlusIcon size={18} />} disabled={ebb.opening} onClick={refill}>
+        <Item icon={filled ? <CheckIcon size={18} /> : <FaucetIcon size={18} />} disabled={ebb.opening} onClick={refill}>
           <span aria-live="polite">{ebb.step ?? (filled ? "Balance refilled" : ebb.empty ? "Add testnet funds" : "Refill balance")}</span>
         </Item>
         <Item icon={<LogoutIcon size={18} />} onClick={() => { ebb.disconnect(); onClose(); }}>Disconnect</Item>

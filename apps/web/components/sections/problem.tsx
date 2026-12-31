@@ -33,11 +33,11 @@ const lanes: Lane[] = [
     id: "ebb",
     title: "Sell with Ebb",
     badge: "Test network",
-    steps: [["Fri 17:01", "You ask for a price"], ["+1 s", "Buyers found"], ["+3 s", "You confirm"], ["+5 s", "Cash arrives"]],
+    steps: [["Fri 17:01", "You ask for a price"], ["+1 s", "Buyers found"], ["+2 s", "You confirm"], ["+10 s", "Cash arrives"]],
     points: ["Any hour, as long as someone is buying", "Full price first, then the smallest discount", "Your shares stay with you until they are sold"],
-    total: 5,
+    total: 10,
     unit: "seconds",
-    note: "or so, from asking for a price to cash, on Stellar’s test network",
+    note: "or less in our own sales on Stellar’s test network, from asking for a price to cash",
   },
 ];
 
@@ -103,7 +103,7 @@ export function Problem() {
         };
         gsap.timeline({ scrollTrigger: { trigger: "[data-lanes]", start: "top 62%", once: true } })
           .add(race("issuer", 88, 6.5), 0)
-          .add(race("ebb", 5, 1.1), 0)
+          .add(race("ebb", 10, 1.1), 0)
           .fromTo("[data-lane=ebb]", { boxShadow: "0 0 0 0 #8af0ffb0" }, { boxShadow: "0 0 0 22px #8af0ff00", duration: 1.1 }, 1.1);
 
         gsap.from("[data-lane]", {

@@ -81,17 +81,13 @@ export function SiteFooter() {
                 <ul>
                   {column.items.map((item) => (
                     <li key={item.label}>
-                      {item.href ? (
-                        <a
-                          href={item.href}
-                          {...(item.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
-                          className="inline-flex min-h-11 items-center text-[15px] text-white/90 transition-colors hover:text-aqua"
-                        >
-                          {item.label}
-                        </a>
-                      ) : (
-                        <span className="inline-flex min-h-11 items-center text-[15px] text-white/60">{item.label}, soon</span>
-                      )}
+                      <a
+                        href={item.href}
+                        {...(item.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
+                        className="inline-flex min-h-11 items-center text-[15px] text-white/90 transition-colors hover:text-aqua"
+                      >
+                        {item.label}
+                      </a>
                     </li>
                   ))}
                 </ul>

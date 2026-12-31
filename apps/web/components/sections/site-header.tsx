@@ -70,7 +70,7 @@ export function SiteHeader() {
         setStuck(self.scroll() > 60);
         const line = innerHeight * 0.45;
         const here = navLinks.find((link) => {
-          const box = document.querySelector(link.href)?.getBoundingClientRect();
+          const box = link.href.startsWith("#") && document.querySelector(link.href)?.getBoundingClientRect();
           return box && box.top <= line && box.bottom > line;
         });
         setActive(here?.href ?? null);
@@ -179,7 +179,7 @@ export function SiteHeader() {
                 data-nav-item
                 aria-current={active === link.href ? "location" : undefined}
                 onPointerEnter={() => setHover(link.href)}
-                className={`relative py-2 text-[15px] transition-[color,padding] duration-300 hover:text-white ${stuck ? "px-3" : "px-4"} ${target === link.href ? "text-white" : "text-white/70"}`}
+                className={`relative whitespace-nowrap py-2 text-[15px] transition-[color,padding] duration-300 hover:text-white ${stuck ? "px-3" : "px-4"} ${target === link.href ? "text-white" : "text-white/70"}`}
               >
                 <span className="inline-block" onPointerMove={pull} onPointerLeave={release}>
                   {link.label}

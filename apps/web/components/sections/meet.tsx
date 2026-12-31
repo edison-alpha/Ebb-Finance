@@ -2,8 +2,9 @@ import { demoLines } from "@ebb/sdk/funds";
 import { FundToken } from "@/components/icons/brand";
 import { BlurText } from "@/components/motion/text";
 import { TideEdge } from "@/components/motion/tide-edge";
+import { LiveStrip } from "@/components/app/live-strip";
 import { Crossing } from "@/components/sections/match-art";
-import { links, market } from "@/lib/site";
+import { market } from "@/lib/site";
 
 /** The whole idea in one picture, right after the first screen. */
 export function Meet() {
@@ -23,15 +24,13 @@ export function Meet() {
             <span className="font-medium text-text">
               {market.overlapped} of {market.sellers} sellers who had to wait had a buyer waiting at the same moment.
             </span>{" "}
-            From our replay of {market.days} days of real orders for BENJI, a fund on Stellar.{" "}
-            <a href={`${links.proof}#market`} className="-my-3 inline-block py-3 text-brand underline underline-offset-4">
-              See the evidence
-            </a>
+            From {market.days} days of real orders for BENJI, Franklin Templeton’s fund on Stellar.
           </p>
         </div>
         <div className="rounded-card border border-line bg-white p-5 sm:p-8">
           <Crossing />
         </div>
+        <LiveStrip className="lg:col-span-2" />
         <div className="border-t border-line pt-8 lg:col-span-2 lg:pt-10">
           <h3 className="text-[clamp(22px,2vw,28px)] tracking-[-0.03em] text-text">What is a fund share?</h3>
           <p className="max-w-[72ch] pt-2 text-[16px] leading-[1.55] text-muted">

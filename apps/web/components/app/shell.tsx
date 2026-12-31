@@ -1,6 +1,7 @@
 "use client";
 
 import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
+import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
 import { HomeIcon } from "@moebicon/pro/icons/home";
 import { ReceiptIcon } from "@moebicon/pro/icons/receipt";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
@@ -19,6 +20,7 @@ import { stage } from "@/lib/site";
 const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
   { href: "/exit", label: "Trade", icon: CoinSwapIcon },
+  { href: "/live", label: "Live", icon: HandshakeIcon },
   { href: "/claims", label: "Activity", icon: ReceiptIcon },
   { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];

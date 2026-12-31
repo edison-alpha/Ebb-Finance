@@ -1,5 +1,6 @@
 "use client";
 
+import type { NetworkId } from "@ebb/sdk";
 import { MAIN_FUND } from "@ebb/sdk/funds";
 import { ArrowRightIcon } from "@moebicon/pro/icons/arrow-right";
 
@@ -25,10 +26,13 @@ export function EbbMark({ size = 30, className }: { size?: number; className?: s
 /** Moves whenever the button or link around it is hovered or focused. */
 export const ArrowIcon = () => <ArrowRightIcon size={18} strokeWidth={2} animate className="shrink-0" />;
 
-const files = { usdc: "/icons/usdc.svg", stellar: "/icons/xlm.svg", base: "/icons/base.svg" };
+/** Stellar, and every network a sale can be paid out on. */
+export type Chain = "stellar" | NetworkId;
 
-export function ChainIcon({ name, size = 22 }: { name: keyof typeof files; size?: number }) {
-  return <img src={files[name]} alt="" width={size} height={size} className="shrink-0" style={{ width: size, height: size }} />;
+/** Networks are square and tokens are round, so the two are never confused. */
+export function ChainIcon({ name, size = 22 }: { name: Chain | "usdc"; size?: number }) {
+  const square = name !== "usdc" && name !== "stellar";
+  return <img src={`/icons/${name === "stellar" ? "xlm" : name}.svg`} alt="" width={size} height={size} className={`shrink-0 ${square ? "rounded-[22%]" : ""}`} style={{ width: size, height: size }} />;
 }
 
 /** The issuers' own logos, from their sites and token files. Each stands for our testnet version of that fund. */

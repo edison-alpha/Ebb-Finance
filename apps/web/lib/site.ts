@@ -2,8 +2,7 @@ import deployment from "@ebb/sdk/deployment.json";
 
 const onExplorer = (id: string) => `${deployment.network.explorer}/contract/${id}`;
 
-// Every destination on the landing page lives here. `null` means the page does
-// not exist yet: it renders as plain text instead of a dead link.
+// Every destination on the landing page lives here.
 export const links = {
   app: "/home",
   testSale: "/exit",
@@ -16,6 +15,9 @@ export const links = {
   faq: "#faq",
   buy: "/earn",
   proof: "/proof",
+  live: "/live",
+  source: "https://github.com/edison-alpha/Ebb-Finance",
+  evidence: "https://github.com/edison-alpha/Ebb-Finance/tree/main/evidence",
   discord: "https://discord.gg/stellardev",
   explorer: deployment.network.explorer,
   contract: onExplorer(deployment.contracts.book),
@@ -28,6 +30,7 @@ export const links = {
 export const stage = { short: "Stellar test network", long: "The contracts are real, the money is not." } as const;
 
 export const navLinks = [
+  { label: "Live", href: links.live },
   { label: "How it works", href: links.how },
   { label: "Pricing", href: links.protocol },
   { label: "For buyers", href: links.buyers },
@@ -35,13 +38,13 @@ export const navLinks = [
   { label: "FAQ", href: links.faq },
 ];
 
-export const footerLinks: { title: string; items: { label: string; href: string | null }[] }[] = [
+export const footerLinks: { title: string; items: { label: string; href: string }[] }[] = [
   {
     title: "Use Ebb",
     items: [
       { label: "Sell fund shares", href: "/exit" },
       { label: "Buy fund shares", href: links.buy },
-      { label: "Fund opening hours", href: links.clock },
+      { label: "Who is waiting now", href: links.live },
     ],
   },
   {
@@ -50,7 +53,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
       { label: "Test the rules", href: links.proof },
       { label: "Safety rules", href: links.safety },
       { label: "Contracts", href: "/proof#contracts" },
-      { label: "Source code", href: null },
+      { label: "Source code", href: links.source },
     ],
   },
   {
@@ -75,5 +78,13 @@ export const demoBids = [
 
 /** Four months of BENJI orders on Stellar mainnet, read by the scripts in /evidence. */
 export const market = { sellers: 98, buyers: 162, overlapped: 76, small: 70, smallFilled: 38, days: 120 } as const;
+
+/** The same orders, replayed as if everyone waiting had met at the full price. One run per size, from /evidence/3-size.mjs. */
+export const replay = [
+  { size: "$1,000", sellers: 45, full: 30, part: 5, value: 62.6, hours: 33 },
+  { size: "$10,000", sellers: 70, full: 38, part: 12, value: 47.5, hours: 33 },
+  { size: "$100,000", sellers: 91, full: 41, part: 20, value: 32, hours: 25 },
+  { size: "Any", sellers: 98, full: 40, part: 22, value: 1, hours: 27 },
+] as const;
 
 export const usd = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

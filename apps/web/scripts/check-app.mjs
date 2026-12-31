@@ -1,6 +1,8 @@
 // Clicks through the whole app in a real browser, against testnet. Web and API have to be running.
 // Usage: node scripts/check-app.mjs [folder for screenshots]
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { StrKey } from "@stellar/stellar-sdk";
 import { chromium } from "playwright-core";
 
 const WEB = process.env.EBB_WEB ?? "http://localhost:4000";
@@ -33,34 +35,51 @@ async function visit(job) {
 }
 const long = { timeout: 45_000 };
 
-/** Sends 2 USDC on to Base and waits until Circle has delivered it. */
-async function sendToBase(page, button, shot) {
-  await page.getByText("One step left: send it to Base.").waitFor(long);
-  await page.getByText("Enter your Base address").waitFor(long);
-  // The whole sale fits in one payment.
-  await page.getByText(/^9,99\d\.\d\d$/).first().waitFor(long);
-  await shot("2-base-empty");
-  await page.getByLabel("Your address on Base").fill("0x1234");
-  await page.getByText("That is not an address on Base").waitFor(long);
-  // The address of our first test payout.
-  await page.getByLabel("Your address on Base").fill("0xd6ae3981267d8bc76abb8c5658ac33a8ac7ea196");
+/** The address of our first test payout. Nobody's. */
+const THERE = "0xd6ae3981267d8bc76abb8c5658ac33a8ac7ea196";
+
+/** Sells and has the money paid out on another network, with one confirmation. */
+async function sellAway(page, button, shot, name) {
+  await button("Receive USDC on Stellar").click(long);
+  await shot("2-receive-on");
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await button(`Receive USDC on ${name}`).waitFor(long);
+  await button(`Enter your ${name} address`).waitFor(long);
+  await page.getByLabel(`Your address on ${name}`).fill("0x1234");
+  await page.getByText(`That is not an address on ${name}`).waitFor(long);
+  if (await button("Review sale").isEnabled()) errors.push("a sale can go to an address that does not exist");
+  await page.getByLabel(`Your address on ${name}`).fill(THERE);
+  await page.getByText(/Circle delivers it for 0\.\d\d USDC at most/).waitFor(long);
+  await shot("2-sell-away");
+  await button("Review sale").click(long);
+  await page.getByText("Circle’s delivery, at most").waitFor(long);
+  await shot("2-review-away");
+  await button("Sell and send").click(long);
+  await page.getByText(`On its way to ${name}`).waitFor(long);
+  await shot("2-travels");
+  await page.getByText(`Arrived on ${name}`, { exact: true }).waitFor({ timeout: 90_000 });
+  await shot("2-arrived");
+  say(`sold and paid out on ${name} with one signature`);
+}
+
+/** Sends 2 USDC on from a finished sale and waits until Circle has delivered it. */
+async function sendOn(page, button, shot) {
+  await button("Send it to another network").click(long);
+  // The address used last is still there, and so is its network.
+  await button("Send USDC on Arbitrum").click(long);
+  await page.getByRole("dialog").getByRole("button", { name: /^Base/ }).click();
+  await page.getByLabel("Your address on Base").waitFor(long);
+  if ((await page.getByLabel("Your address on Base").inputValue()) !== THERE) errors.push("the last address is forgotten");
   await page.getByLabel("From", { exact: true }).fill("2");
-  await shot("2-base-form");
+  await shot("2-send-form");
   await button("Send 2.00 USDC").click(long);
-  await page.getByText("On its way to Base").waitFor(long);
-  await shot("2-base-travels");
-  await page.getByText("Arrived on Base", { exact: true }).waitFor({ timeout: 60_000 });
-  await shot("2-base-arrived");
+  await page.getByText("Arrived on Base", { exact: true }).waitFor({ timeout: 90_000 });
   await button("Done").click();
   // Back at the sale, which now shows the payment too.
-  await page.getByText("2.00 USDC arrived on Base").waitFor(long);
+  await page.getByText("2.00 USDC sent to Base, minus the fee").waitFor(long);
   await page.getByText("In your wallet. Nothing to repay.").waitFor(long);
-  await shot("2-base-back");
-  await button("Send it to Base").click();
-  await page.getByLabel("Your address on Base").waitFor(long);
-  await button("Close").click();
-  await page.getByText("2.00 USDC arrived on Base").waitFor(long);
-  say("2 USDC arrived on Base");
+  await shot("2-send-back");
+  say("2 USDC sent on to Base");
 }
 
 /** Picks in the settings how long the order stays open. */
@@ -103,18 +122,19 @@ async function trade({ page, shot, button, go }) {
   say("account menu copies and refills");
 
   await go("/exit?amount=10000");
-  await button("Receive USDC on Stellar").click(long);
-  await shot("2-receive-on");
-  await button("USDC on Base").click();
-  await button("Receive USDC on Base").waitFor(long);
-  await shot("2-sell-to-base");
+  await sellAway(page, button, shot, "Arbitrum");
+  await page.getByRole("link", { name: "See the receipt of the sale" }).click();
+  await page.getByText(/USDC sent to Arbitrum, minus the fee/).waitFor(long);
+  await shot("3-receipt-away");
+
+  await go("/exit?amount=10000");
   await button("Trade settings").click();
   await shot("2-settings");
   await button("Close").click();
   await button("Review sale").click(long);
   await button("Confirm sale").click(long);
   say("10,000 BENJI sold");
-  await sendToBase(page, button, shot);
+  await sendOn(page, button, shot);
   await page.getByRole("link", { name: "See the receipt" }).click();
   await page.getByRole("heading", { name: /^Receipt #/ }).waitFor(long);
   await shot("3-receipt");
@@ -137,7 +157,7 @@ async function trade({ page, shot, button, go }) {
   say("shares redeemed");
 
   await go("/home");
-  await button("Send USDC to Base").click(long);
+  await button("Send USDC").click(long);
   await page.getByText("Enter an amount").waitFor(long);
   await shot("4-send-from-home");
   await button("Close").click();
@@ -145,12 +165,13 @@ async function trade({ page, shot, button, go }) {
 
   await go("/claims");
   await page.getByText("From your sales").waitFor(long);
+  await button(/USDC.*to Arbitrum.*Arrived/).first().waitFor(long);
   await button(/USDC.*to Base.*Arrived/).first().click(long);
   await page.getByText("Arrived on Base", { exact: true }).waitFor(long);
   await button("Close").click();
   await button("Sent").first().click();
   await shot("5-activity");
-  say("the payment to Base is in Activity");
+  say("both payments are in Activity");
 
   await phone(page, shot, go, ["/claims"]);
 }
@@ -169,7 +190,10 @@ async function turning({ page, shot, button, go }) {
   await page.getByRole("group", { name: "Sell or buy" }).getByRole("button", { name: "Sell" }).click();
   await page.waitForURL("**/exit");
   await page.getByLabel("You sell").fill("100000");
-  await page.getByText("Wait for full price").click(long);
+  await page.getByText("Full price", { exact: true }).click(long);
+  await button(/^(Mon|Tue|Wed|Thu|Fri) \d\d:\d\d$/).waitFor(long);
+  await shot("5-sell-choice");
+  await button("Never, I’ll wait").click(long);
   await openFor(page, button, "30 days");
   await button("Review order").click(long);
   await page.getByRole("dialog").getByText("30 days").waitFor(long);
@@ -182,6 +206,32 @@ async function turning({ page, shot, button, go }) {
   await mine.getByRole("button", { name: "Cancel" }).click(long);
   await mine.waitFor({ ...long, state: "detached" });
   say("sell order for 30 days placed and cancelled");
+}
+
+/** A fourth visitor finds no buyer for all of it, and the fund pays for the rest without them. */
+async function toTheFund({ page, shot, button, go }) {
+  await go("/home");
+  await button("Open account").first().click();
+  await page.getByText("1,500,000").first().waitFor(long);
+  await go("/exit?amount=100000");
+  await page.getByText("Full price", { exact: true }).click(long);
+  await button("In 2 minutes").click(long);
+  await button("Review order").click(long);
+  await page.getByRole("dialog").getByText("The fund pays in 2 minutes, no fee").waitFor(long);
+  await shot("9-review-fund");
+  await button("Place sell order").click(long);
+  await page.getByText("If nobody comes, the fund pays for it at").waitFor(long);
+  await button("Done").click();
+  await page.getByText(/^Fund pays \w{3} \d\d:\d\d$/).last().waitFor(long);
+  await shot("9-waiting-fund");
+  say("an order that ends at the fund is open");
+  await go("/claims");
+  await page.getByText("Paid by the fund").first().waitFor({ timeout: 240_000 });
+  await shot("9-paid-by-fund");
+  await page.getByRole("link", { name: /Paid by the fund/ }).first().click();
+  await page.getByText("No buyer took these shares, so the fund paid for them.").waitFor(long);
+  await shot("9-receipt-fund");
+  say("the fund paid for the rest, without another signature");
 }
 
 /** A second visitor trades another fund, and types more than they hold on the way. */
@@ -253,6 +303,60 @@ async function safety({ page, shot, button, go }) {
   say("contracts, price signers and server read");
 }
 
+/** A server of the network still shows the USDC from before the sale. The next step must not believe it. */
+async function lagging({ page, button, go }) {
+  const { tokens } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../packages/sdk/src/deployment.json"), "utf8"));
+  const usdc = Buffer.from(StrKey.decodeContract(tokens.usdc));
+  let old;
+  let lag = 0;
+  await page.route("https://soroban-testnet.stellar.org/**", async (r) => {
+    const ask = r.request().postDataJSON();
+    const tx = ask?.method === "simulateTransaction" && Buffer.from(ask.params.transaction, "base64");
+    if (!tx || !tx.includes("balance") || !tx.includes(usdc)) return r.continue();
+    if (lag > 0 && old) {
+      lag--;
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...old, id: ask.id }) });
+    }
+    const response = await r.fetch();
+    old = await response.json();
+    return r.fulfill({ response, json: old });
+  });
+  await go("/home");
+  await button("Open account").first().click();
+  await page.getByText("1,500,000").first().waitFor(long);
+  await go("/exit?amount=6000");
+  await button("Review sale").click(long);
+  await button("Confirm sale").waitFor(long);
+  lag = 2;
+  await button("Confirm sale").click(long);
+  await button("Send it to another network").click(long);
+  await page.getByLabel("From", { exact: true }).waitFor(long);
+  const balance = await page.getByRole("dialog").getByText(/^Balance [\d,.]+$/).innerText();
+  if (balance === "Balance 50,000.00") errors.push("the send window shows the balance from before the sale");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  say(`sold while the network lags, then: ${balance}`);
+}
+
+/** The real fund's line, and what it does when it cannot be read. */
+async function live({ page, shot, button, go }) {
+  await page.route("**/api/orders", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ sellers: [], buyers: [], couldSwap: 0, recent: { sellers: 0, met: 0 }, readAt: Date.now() }) }));
+  await go("/live");
+  await page.getByText("Nobody at this moment.").first().waitFor(long);
+  await shot("8-live-empty");
+  await page.unroute("**/api/orders");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByText(/could (change hands|swap) this minute/).waitFor(long);
+  for (const size of ["Up to $1,000", "Any size", "Up to $10,000"]) await page.getByRole("button", { name: size, exact: true }).click();
+  await page.getByText("Sold completely: 38").waitFor(long);
+  await shot("8-live");
+  await go("/home");
+  await page.getByText(/Right now .* waiting to leave BENJI/).waitFor(long);
+  await page.getByRole("link", { name: "See who is waiting" }).click();
+  await page.waitForURL("**/live");
+  say("the real BENJI line is read");
+  await phone(page, shot, go, ["/live", "/proof"]);
+}
+
 async function phone(page, shot, go, paths) {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of paths) {
@@ -265,7 +369,7 @@ async function phone(page, shot, go, paths) {
   say(`phone widths checked: ${paths.join(" ")}`);
 }
 
-await Promise.all([visit(trade), visit(otherFund), visit(turning), visit(safety)]);
+await Promise.all([visit(trade), visit(otherFund), visit(turning), visit(toTheFund), visit(lagging), visit(safety), visit(live)]);
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

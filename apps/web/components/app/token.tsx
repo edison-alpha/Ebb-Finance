@@ -1,18 +1,19 @@
 "use client";
 
+import { type NetworkId, networks } from "@ebb/sdk";
 import { demoLines } from "@ebb/sdk/funds";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { SearchIcon } from "@moebicon/pro/icons/search";
 import { type ReactNode, useState } from "react";
 import { Dialog, TokenTag } from "@/components/app/ui";
-import { ChainIcon, FundToken } from "@/components/icons/brand";
+import { type Chain, ChainIcon, FundToken } from "@/components/icons/brand";
 import { money } from "@/lib/app/model";
 import { client, useEbb } from "@/lib/app/store";
 import { shortAddress } from "@/lib/app/wallets";
 
-export type Chain = "stellar" | "base";
-const chainName = { stellar: "Stellar", base: "Base" };
+export const chainName = (chain: Chain) => (chain === "stellar" ? "Stellar" : networks[chain].name);
+const everyNetwork = Object.keys(networks) as NetworkId[];
 
 /** A token's icon with the network it is on in the corner. */
 const Badged = ({ icon, chain, large }: { icon: ReactNode; chain: Chain; large?: boolean }) => (
@@ -26,7 +27,7 @@ const Face = ({ icon, code, chain }: { icon: ReactNode; code: string; chain: Cha
   <>
     <Badged icon={icon} chain={chain} />
     <span className="flex flex-col text-left leading-tight">
-      {code} <span className="text-[12px] font-normal text-muted">{chainName[chain]}</span>
+      {code} <span className="text-[12px] font-normal text-muted">{chainName(chain)}</span>
     </span>
   </>
 );
@@ -114,20 +115,21 @@ export function FundPicker() {
   );
 }
 
-/** Where the money of a sale should end up. */
-export function PayoutPicker({ to, onPick }: { to: Chain; onPick: (to: Chain) => void }) {
-  if (!client.at.base) return <UsdcOn chain="stellar" />;
+/** The network money should end up on. `away` leaves out Stellar, where it already is. */
+export function NetworkPicker<T extends Chain>({ to, onPick, away }: { to: T; onPick: (to: T) => void; away?: boolean }) {
+  if (!client.at.payout) return <UsdcOn chain="stellar" />;
   const icon = (size: number) => <ChainIcon name="usdc" size={size} />;
+  const chains = (away ? everyNetwork : ["stellar", ...everyNetwork]) as T[];
   return (
-    <TokenPicker<Chain>
-      label={`Receive USDC on ${chainName[to]}. Change it`}
-      title="Receive USDC on"
+    <TokenPicker<T>
+      label={`${away ? "Send" : "Receive"} USDC on ${chainName(to)}. Change it`}
+      title={away ? "Send USDC to" : "Receive USDC on"}
       value={to}
       onPick={onPick}
-      options={[
-        { value: "stellar", icon, code: "USDC", title: "USDC on Stellar", chain: "stellar", name: "Arrives with the sale" },
-        { value: "base", icon, code: "USDC", title: "USDC on Base", chain: "base", name: "One more step after the sale, about 15 seconds" },
-      ]}
+      options={chains.map((chain) => ({
+        value: chain, icon, chain, code: "USDC", title: chainName(chain), name: chain === "stellar" ? "In your wallet, with the sale" : "Any address, with the sale",
+        ...(away && { name: "Any address" }),
+      }))}
     />
   );
 }

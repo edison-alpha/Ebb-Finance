@@ -1,14 +1,14 @@
 "use client";
 
-import { type Attempt, attempt, baseTxUrl, codeHashes, type EbbError, lastReport } from "@ebb/sdk";
+import { type Attempt, arrivalUrl, attempt, codeHashes, type EbbError, lastReport, type NetworkId, networks } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
 import { type ReactNode, useEffect, useState } from "react";
 import { Action, Badge, Hash, Panel } from "@/components/app/ui";
+import { ChainIcon } from "@/components/icons/brand";
 import { client, sayError, serverHealth } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
-import { links, market } from "@/lib/site";
 
 // One sale, line by line. Each line is a rule: the way it should be, and the way to spoil it.
 const lines: { kind: Attempt; label: string; good: string; bad: string }[] = [
@@ -20,9 +20,16 @@ const lines: { kind: Attempt; label: string; good: string; bad: string }[] = [
   { kind: "keepsMoney", label: "Left inside Ebb", good: "Nothing", bad: "Some of the shares" },
 ];
 const recorded: Partial<Record<string, string>> = Object.fromEntries(story.refused.map((r) => [r.kind, r.tx]));
-const { contracts: at, tokens, lab, funds, base } = client.at;
-/** Our own test of a payout, 9,998.12 USDC: burned on Stellar, minted on Base. */
-const payout = { stellar: "410c7ecc814e76b5524f3e1ac761cafae9da38556aa614652a95b86f60dfe6e9", base: "0x8d4f6f268c9b4fd8d138dac091a779b9e45137a0d3bfe5f2d41484f24b968d86" };
+const { contracts: at, tokens, lab, funds, payout } = client.at;
+/** Our own test on 31 December 2026: six sales of 500 shares, each paid out on another network. */
+const arrivals: [NetworkId, string][] = [
+  ["base", "0x88389aadf6f35e334d3b063ad2423cfb2851f5fbb823946602bcd52894f4788b"],
+  ["ethereum", "0x206d4257474e8970ad08bd9cb2edd2aefb66b32bc75cff1c06501d7f6c9e8936"],
+  ["arbitrum", "0xe0d8c09207a00314f828995bf6de4f405acf4929a133a8e5f51d764b1cf2624b"],
+  ["optimism", "0x9905bbffe91fe055585e9363b6d13c8272c6749ebcf43ad7f55ec22c658b840e"],
+  ["polygon", "0xcb5780f77a66d09a47b09a0def11ada295ff1590fd5cd9129f667c39b18bb461"],
+  ["avalanche", "0x24a7ea96ba812e4cb07120c09149e15f69406a6c69eb16bb1f58c66340311d6e"],
+];
 
 const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 const age = (from: number, now: number) => {
@@ -47,7 +54,7 @@ function useLoaded<T>(read: () => Promise<T>): Loaded<T> {
   }, [read]);
   return loaded;
 }
-const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(base ? [base.desk] : [])]);
+const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(payout ? [payout.desk] : [])]);
 const readReport = () => lastReport(client);
 
 /** What the live contract answered: a refusal, or that it could not be asked. */
@@ -220,11 +227,14 @@ function Waterline() {
         <ul className={`${list} lg:grid-cols-4`}>
           <Piece name="ebb_book" id={at.book} hash={hash(at.book)}>The contract that lines up buyers and swaps both sides in one step.</Piece>
           <Piece name="nav_guard" id={at.guard} hash={hash(at.guard)}>The contract that checks a fund’s price before every sale. Each price source signs twice, and the second signature (ML-DSA-65) is made to withstand quantum computers.</Piece>
-          {base && (
-            <Piece name="payout_desk" id={base.desk} hash={hash(base.desk)}>
-              The contract that sends USDC to Base through CCTP, Circle’s own bridge. See one payment{" "}
-              <a href={client.txUrl(payout.stellar)} target="_blank" rel="noreferrer" className="relative text-brand underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">leave Stellar</a> and{" "}
-              <a href={baseTxUrl(payout.base)} target="_blank" rel="noreferrer" className="relative text-brand underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">arrive on Base</a>.
+          {payout && (
+            <Piece name="payout_desk" id={payout.desk} hash={hash(payout.desk)}>
+              The contract that sells and pays out on another network in one step, through CCTP, Circle’s own bridge. See our tests arrive:
+              <span className="flex flex-wrap gap-x-4 pt-1">
+                {arrivals.map(([network, hash]) => (
+                  <a key={network} href={arrivalUrl(network, hash)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-brand underline underline-offset-3"><ChainIcon name={network} size={16} />{networks[network].name}</a>
+                ))}
+              </span>
             </Piece>
           )}
           <Piece name="Every sale and order">
@@ -239,7 +249,7 @@ function Waterline() {
       <div className="-mt-px bg-[#d9f3f9] px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
         <h2 className="display pb-6 text-[clamp(28px,3vw,38px)]">Under it, we made it up</h2>
         <ul className={`${list} lg:grid-cols-3`}>
-          <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once, a real one takes about a business day.</Piece>
+          <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once and at any hour. A real one takes about a business day, and it would have to let Ebb hand shares back.</Piece>
           <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other five funds.</Piece>
           <Piece name="The six funds">
             Our own copies of real funds, at a fixed price of 1 USDC. The real issuers have no part in them:
@@ -249,7 +259,7 @@ function Waterline() {
               ))}
             </span>
           </Piece>
-          <Piece name="USDC" id={tokens.usdc}>Our own test dollars, not Circle’s. Worth nothing. For Base, payout_desk swaps them one for one for Circle’s test USDC.</Piece>
+          <Piece name="USDC" id={tokens.usdc}>Our own test dollars, not Circle’s. Worth nothing. For other networks, payout_desk swaps them one for one for Circle’s test USDC.</Piece>
           <Piece name="leaky_fund" id={lab.leakyFund} hash={hash(lab.leakyFund)}>Broken on purpose, for the last line of the slip above.</Piece>
           <Piece name="The funds’ prices"><PriceSigners /></Piece>
           <Piece name="The first buyers">The investors and trading firms in line are our own test accounts.</Piece>
@@ -263,15 +273,16 @@ function Waterline() {
 
 const tides = [
   { title: "The tide goes out", body: "Someone needs cash, so they sell.", steps: story.steps.slice(0, 4), from: 1 },
-  { title: "The tide comes back in", body: "They want to invest again, so they place a buy order. It is filled once someone else sells.", steps: story.steps.slice(4), from: 5 },
+  { title: "The tide comes back in", body: "They want to invest again, so they place a buy order. It is filled once someone else sells.", steps: story.steps.slice(4, 7), from: 5 },
+  { title: "Nobody comes at all", body: "They sell again, and this time no buyer turns up. At the set time the fund pays, without another signature.", steps: story.steps.slice(7), from: 8 },
 ];
 
 /** One account's whole story, out and back, in transactions anyone can open. */
 const FullRun = () => (
   <Panel className="sm:!p-8">
     <h2 className="display text-[clamp(28px,3vw,38px)]">One seller, out and back again</h2>
-    <p className="pt-2 text-[15px] text-muted">We ran this on 30 December 2026. Open any step to see it on the public record.</p>
-    <div className="grid gap-x-12 gap-y-8 pt-7 lg:grid-cols-2">
+    <p className="pt-2 text-[15px] text-muted">We ran this on 31 December 2026. Open any step to see it on the public record.</p>
+    <div className="grid gap-x-12 gap-y-8 pt-7 lg:grid-cols-2 lg:[&>:last-child]:col-span-2">
       {tides.map((t) => (
         <section key={t.title}>
           <h3 className="text-[17px] font-medium">{t.title}</h3>
@@ -291,44 +302,12 @@ const FullRun = () => (
   </Panel>
 );
 
-/** 98 waiting sellers, one mark each. The filled ones had a buyer waiting too. */
-const Sellers = () => (
-  <div role="img" aria-label={`${market.overlapped} of ${market.sellers} waiting sellers had a buyer waiting at the same moment`} className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5">
-    {Array.from({ length: market.sellers }, (_, i) => (
-      <span key={i} className={`h-4 rounded-[4px] ${i < market.overlapped ? "bg-brand" : "border border-[#8a88a8]"}`} />
-    ))}
-  </div>
-);
-
-const Market = () => (
-  <section id="market" className="grid scroll-mt-28 items-start gap-x-12 gap-y-8 px-1 pb-4 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-    <div className="flex flex-col gap-5">
-      <h2 className="display max-w-[20ch] text-[clamp(28px,3vw,38px)]">{market.overlapped} of {market.sellers} sellers had a buyer waiting at the same time</h2>
-      <Sellers />
-      <p className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
-        <span className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-[3px] bg-brand" /> A buyer was waiting too</span>
-        <span className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-[3px] border border-[#8a88a8]" /> No buyer at that time</span>
-      </p>
-    </div>
-    <div className="flex flex-col gap-4 text-[15px]">
-      <p>These are real orders: {market.days} days of BENJI, Franklin Templeton’s fund on Stellar, up to 30 December 2026.</p>
-      <p>{market.smallFilled} of {market.small} sales up to $10,000 could have sold completely, at full price.</p>
-      <p className="text-muted">Large sellers still need trading firms: only 1% of all the money waiting had a match, because one $25 million sale outweighs the rest. It is one fund and a replay of the past, and some buyers may have paid from a bank account.</p>
-      <p className="border-t border-line pt-4 text-muted">
-        The fund itself does not help them meet: “…neither the Fund nor its transfer agent will play any role in connecting transferors and transferees.”{" "}
-        <a href={links.benjiProspectus} target="_blank" rel="noreferrer" className="relative text-brand underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">BENJI prospectus, 1 August 2026</a>
-      </p>
-    </div>
-  </section>
-);
-
 export default function ProofPage() {
   return (
     <div className="flex w-full flex-col gap-5">
       <BadSale />
       <Waterline />
       <FullRun />
-      <Market />
     </div>
   );
 }
