@@ -2,9 +2,7 @@
 
 import { BankIcon } from "@moebicon/pro/icons/bank";
 import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
-import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
 import { HomeIcon } from "@moebicon/pro/icons/home";
-import { ReceiptIcon } from "@moebicon/pro/icons/receipt";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
@@ -25,13 +23,11 @@ const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
   { href: "/funds", label: "Funds", icon: BankIcon },
   { href: "/exit", label: "Trade", icon: CoinSwapIcon },
-  { href: "/live", label: "Live", icon: HandshakeIcon },
-  { href: "/claims", label: "Activity", icon: ReceiptIcon },
   { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];
 
-/** Trade has an address for each side, and every fund has its own. */
-const isOn = (href: string, path: string) => path.startsWith(href) || (href === "/exit" && path.startsWith("/earn")) || (href === "/funds" && path.startsWith("/fund/"));
+/** Trade has an address for each side, Proof has one for the live orders, and every fund has its own. */
+const isOn = (href: string, path: string) => path.startsWith(href) || (href === "/exit" && path.startsWith("/earn")) || (href === "/proof" && path.startsWith("/live")) || (href === "/funds" && path.startsWith("/fund/"));
 
 function IssuerStatus() {
   const clock = useIssuerClock();
@@ -104,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <GlassTabBar
         aria-label="App"
         items={nav.map((n) => ({ value: n.href, ...n }))}
-        value={nav.find((n) => isOn(n.href, path))?.href}
+        value={nav.find((n) => isOn(n.href, path))?.href ?? ""}
         className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-[420px] lg:hidden"
       />
     </div>

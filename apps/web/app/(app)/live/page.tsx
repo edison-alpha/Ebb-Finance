@@ -3,6 +3,7 @@
 import type { FundOrder } from "@ebb/sdk/orders";
 import Link from "next/link";
 import { useState } from "react";
+import { ProofTabs } from "@/components/app/proof-tabs";
 import { Action, Panel, Segmented, Skeleton } from "@/components/app/ui";
 import { MIN_ORDER, money } from "@/lib/app/model";
 import { client } from "@/lib/app/store";
@@ -199,6 +200,7 @@ const Meeting = () => (
 export default function LivePage() {
   return (
     <div className="flex w-full flex-col gap-5">
+      <ProofTabs />
       <Now />
       <Replay />
       <Meeting />
