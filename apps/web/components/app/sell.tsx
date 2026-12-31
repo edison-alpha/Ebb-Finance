@@ -11,7 +11,7 @@ import { chainName, FundPicker, NetworkPicker, UsdcOn } from "@/components/app/t
 import { Flip, mainButton, OpenFor, OutBox, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
 import { Action, AmountField, Dialog, Hash, More, Notice, Row, Segmented } from "@/components/app/ui";
 import type { Chain } from "@/components/icons/brand";
-import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, MAX_PAYOUT, payoutLimit, QUIET_FUND } from "@ebb/sdk";
+import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, payoutReserve, QUIET_FUND } from "@ebb/sdk";
 import { atNav, day, discountBps, FEE_BPS, fundTakes, MIN_ORDER, moment, money, openButton, orderCost, pctText, quote, quoteAt, QUOTE_SECONDS, saleCost, sharesFor, type Trade } from "@/lib/app/model";
 import { NAV } from "@/lib/site";
 import { toast } from "@/lib/app/toast";
@@ -30,9 +30,7 @@ type Receipt = { trade: Trade | null; waiting: number; /** When the fund pays fo
 const tooLarge = (limit: number) =>
   limit < 1
     ? "Our reserve of test USDC for other networks is empty right now. It fills up again within minutes. Receive it on Stellar instead."
-    : limit < MAX_PAYOUT
-      ? `Our reserve of test USDC can send ${money(limit, 0)} right now. Sell less, or receive it on Stellar.`
-      : `On testnet, one payment to another network can be at most ${money(limit, 0)} USDC. Sell less, or receive it on Stellar and send it on in parts.`;
+    : `Our reserve of test USDC can send ${money(limit, 0)} right now. Sell less, or receive it on Stellar.`;
 
 /** The selling side of the Trade page. */
 export function Sell({ t }: { t: Trading }) {
@@ -88,7 +86,7 @@ export function Sell({ t }: { t: Trading }) {
   const short = valid && !!q && q.short > 0;
   const blocked = short && mode === "now";
   const net = q ? Math.max(0, q.out - (away ? (cap ?? 0) : 0)) : 0;
-  /** Too much for one payment to another network. Said before the review, not in it. */
+  /** More than the reserve holds. Said before the review, not in it. */
   const tooMuch = valid && !blocked && !!q && limit !== null && q.out > limit;
   const fits = tooMuch ? Math.floor(sharesFor(limit, ebb.bids, q.waitDays)) : 0;
   const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
@@ -104,7 +102,7 @@ export function Sell({ t }: { t: Trading }) {
   /** From here on the figures are the contract's own, and Circle's. */
   const askPrice = (amount: number) =>
     act.run(async () => {
-      const [live, fee, reserve] = await Promise.all([ebb.quote(amount), away && deliveryFee(away), away && payoutLimit(client)]);
+      const [live, fee, reserve] = await Promise.all([ebb.quote(amount), away && deliveryFee(away), away && payoutReserve(client)]);
       if (live.short > 0) {
         setReview(null);
         throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} ${code} right now. Sell that much, or ask for full price.`, "short", 303);
@@ -179,7 +177,7 @@ export function Sell({ t }: { t: Trading }) {
           dim={!valid}
           token={mode === "now" ? <NetworkPicker to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
         /></Swapped>
-        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={`${limit !== null && limit >= 1 ? `You can send up to ${money(limit, 0)} USDC at a time. ` : ""}${cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."}`} />}</Reveal>
+        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}</Reveal>
         <Reveal show={tooMuch} gap={4}>
           <div role="status" className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-[15px] text-warn">
             <p>{limit !== null && tooLarge(limit)}</p>

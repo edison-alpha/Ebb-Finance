@@ -75,18 +75,15 @@ async function sellAway(page, button, shot, name) {
   say(`sold and paid out on ${name} with one signature`);
 }
 
-/** One payment to another network has a limit, and the form says so before the review. */
-async function tooMuch(page, button, shot, go) {
+/** A payment to another network has no limit of its own: 20,000 can be reviewed as it is. */
+async function large(page, button, shot, go) {
   await go("/exit?amount=20000");
   await button("Receive USDC on Stellar").click(long);
   await page.getByRole("dialog").getByRole("button", { name: /^Base/ }).click();
   await page.getByLabel("Your address on Base").fill(THERE);
-  await page.getByText(/one payment to another network can be at most/).waitFor(long);
-  if (await button("Review sale").isEnabled()) errors.push("a payment above the limit can be reviewed");
-  await shot("2-too-much-away");
-  await button(/^Sell [\d,]+ BENJI$/).click(long);
   await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Review sale" && !b.disabled), null, long);
-  say("a payment above the limit is stopped before the review");
+  await shot("2-large-away");
+  say("20,000 can be sent to another network");
 }
 
 /** Sends 2 USDC on from a finished sale and waits until Circle has delivered it. */
@@ -149,7 +146,7 @@ async function trade({ page, shot, button, go }) {
   await menu.getByText("Refilled").waitFor(long);
   say("account menu copies and refills");
 
-  await tooMuch(page, button, shot, go);
+  await large(page, button, shot, go);
   await go("/exit?amount=9000");
   await sellAway(page, button, shot, "Arbitrum");
   await page.getByRole("link", { name: "See the receipt of the sale" }).click();

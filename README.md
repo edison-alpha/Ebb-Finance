@@ -74,7 +74,7 @@ This part is a design. No issuer has agreed to it yet.
 | The six funds (BENJI, USTBL, USDY, USTRY, CETES, TESOURO) and their issuers (`mock_issuer`, `mock_funds`) | Our own testnet versions, with the tickers and logos of real funds on Stellar and a fixed price of 1 USDC. The real issuers are not involved. Stand-ins approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
 | Contract tests against real tokens | The tests also run Ebb against copies of eight real funds from mainnet (BENJI, USDY, USTRY, CETES, TESOURO, KTB, GILTS, EUROB), with Circle's real USDC, their issuers' real rules and real holders' balances. Only the signatures and the place where the fund takes shares back are pretended. See [`contracts/tests/src/mainnet.rs`](contracts/tests/src/mainnet.rs) |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
-| USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. The app and SDK send at most 10,000 USDC at a time, so that one visitor cannot empty the reserve. The contract itself only refuses what the reserve cannot cover. On mainnet the pairs would trade Circle's USDC, and the swap, the reserve and the limit would go |
+| USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. A payment can be as large as the reserve. On mainnet the pairs would trade Circle's USDC, and the swap and the reserve would go |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
 
 ## Sold on Stellar, paid out on seven networks
@@ -100,7 +100,7 @@ Each of them sent between 4,998.35 and 4,999.50 USDC. Circle may keep all of the
 
 The buyers' money goes straight from the book to the desk. A trading firm's discount shrinks with every second the fund stays closed, so the seller signs a minimum, never an exact amount.
 
-On testnet one payment can be at most 10,000 USDC. Above that the app says so before the review, and offers to sell less or to pay out on Stellar. The API watches the reserve, refills it by itself and shows it at [`/health`](https://api.ebb.eaco1.xyz/health); the Proof page shows it too.
+A payment has no limit of its own. On testnet it cannot be more than the reserve holds: above that the app says so before the review, and offers to sell less or to pay out on Stellar. The API watches the reserve, refills it by itself and shows it at [`/health`](https://api.ebb.eaco1.xyz/health); the Proof page shows it too.
 
 Orders that wait for a buyer are paid on Stellar. The contract only takes networks with Ethereum-style addresses: on any other, an address of 20 bytes would belong to nobody.
 
@@ -181,7 +181,7 @@ The web app talks to `https://api.ebb.eaco1.xyz`. For your own API set `NEXT_PUB
 
 - **The issuers are stand-ins.** `mock_issuer` and `mock_funds` play the companies behind the funds. No real issuer is involved.
 - **The first buyers are our test accounts.** `apps/api` keeps them in line, so that a visitor always finds somebody.
-- **One payment to another network is at most 10,000 USDC on testnet**, and never more than the reserve holds. The rest can be received on Stellar.
+- **On testnet, a payment to another network cannot be more than our reserve holds.** The rest can be received on Stellar.
 - **Not audited.** Do not use this with real money.
 - **Regulation is the largest risk.** The BENJI prospectus says transfers between holders are not a public market. Trading at the fund's own price avoids part of the problem, but introducing buyers and sellers can still need a licence.
 - **A real fund has to agree.** BENJI only moves between approved wallets, so its transfer agent would have to approve Ebb's contract, and to take shares back from it for `cash_in`.

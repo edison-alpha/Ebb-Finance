@@ -1,6 +1,6 @@
 "use client";
 
-import { type Attempt, arrivalUrl, attempt, codeHashes, type EbbError, lastReport, MAX_PAYOUT, type NetworkId, networks, payoutReserve } from "@ebb/sdk";
+import { type Attempt, arrivalUrl, attempt, codeHashes, type EbbError, lastReport, type NetworkId, networks, payoutReserve } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
@@ -221,7 +221,7 @@ function Reserve() {
   const { value, failed } = useLoaded(readReserve);
   return (
     <span className="tabular block pt-2">
-      {value === undefined ? (failed ? "We could not read its reserve." : "Reading its reserve…") : <>Its reserve holds <span className="font-medium text-text">{money(value, 0)} USDC</span> right now. The app sends at most {money(MAX_PAYOUT, 0)} at a time.</>}
+      {value === undefined ? (failed ? "We could not read its reserve." : "Reading its reserve…") : <>Its reserve holds <span className="font-medium text-text">{money(value, 0)} USDC</span> right now.</>}
     </span>
   );
 }
