@@ -1,6 +1,8 @@
 # Ebb
 
-![Ebb: your fund is closed, get paid anyway. A white wave with coins on it.](docs/images/banner.png)
+<img width="1734" height="907" alt="fb6e367a-66a0-469e-9185-fee6ad42f803 (2)" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
+
+[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) [![Proof](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
 
 **Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** What no buyer takes, the fund itself pays for when it opens.
 
@@ -8,7 +10,7 @@ Funds only pay you back in office hours. On Ebb you sell on a Friday night, in o
 
 [**Open the app**](https://ebb-finance-six.vercel.app) · [**Break a sale yourself**](https://ebb-finance-six.vercel.app/proof) (no wallet needed) · [**Real orders on mainnet**](https://ebb-finance-six.vercel.app/live) · [**See the proof**](#proof) · [**Read the code**](contracts/)
 
-[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) [![Proof](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
+![Ebb: your fund is closed, get paid anyway. A white wave with coins on it.](docs/images/banner.png)
 
 | [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) |
 | --- | --- | --- | --- | --- |
@@ -407,8 +409,8 @@ You can try six of these yourself on the [Proof page](https://ebb-finance-six.ve
 | Suite | Passing |
 | --- | --- |
 | [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 520 |
-| SDK | 79 |
-| Server | 27 |
+| [SDK](packages/sdk/test) | 80 |
+| [Server](apps/api/test) | 27 |
 | [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 381 of 386 |
 
 [Every run is on GitHub](https://github.com/edison-alpha/Ebb-Finance/actions).
@@ -527,7 +529,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 | **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet. [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time |
-| **Code quality** | [626 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
+| **Code quality** | [627 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
 
@@ -581,6 +583,8 @@ apps/api/         signs the prices, keeps demo buyers in line, keeps history
 evidence/         the 120-day replay, with its scripts and data
 docs/             which screen calls what, and all errors
 ```
+
+Each part has its own guide: [contracts](contracts/README.md), [SDK](packages/sdk/README.md), [server](apps/api/README.md), and [how the app talks to the contracts](docs/API-CONTRACT.md).
 
 ## With a real fund
 

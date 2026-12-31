@@ -1,5 +1,6 @@
 import deployment from "@ebb/sdk/deployment.json";
 import { demoLines } from "@ebb/sdk/funds";
+import { quoteAt } from "@/lib/app/model";
 
 const onExplorer = (id: string) => `${deployment.network.explorer}/contract/${id}`;
 
@@ -40,7 +41,7 @@ export const stage = { short: "Stellar test network", long: "The contracts are r
 export const navLinks = [
   { label: "Live", href: links.live },
   { label: "How it works", href: links.how },
-  { label: "Pricing", href: links.protocol },
+  { label: "Proof", href: links.record },
   { label: "For buyers", href: links.buyers },
   { label: "Safety", href: links.safety },
   { label: "FAQ", href: links.faq },
@@ -89,6 +90,8 @@ export const demoBids = [
 ];
 /** The example on the landing page is always sold on a Friday evening: 88 hours before the fund would have paid. */
 export const DEMO_WAIT = 88 / 24;
+/** What the example of 10,000 BENJI brings, wherever the page shows it. */
+export const EXAMPLE_OUT = quoteAt(10_000, demoBids, DEMO_WAIT, NAV).out;
 
 /** Four months of BENJI orders on Stellar mainnet, read by the scripts in /evidence. */
 export const market = { sellers: 98, buyers: 162, overlapped: 76, small: 70, smallFilled: 38, days: 120 } as const;

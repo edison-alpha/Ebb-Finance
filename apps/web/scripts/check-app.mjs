@@ -398,7 +398,7 @@ async function live({ page, shot, button, go }) {
   await page.getByText("Sold completely: 38").waitFor(long);
   await shot("8-live");
   await go("/home");
-  await page.getByText(/(Right now .* waiting to leave|Nobody is waiting for the real) BENJI/).waitFor(long);
+  await page.getByText(/(Right now .* waiting to leave|In the last five days, .* to leave|everyone who was waiting for) BENJI/).waitFor(long);
   await page.getByRole("link", { name: "See who is waiting" }).click();
   await page.waitForURL("**/live");
   say("the real BENJI line is read");

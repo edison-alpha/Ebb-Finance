@@ -3,8 +3,9 @@
 import { type PointerEvent, type ReactNode } from "react";
 import { TideBids } from "@/components/sections/match-art";
 import { Compliance, PricingChart, Route, Sdk } from "@/components/sections/protocol-art";
+import { links } from "@/lib/site";
 
-function Card({ title, body, planned, className = "", children }: { title: string; body: string; planned?: boolean; className?: string; children: ReactNode }) {
+function Card({ title, body, className = "", children }: { title: string; body: ReactNode; className?: string; children: ReactNode }) {
   // A soft light follows the pointer across the card.
   const glow = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -16,10 +17,7 @@ function Card({ title, body, planned, className = "", children }: { title: strin
     <article data-card onPointerMove={glow} className={`spotlight flex min-w-0 flex-col justify-between gap-9 rounded-card border border-line bg-white p-6 sm:p-8 ${className}`}>
       <div className="flex flex-1 flex-col justify-center">{children}</div>
       <div className="flex flex-col gap-2">
-        <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[22px] tracking-[-0.03em]">
-          {title}
-          {planned && <span className="text-[13px] font-medium tracking-normal text-[#8a4b08]">Planned, not built yet</span>}
-        </h3>
+        <h3 className="text-[22px] tracking-[-0.03em]">{title}</h3>
         <p className="max-w-[56ch] text-[15px] leading-[1.55] text-muted">{body}</p>
       </div>
     </article>
@@ -64,10 +62,9 @@ export function Protocol() {
             <Route />
           </Card>
           <Card
-            planned
             className="lg:col-span-2"
             title="Built into other apps"
-            body="A few lines of code will let a wallet or a fund’s own site offer the same sale."
+            body={<>Our SDK for TypeScript lets a wallet or a fund’s own site offer the same sale. This app runs on it. It is <a href={links.sdk} target="_blank" rel="noreferrer" className="text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">in our repository</a>, not on npm yet.</>}
           >
             <Sdk />
           </Card>
