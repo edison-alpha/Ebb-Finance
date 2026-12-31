@@ -71,6 +71,41 @@
       "code": "UKTBL",
       "name": "Spiko",
       "token": "CD3JZLHOLS4LIABOLOOVE3XVWP3CVVMGTBXY6YXYFDKKHY573XTF4CTQ"
+    },
+    {
+      "code": "eurSAFO",
+      "name": "Spiko and Amundi",
+      "token": "CCX2CYXCCD6S2JGR4EXHWF6WSUAYWAGBHEONQYXBUSUQT4CTCSULZOI3"
+    },
+    {
+      "code": "gbpSAFO",
+      "name": "Spiko and Amundi",
+      "token": "CBHRETBU4K2U4ZFWT6QFYARCZ2L3I2NWQBTCGQLMMFBG3GYCVUU2SB74"
+    },
+    {
+      "code": "chfSAFO",
+      "name": "Spiko and Amundi",
+      "token": "CDCSIL3TPLYXRMNELVHUUIVLE2XLKZB6E7NGI5I5BHMEVFMLNG5A6TGW"
+    },
+    {
+      "code": "eurSPKCC",
+      "name": "Spiko",
+      "token": "CD7ZCHG2N5NFEJY5JQS3A5RWIVJYGWXOFI7X2YOQPAZV5GMBRNUZK6A2"
+    },
+    {
+      "code": "GILTS",
+      "name": "Etherfuse",
+      "token": "CBVNIKYPGYM3ORXZ4M4T44JIM6EC7UGPSCRSPG6EHNPSOD2YGUPIMSXO"
+    },
+    {
+      "code": "EUROB",
+      "name": "Etherfuse",
+      "token": "CAIDII76NEFEZ7UZ5DJUVU4MFFV3KRXEPYUG7RF3V2GIIMW6ZDEYMWM3"
+    },
+    {
+      "code": "deJTRSY",
+      "name": "Janus Henderson and Centrifuge",
+      "token": "CAD3Y7FCDAQVBABO3XCDEAZP2FUL4QNPSOLW4YA4XXLFHPGNC4MCXTWV"
     }
   ],
   "people": {
