@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Geologica } from "next/font/google";
 import type { ReactNode } from "react";
+import { Connection } from "@/components/connection";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { Splash } from "@/components/motion/splash";
 import "./globals.css";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <Splash />
         <SmoothScroll>{children}</SmoothScroll>
+        <Connection />
       </body>
     </html>
   );

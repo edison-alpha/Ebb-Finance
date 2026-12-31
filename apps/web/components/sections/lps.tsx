@@ -32,7 +32,7 @@ export function ForBuyers() {
           </dl>
           <p className="max-w-[54ch] text-[15px] leading-[1.55] text-white/70">
             Lending markets can use Ebb too: a loan that goes bad on a Sunday is repaid from people who want in.{" "}
-            <Link href={links.lend} className="relative text-aqua underline underline-offset-4 after:absolute after:-inset-y-3 after:inset-x-0">See it on the safety page</Link>
+            <Link href={links.lend} className="relative text-aqua underline underline-offset-4 after:absolute after:-inset-y-3 after:inset-x-0">See what a lender sees</Link>
           </p>
           <p className="text-[14px] leading-[1.55] text-white/60">
             Our replay of {market.days} days of real orders for BENJI, a fund on Stellar, up to 30 December 2026.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap } from "@/lib/gsap";
 
 export type SceneHandle = {
@@ -15,7 +15,7 @@ type Props<P> = {
   load: () => Promise<{ default: SceneFactory<P> }>;
   params: P;
   /** Still picture for reduced motion, no WebGL, and the moment before the scene is ready. */
-  still: string;
+  still: string | ReactNode;
   alt: string;
   priority?: boolean;
   className?: string;
@@ -80,7 +80,8 @@ export function SceneCanvas<P>({ load, params, still, alt, priority, className =
 
   return (
     <div ref={host} role="img" aria-label={alt} className={`relative ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {typeof still !== "string" ? <div className={`absolute inset-0 transition-opacity delay-500 duration-0 ${live ? "opacity-0" : ""}`}>{still}</div> : (
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={still}
         alt=""
@@ -88,6 +89,7 @@ export function SceneCanvas<P>({ load, params, still, alt, priority, className =
         loading={priority ? "eager" : "lazy"}
         className={`absolute inset-0 size-full object-cover transition-opacity delay-500 duration-0 ${live ? "opacity-0" : ""}`}
       />
+      )}
       <canvas ref={canvas} className={`absolute inset-0 size-full transition-opacity duration-500 ${live ? "" : "opacity-0"}`} />
     </div>
   );

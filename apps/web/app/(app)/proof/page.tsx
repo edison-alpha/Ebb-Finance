@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Action, Badge, Hash, Panel } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
 import { ProofTabs } from "@/components/app/proof-tabs";
-import { Lend } from "@/components/app/lend";
+import { LoanProof } from "@/components/app/lend";
 import { Robot, useRuns } from "@/components/app/robot";
 import { TideRim } from "@/components/motion/tide-edge";
 import { client, sayError, serverHealth } from "@/lib/app/store";
@@ -373,7 +373,7 @@ export default function ProofPage() {
       <ProofTabs />
       <BadSale />
       <Robot />
-      {lend && <Lend />}
+      {lend && <LoanProof />}
       <Waterline />
       <RealFund />
       <FullRun />

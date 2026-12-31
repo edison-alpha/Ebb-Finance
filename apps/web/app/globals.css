@@ -412,3 +412,94 @@ html.lenis body {
     height: auto;
   }
 }
+
+/* The buoy of the offline message. */
+@media (prefers-reduced-motion: no-preference) {
+  .buoy {
+    transform-origin: 60px 88px;
+    animation: bob 3.2s ease-in-out infinite;
+  }
+  .sea {
+    animation: sea 3.6s linear infinite;
+  }
+  .sea-far {
+    animation-duration: 6s;
+    animation-direction: reverse;
+  }
+  .signal {
+    animation: signal 1.8s ease-in-out infinite;
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(7deg);
+  }
+}
+@keyframes sea {
+  to {
+    transform: translateX(80px);
+  }
+}
+@keyframes signal {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+/* The slider of the depth check. */
+.depth-range {
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #6b59ff var(--at), #323232 var(--at));
+  }
+  &::-moz-range-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #6b59ff var(--at), #323232 var(--at));
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border: 7px solid #ffffff;
+    border-radius: 50%;
+    background: #4a36f0;
+    transition: scale 0.2s var(--ease-ebb);
+  }
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border: 7px solid #ffffff;
+    border-radius: 50%;
+    background: #4a36f0;
+  }
+  &:active::-webkit-slider-thumb {
+    scale: 1.15;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signal-soft {
+    animation: signal-soft 1.4s ease-in-out infinite;
+  }
+}
+@keyframes signal-soft {
+  50% {
+    opacity: 0.45;
+  }
+}

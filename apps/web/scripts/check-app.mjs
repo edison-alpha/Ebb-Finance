@@ -17,7 +17,7 @@ const say = (text) => console.log(`${((performance.now() - start) / 1000).toFixe
 async function visit(job) {
   const page = await (await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
   // Circle answers 404 until it has seen a payment, and the app then asks again. GitHub does until the robot's first run.
-  page.on("console", (m) => m.type() === "error" && !(/circle\.com|robot\/runs\.json/.test(m.location().url) && m.text().includes("404")) && errors.push(`${m.text()} ${m.location().url}`));
+  page.on("console", (m) => m.type() === "error" && !m.text().includes("ERR_INTERNET_DISCONNECTED") && !(/circle\.com|robot\/runs\.json/.test(m.location().url) && m.text().includes("404")) && errors.push(`${m.text()} ${m.location().url}`));
   page.on("pageerror", (e) => errors.push(String(e)));
   const shot = (name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
   const button = (name) => page.getByRole("button", { name, exact: false });
@@ -343,26 +343,62 @@ async function safety({ page, shot, button, go }) {
 
 /** A loan from the page's own test account, until it goes bad and is liquidated. No wallet. */
 async function lending({ page, shot, button, go }) {
-  await go("/proof#lend");
-  await page.getByText("Selling 10,000 BENJI right now:").waitFor(long);
+  await go("/lenders");
+  await page.getByText("Selling 10,000 BENJI right now would bring").waitFor(long);
+  await page.getByText("100%", { exact: true }).waitFor(long);
+  await shot("12-lenders");
+  // More than anybody is bidding for, and then only at the full price.
+  await button("1,000,000 shares").click();
+  await page.getByText("Selling 1,000,000 BENJI right now would bring").waitFor(long);
+  await page.getByText("with no buyer right now").waitFor(long);
+  await page.getByText(/off on average/).waitFor(long);
+  await shot("12-lenders-million");
+  await button("None").click();
+  await page.getByText(/off on average/).waitFor({ state: "detached", ...long });
   await button("Borrow against 100 BENJI").click(long);
-  await page.getByText("Within its limit").waitFor({ timeout: 90_000 });
+  await page.getByText("Within its limit", { exact: true }).waitFor({ timeout: 90_000 });
   if (await button("Liquidate it").isEnabled()) errors.push("a good loan can be liquidated");
   await shot("12-loan");
   // The loan has to survive a reload.
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByText("Over its limit").waitFor({ timeout: 150_000 });
+  await page.getByText("Over its limit", { exact: true }).waitFor({ timeout: 150_000 });
   await shot("12-loan-bad");
   await button("Liquidate it").click(long);
   await page.getByText(/^Sold 100 BENJI through Ebb\..*Bad debt: 0\.$/).waitFor(long);
   await shot("12-liquidated");
   await button("Try another loan").click();
   await button("Borrow against 100 BENJI").click(long);
-  await page.getByText("Within its limit").waitFor({ timeout: 90_000 });
+  await page.getByText("Within its limit", { exact: true }).waitFor({ timeout: 90_000 });
   await button("Repay it").click(long);
   await page.getByText(/the 100 BENJI are yours again/).waitFor(long);
   say("a loan went bad and was liquidated, and another one repaid");
-  await phone(page, shot, go, ["/proof"]);
+  await phone(page, shot, go, ["/lenders", "/proof"]);
+}
+
+/** The internet goes away and comes back, in the app and on the landing page. */
+async function offline({ page, shot, button, go }) {
+  await go("/home");
+  const card = page.getByText("No internet connection");
+  await page.context().setOffline(true);
+  await card.waitFor(long);
+  await page.waitForTimeout(900);
+  await shot("13-offline");
+  await button("Try now").click();
+  await page.getByText("Looking…").waitFor(long);
+  await button("Hide").click();
+  await button("You are offline").click();
+  await card.waitFor(long);
+  await page.context().setOffline(false);
+  await page.getByText("You are back online").waitFor(long);
+  await shot("13-back");
+  await page.getByText("You are back online").waitFor({ state: "detached", ...long });
+  await page.goto(WEB, { waitUntil: "load" });
+  await page.waitForTimeout(1_500);
+  await page.context().setOffline(true);
+  await card.waitFor(long);
+  await page.context().setOffline(false);
+  await page.getByText("You are back online").waitFor(long);
+  say("the app says when the internet is away, and when it is back");
 }
 
 /** A server of the network still answers with what was true before the last transaction. The app must not believe it. */
@@ -496,7 +532,7 @@ async function phone(page, shot, go, paths) {
 }
 
 const only = process.env.EBB_ONLY?.split(",");
-await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, lending, live, everyFund, prices].filter((job) => !only || only.includes(job.name)).map(visit));
+await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, lending, offline, live, everyFund, prices].filter((job) => !only || only.includes(job.name)).map(visit));
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

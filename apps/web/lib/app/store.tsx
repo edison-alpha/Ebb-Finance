@@ -5,6 +5,7 @@ import deployment from "@ebb/sdk/deployment.json";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type Bid, FEE_BPS, type Order, type Trade, worthThen } from "./model";
 import { clearToast, toast } from "./toast";
+import { checkConnection, useOnline } from "./use-online";
 import { letGo, type Wallet, walletSigner } from "./wallets";
 
 /** The contracts on the test network. */
@@ -268,6 +269,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       save(SEEN, next);
       setOffline(!prices[at.fund.code] ? "The fund’s price is out of date, so sales are paused until a new one arrives." : null);
     } catch {
+      // It may be this device and not the network of Stellar.
+      void checkConnection();
       if (mine === turn.current) setOffline("The Stellar test network does not answer right now. We keep trying. Until then, the figures may be old.");
     }
   }, [at]);
@@ -278,13 +281,14 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   }, [read]);
 
   const here = session !== null;
+  const online = useOnline();
   useEffect(() => {
-    if (!here) return;
+    if (!here || !online) return;
     void refresh(address, true);
     let n = 0;
     const id = setInterval(() => document.visibilityState === "visible" && void refresh(address, ++n % ALL_EVERY > 0), EVERY);
     return () => clearInterval(id);
-  }, [here, address, refresh]);
+  }, [here, online, address, refresh]);
 
   // Payments to other networks are followed on every page, until Circle has delivered them.
   const travelling = (session?.payouts ?? []).filter((p) => !p.failed && (!p.arrived || p.got === undefined)).map((p) => p.tx).join();
@@ -395,7 +399,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     trades,
     opening,
     step,
-    problem: problem ?? offline,
+    // Without internet, the message that floats over the page says enough.
+    problem: problem ?? (online ? offline : null),
 
     connect: () =>
       setUp("Setting up your account…", async () => {

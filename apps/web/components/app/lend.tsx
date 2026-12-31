@@ -1,11 +1,16 @@
 "use client";
 
-import { borrow, borrowLimit, type Depth, depth, type Ebb, EbbError, isHealthy, keySigner, type LendTerms, lendTerms, type Liquidation, liquidate, type Loan, loanOf, newSecret, owedAt, repay } from "@ebb/sdk";
+import { borrow, borrowLimit, EbbError, isHealthy, keySigner, type LendTerms, lendTerms, type Liquidation, liquidate, type Loan, loanOf, newSecret, owedAt, repay } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
+import { CheckIcon } from "@moebicon/pro/icons/check";
+import { motion } from "motion/react";
+import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { ease } from "@/components/app/moves";
 import { useRuns } from "@/components/app/robot";
-import { Action, Badge, Hash, Panel, Segmented, Skeleton } from "@/components/app/ui";
-import { money, pctText } from "@/lib/app/model";
+import { Action, Badge, Hash, Panel, Skeleton } from "@/components/app/ui";
+import { EbbMark, FundToken } from "@/components/icons/brand";
+import { money } from "@/lib/app/model";
 import { client, sayError } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 import { links } from "@/lib/site";
@@ -17,7 +22,6 @@ const READ_EVERY = 15_000;
 const LOAN_EVERY = 4_000;
 /** The demo account and its open loan, kept in this browser. A new market starts empty. */
 const KEPT = `ebb-lend-v1-${client.at.lend?.slice(0, 12)}`;
-const sizes = ["10000", "50000", "250000"] as const;
 
 type Kept = { secret?: string; loan?: string; tx?: string };
 const load = (): Kept => {
@@ -30,74 +34,65 @@ const load = (): Kept => {
 
 const whole = (n: number) => money(n, Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2);
 
-/** Shares per kind of buyer, and what trading firms ask off the full price on average, in basis points. The contract answers in USDC. */
-function split(d: Depth) {
-  const people = d.atNav / d.nav;
-  const firms = d.sellable - people;
-  return { people, firms, left: d.shares - d.sellable, off: firms > 0.005 ? Math.max(0, (1 - d.discounted / (firms * d.nav)) * 10_000) : 0 };
-}
-
-/** What the contract says some shares would fetch at this moment. */
-function ExitDepth({ terms }: { terms?: LendTerms }) {
-  const [size, setSize] = useState<(typeof sizes)[number]>("10000");
-  const [read, setRead] = useState<{ size: string; depth?: Depth; failed?: boolean }>({ size: "" });
-  const most = terms?.maxDiscountBps;
+/** The terms of the demo market. They never change, so one good answer is enough. */
+function useTerms() {
+  const [terms, setTerms] = useState<LendTerms>();
   useEffect(() => {
-    if (most === undefined) return;
     let here = true;
-    const ask = () => {
-      if (document.visibilityState !== "visible") return;
-      depth(client, Number(size), most).then(
-        (d) => here && setRead({ size, depth: d }),
-        () => here && setRead((old) => (old.size === size ? { ...old, failed: true } : { size, failed: true })),
-      );
-    };
-    ask();
-    const id = setInterval(ask, READ_EVERY);
+    let timer: ReturnType<typeof setTimeout>;
+    const read = () => lendTerms(client).then((t) => here && setTerms(t), () => here && (timer = setTimeout(read, 5_000)));
+    void read();
     return () => {
       here = false;
-      clearInterval(id);
+      clearTimeout(timer);
     };
-  }, [size, most]);
-  const d = read.size === size ? read.depth : undefined;
-  const s = d && split(d);
-  const parts = s ? [
-    { of: s.people, color: "bg-mint", text: "to people who want in, at full price" },
-    { of: s.firms, color: "bg-brand", text: `to trading firms, ${pctText(s.off)} off` },
-    { of: s.left, color: "bg-raised", text: "with no buyer right now" },
-  ].filter((p) => p.of >= 0.01) : [];
+  }, []);
+  return terms;
+}
 
+/** Runs empty while the debt climbs to its limit, and glows once it is over. */
+function Countdown({ part, seconds, bad }: { /** What is left, 0 to 1. */ part: number; seconds: number; bad: boolean }) {
+  const around = 2 * Math.PI * 52;
   return (
-    <section className="flex flex-col">
-      <h3 className="text-[17px] font-medium">What the shares would fetch now</h3>
-      <p className="pb-4 text-[14px] text-muted">A lender can ask this before it lends. Read from the contract every 15 seconds.</p>
-      <Segmented label="How many BENJI" value={size} onChange={setSize} options={sizes.map((value) => ({ value, label: money(Number(value), 0) }))} />
-      <div className="pt-5" aria-live="polite">
-        {d ? (
-          <>
-            <p className="text-[17px] leading-snug">Selling {money(d.shares, 0)} BENJI right now:</p>
-            <div aria-hidden className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full">
-              {parts.map((p) => <span key={p.text} className={p.color} style={{ flex: `${p.of} 0 4px` }} />)}
-            </div>
-            <ul className="pt-3">
-              {parts.map((p) => (
-                <li key={p.text} className="grid grid-cols-[10px_84px_minmax(0,1fr)] items-baseline gap-x-2.5 py-1.5 text-[15px]">
-                  <span aria-hidden className={`size-2.5 rounded-full ${p.color}`} />
-                  <span className="tabular font-medium">{whole(p.of)}</span>
-                  <span className="text-muted">{p.text}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="pt-2 text-[14px] text-muted">Nothing more than {(most! / 100).toLocaleString("en-US")}% off counts here. Orders are promises: a buyer can still cancel.{read.failed && " We could not read it again just now, so this is the last answer."}</p>
-          </>
-        ) : read.failed && read.size === size ? (
-          <p role="alert" className="text-[15px] text-bad">We could not read it from the contract. We keep trying.</p>
-        ) : (
-          <Skeleton className="h-[150px] w-full" />
-        )}
+    <div className="relative grid size-[148px] shrink-0 place-items-center">
+      <svg aria-hidden viewBox="0 0 120 120" className={`absolute inset-0 -rotate-90 ${bad ? "signal-soft" : ""}`}>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--color-raised)" strokeWidth="9" />
+        <circle cx="60" cy="60" r="52" fill="none" stroke={bad ? "var(--color-warn)" : "#6b59ff"} strokeWidth="9" strokeLinecap="round" strokeDasharray={around} strokeDashoffset={bad ? 0 : around * (1 - part)} className="transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none" />
+      </svg>
+      <p className="text-center leading-tight">
+        {bad ? <span className="text-[17px] font-medium text-warn">Over the<br />limit</span> : <><span className="tabular block text-[40px] font-light leading-none tracking-[-0.04em]">{seconds}</span><span className="text-[13px] text-muted">{seconds === 1 ? "second" : "seconds"} left</span></>}
+      </p>
+    </div>
+  );
+}
+
+/** Where the money of a liquidation went, to scale. */
+function Flow({ l }: { l: Liquidation }) {
+  const parts = [
+    { name: "Debt repaid", usdc: l.repaid, color: "bg-[#6b59ff]" },
+    { name: "Back to the borrower", usdc: l.toOwner, color: "bg-[#0fae79]" },
+  ];
+  return (
+    <div className="pb-4">
+      <div aria-hidden className="flex items-center gap-3">
+        <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4, ease }}><FundToken code="BENJI" size={44} /></motion.span>
+        <span className="dash-flow h-[3px] flex-1 rounded-full" />
+        <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4, ease, delay: 0.15 }} className="grid size-14 place-items-center rounded-full bg-brand text-white"><EbbMark size={28} /></motion.span>
+        <span className="dash-flow h-[3px] flex-1 rounded-full" />
+        <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4, ease, delay: 0.3 }}><img src="/icons/usdc.svg" alt="" width={44} height={44} /></motion.span>
       </div>
-      <a href={`${links.docs}#how-lenders-use-this`} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center self-start pt-3 text-[14px] font-medium text-link hover:underline">How lenders use this</a>
-    </section>
+      <div aria-hidden className="flex gap-1 pt-5">
+        {parts.map((p, i) => <motion.span key={p.name} initial={{ width: 0 }} animate={{ width: `${(p.usdc / (l.repaid + l.toOwner)) * 100}%` }} transition={{ duration: 0.9, ease, delay: 0.45 + i * 0.25 }} className={`h-3.5 rounded-full ${p.color}`} />)}
+      </div>
+      <dl className="flex justify-between gap-4 pt-3">
+        {parts.map((p) => (
+          <div key={p.name} className="last:text-right">
+            <dt className="flex items-center gap-2 text-[13px] text-muted"><span aria-hidden className={`size-2 rounded-full ${p.color}`} />{p.name}</dt>
+            <dd className="tabular text-[24px] font-light tracking-[-0.03em]">{money(p.usdc)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -112,7 +107,13 @@ function outcome(l: Liquidation) {
   return `Sold ${whole(l.shares)} BENJI through Ebb. ${buyers} ${debt} ${money(l.toOwner)} USDC went back to the borrower. Bad debt: ${l.badDebt > 0 ? `${money(l.badDebt)} USDC` : "0"}.`;
 }
 
-type Ended = { text: string; tx?: string; good: boolean };
+type Ended = { text: string; tx?: string; good: boolean; l?: Liquidation };
+
+const stages = [
+  { title: "Leave shares, take USDC", body: "The market asks Ebb what the shares would fetch, and never lends more than that." },
+  { title: "The debt passes its limit", body: "Interest runs. Here it runs very fast, so you only wait about a minute." },
+  { title: "Ebb sells the shares", body: "All of them in one transaction, to the people in line. The lender is repaid, and the rest goes back to the borrower." },
+];
 
 /** A loan of the visitor's own, from a test account that this page makes. */
 function TryIt({ terms }: { terms?: LendTerms }) {
@@ -200,7 +201,7 @@ function TryIt({ terms }: { terms?: LendTerms }) {
   };
   const sell = () => run("Selling the shares through Ebb…", async () => {
     const sent = await liquidate(client, me(), id!);
-    finish({ text: outcome(sent.value), tx: sent.hash, good: sent.value.badDebt === 0 });
+    finish({ text: outcome(sent.value), tx: sent.hash, good: sent.value.badDebt === 0, l: sent.value });
   });
   const payBack = () => run("Paying it back…", async () => {
     // It still grows until the network settles this. What is left over comes back at once.
@@ -212,6 +213,10 @@ function TryIt({ terms }: { terms?: LendTerms }) {
   const room = debt !== undefined && limit ? limit - debt : undefined;
   const seconds = room !== undefined && loan && terms ? Math.ceil((room / (loan.debt * terms.rate)) * 60) : 0;
 
+  // The ring starts full when the loan does.
+  const part = room !== undefined && loan && limit ? Math.min(1, Math.max(0, room / Math.max(0.01, limit - loan.debt))) : 0;
+  const stage = ended ? 3 : !loan ? 0 : healthy ? 1 : 2;
+
   let body: ReactNode;
   if (!terms || !kept || (limit === undefined && !ended)) body = <Skeleton className="h-[210px] w-full" />;
   else if (ended) {
@@ -219,7 +224,8 @@ function TryIt({ terms }: { terms?: LendTerms }) {
       <>
         <div role="status">
           <Badge tone={ended.good ? "good" : "warn"}>{ended.good ? "Loan closed" : "Closed with bad debt"}</Badge>
-          <p className="pt-3 text-[16px] leading-[1.55]">{ended.text}</p>
+          {ended.l && <div className="pt-5"><Flow l={ended.l} /></div>}
+          <p className={`text-[15px] leading-[1.55] ${ended.l ? "border-t border-line pt-4 text-muted" : "pt-3"}`}>{ended.text}</p>
           {ended.tx && <p className="pt-3 text-[14px] text-muted">On the public record: <Hash value={ended.tx} /></p>}
         </div>
         <Action tone="paper" onClick={() => setEnded(undefined)} className="mt-auto w-full">Try another loan</Action>
@@ -229,16 +235,17 @@ function TryIt({ terms }: { terms?: LendTerms }) {
     body = (
       <>
         <div>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-[14px] text-muted">Debt</p>
-            <Badge tone={healthy ? "good" : "warn"}>{healthy ? "Within its limit" : "Over its limit"}</Badge>
+          <Badge tone={healthy ? "good" : "warn"}>{healthy ? "Within its limit" : "Over its limit"}</Badge>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-4 py-5">
+            <Countdown part={part} seconds={Math.max(0, seconds)} bad={!healthy} />
+            <div className="min-w-[170px] flex-1">
+              <p className="text-[14px] text-muted">Debt</p>
+              <p className="tabular whitespace-nowrap text-[clamp(32px,3.6vw,44px)] font-light leading-tight tracking-[-0.04em]">{money(debt, 3)} <span className="text-[17px] tracking-normal text-muted">USDC</span></p>
+              <p className="tabular pt-1 text-[14px] text-muted">Limit {money(limit!)} USDC<br />DEMO rate, {(terms.rate * 100).toLocaleString("en-US")}% a minute</p>
+            </div>
           </div>
-          <p className="tabular text-[clamp(34px,4vw,46px)] font-light leading-tight tracking-[-0.04em]">{money(debt, 3)} <span className="text-[18px] tracking-normal text-muted">USDC</span></p>
-          <p className="text-[13px] text-muted">DEMO rate, {(terms.rate * 100).toLocaleString("en-US")}% a minute</p>
-          <p className="pt-4 text-[15px]">
-            {healthy
-              ? <>The limit is <span className="tabular">{money(limit!)}</span> USDC. {seconds > 0 ? <>The debt passes it in about <span className="tabular whitespace-nowrap">{seconds} seconds</span>.</> : "The debt has just passed it. The contract is about to say so."}</>
-              : <>The debt is over the limit of <span className="tabular">{money(limit!)}</span> USDC. Anybody may now have the {SHARES} BENJI sold.</>}
+          <p className="text-[15px]">
+            {healthy ? "Nobody can touch the shares while the debt is within its limit." : <>Now anybody may have the {SHARES} BENJI sold. Go on, be the lender.</>}
           </p>
           {kept.tx && <p className="pt-2 text-[14px] text-muted">The loan on the public record: <Hash value={kept.tx} /></p>}
         </div>
@@ -252,6 +259,7 @@ function TryIt({ terms }: { terms?: LendTerms }) {
     body = (
       <>
         <div>
+          <div className="flex items-center gap-3 pb-5"><FundToken code="BENJI" size={44} /><p className="text-[17px] font-medium leading-snug">{SHARES} BENJI <span className="block text-[14px] font-normal text-muted">Your security for the loan</span></p></div>
           <p className="text-[14px] text-muted">You can borrow up to</p>
           <p className="tabular text-[clamp(34px,4vw,46px)] font-light leading-tight tracking-[-0.04em]">{money(limit!)} <span className="text-[18px] tracking-normal text-muted">USDC</span></p>
           <p className="pt-1 text-[15px]">{terms.ltv * 100}% of the full price, and no more than Ebb can sell the shares for right now.</p>
@@ -263,13 +271,29 @@ function TryIt({ terms }: { terms?: LendTerms }) {
   }
 
   return (
-    <section className="flex flex-col rounded-[22px] bg-paper p-5 sm:p-6">
-      <h3 className="text-[17px] font-medium">Try it</h3>
-      <p className="pb-4 text-[14px] text-muted">With a test account that this page makes for you. No wallet needed.</p>
-      <div className="flex min-h-[280px] flex-1 flex-col gap-5">{body}</div>
-      {/* It keeps its line, so the buttons above it do not move. */}
-      <p role="status" className={`min-h-6 pt-3 text-[14px] ${error ? "text-bad" : "text-muted"}`}>{busy ?? error}</p>
-    </section>
+    <div className="grid gap-8 pt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-12">
+      <ol className="flex flex-col">
+        {stages.map((s, i) => {
+          const done = stage > i;
+          const on = stage === i;
+          return (
+            <li key={s.title} aria-current={on ? "step" : undefined} className="relative grid grid-cols-[44px_minmax(0,1fr)] gap-x-4 pb-7 last:pb-0">
+              {i < stages.length - 1 && <span aria-hidden className="absolute bottom-0 left-[21px] top-[44px] w-0.5 overflow-hidden rounded-full bg-line"><span className={`block w-full bg-[#6b59ff] transition-[height] duration-700 ease-[var(--ease-ebb)] ${done ? "h-full" : "h-0"}`} /></span>}
+              <span aria-hidden className={`tabular grid size-11 place-items-center rounded-full text-[16px] font-medium transition-colors duration-500 ${done ? "bg-mint-soft text-good" : on ? "bg-brand text-white" : "bg-paper text-muted"}`}>{done ? <CheckIcon size={18} /> : i + 1}</span>
+              <div className="pt-2">
+                <h3 className={`text-[18px] font-medium leading-snug transition-colors duration-500 ${done || on ? "" : "text-muted"}`}>{s.title}</h3>
+                <p className="max-w-[46ch] pt-1 text-[15px] leading-[1.5] text-muted">{s.body}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-col rounded-[24px] bg-paper p-5 sm:p-6">
+        <div className="flex min-h-[340px] flex-1 flex-col gap-5">{body}</div>
+        {/* It keeps its line, so the buttons above it do not move. */}
+        <p role="status" className={`min-h-9 pt-3 text-[14px] ${error ? "text-bad" : "text-muted"}`}>{busy ?? error}</p>
+      </div>
+    </div>
   );
 }
 
@@ -297,30 +321,47 @@ function Earlier() {
   );
 }
 
-/** How a lender would use Ebb, on a demo market of our own. */
-export function Lend() {
-  const [terms, setTerms] = useState<LendTerms>();
-  useEffect(() => {
-    let here = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const read = () => lendTerms(client as Ebb).then((t) => here && setTerms(t), () => here && (timer = setTimeout(read, 5_000)));
-    void read();
-    return () => {
-      here = false;
-      clearTimeout(timer);
-    };
-  }, []);
+/** One small loan on our demo market, for the visitor to break. */
+export function LoanDemo() {
+  const terms = useTerms();
   return (
     <Panel className="sm:!p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id="lend" className="display scroll-mt-28 text-[clamp(28px,3vw,38px)]">Lend against it</h2>
+        <h2 id="demo" className="display scroll-mt-28 text-[clamp(28px,3vw,38px)]">Let a loan go bad</h2>
         <Badge tone="busy">Demo market, test money</Badge>
       </div>
-      <p className="max-w-[66ch] pt-2 text-[15px] text-muted">A lender takes fund shares as security. When the loan goes bad, on a Sunday too, it sells them through Ebb to people who want in, and gets its money back.</p>
-      <div className="grid gap-8 py-7 lg:grid-cols-2 lg:gap-12">
-        <ExitDepth terms={terms} />
-        <TryIt terms={terms} />
-      </div>
+      <p className="max-w-[62ch] pt-2 text-[15px] text-muted">Ebb does not lend. This small market is ours, only to show what a lender can do with Ebb. The page makes a test account for you, so you need no wallet.</p>
+      <TryIt terms={terms} />
+    </Panel>
+  );
+}
+
+const lawsOf = (terms?: LendTerms) => [
+  { title: "Only a bad loan", body: "While the debt is within its limit, the contract refuses to sell. After that, anybody may ask for the sale." },
+  { title: "All or nothing", body: "Either every share is sold in one transaction, or nothing changes and the loan stays open." },
+  { title: "Never far below the price", body: `Buyers who ask for more than ${terms ? `${terms.maxDiscountBps / 100}%` : "the market’s limit"} off do not count.` },
+  { title: "The rest goes back", body: "What is left after the debt goes to the borrower in the same transaction." },
+];
+
+/** On the Proof page: the rules a liquidation keeps to, and the last ones that happened. */
+export function LoanProof() {
+  const terms = useTerms();
+  return (
+    <Panel className="sm:!p-8">
+      <h2 id="lend" className="display scroll-mt-28 text-[clamp(28px,3vw,38px)]">When a loan goes bad</h2>
+      <p className="max-w-[66ch] pt-2 text-[15px] text-muted">
+        Our demo market sells the shares through Ebb, by four rules.{" "}
+        <a href={links.lendTests} target="_blank" rel="noreferrer" className="relative text-link underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">See the tests</a>{" "}or{" "}
+        <Link href={links.lend} className="relative text-link underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">try a loan yourself</Link>
+      </p>
+      <ul className="grid gap-x-8 gap-y-6 py-7 sm:grid-cols-2 lg:grid-cols-4">
+        {lawsOf(terms).map((l) => (
+          <li key={l.title} className="border-t border-line pt-3">
+            <h3 className="text-[16px] font-medium">{l.title}</h3>
+            <p className="pt-1 text-[14px] leading-[1.5] text-muted">{l.body}</p>
+          </li>
+        ))}
+      </ul>
       <Earlier />
     </Panel>
   );

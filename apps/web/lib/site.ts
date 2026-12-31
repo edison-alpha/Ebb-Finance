@@ -20,7 +20,9 @@ export const links = {
   allFunds: "/funds",
   buy: "/earn",
   proof: "/proof",
-  lend: "/proof#lend",
+  lend: "/lenders",
+  lendCode: "https://github.com/edison-alpha/Ebb-Finance/blob/main/contracts/lend_demo/src/lib.rs",
+  lendTests: "https://github.com/edison-alpha/Ebb-Finance/blob/main/contracts/tests/src/lend.rs",
   docs: "https://github.com/edison-alpha/Ebb-Finance/blob/main/README.md",
   live: "/live",
   source: "https://github.com/edison-alpha/Ebb-Finance",
@@ -57,6 +59,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
       { label: "Sell fund shares", href: "/exit" },
       { label: "Buy fund shares", href: links.buy },
       { label: "Who is waiting now", href: links.live },
+      { label: "For lenders", href: links.lend },
     ],
   },
   {
