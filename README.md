@@ -1,6 +1,6 @@
 # Ebb
 
-<img width="1734" height="907" alt="fb6e367a-66a0-469e-9185-fee6ad42f803 (2)" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
+<img width="1734" height="907" alt="Ebb Finance: a wave, and a small sailing boat" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
 
 [![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) [![Proof](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
 
@@ -10,11 +10,11 @@ Funds only pay you back in office hours. On Ebb you sell on a Friday night, in o
 
 [**Open the app**](https://ebb-finance-six.vercel.app) · [**Break a sale yourself**](https://ebb-finance-six.vercel.app/proof) (no wallet needed) · [**Real orders on mainnet**](https://ebb-finance-six.vercel.app/live) · [**See the proof**](#proof) · [**Read the code**](contracts/)
 
-![Ebb: your fund is closed, get paid anyway. A white wave with coins on it.](docs/images/banner.png)
+[![The landing page: your fund is closed, get paid anyway. Coins fly from a closed vault into a bowl.](docs/images/banner.png)](https://ebb-finance-six.vercel.app)
 
-| [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) |
-| --- | --- | --- | --- | --- |
-| Paid in seconds, day or night. You see the cost before you sign | Wait for a buyer until a time you pick. After that the fund pays, without a fee | Get in at full price, or ask for a discount. Your USDC stays in your wallet until someone sells | One signature sells the shares and pays you on Base, Ethereum and four more | 19 funds at what they are really worth, each with a chart and its source |
+| [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) | [For lenders](#how-lenders-use-this) |
+| --- | --- | --- | --- | --- | --- |
+| Paid in seconds, day or night. You see the cost before you sign | Wait for a buyer until a time you pick. After that the fund pays, without a fee | Get in at full price, or ask for a discount. Your USDC stays in your wallet until someone sells | One signature sells the shares and pays you on Base, Ethereum and four more | 19 funds at what they are really worth, each with a chart and its source | See who would buy the collateral right now, before you lend |
 
 **Ebb is the exit layer lenders call.** Other exits keep a pool of dollars waiting for sellers. Ebb keeps a line of people waiting to buy. So a lender can see, before it lends, exactly who would buy the collateral on a Sunday, and when the loan goes bad it is repaid from that line, at the full price when a full-price buyer is there. [How lenders use this](#how-lenders-use-this), shown on testnet with a lending market of our own.
 
@@ -190,7 +190,7 @@ stateDiagram-v2
 
 ### Sell now
 
-![Trade: 5,000 USDY worth $5,793.82 pay 5,792.81 USDC right away.](docs/images/trade.png)
+![Trade: 5,000 USDY worth $5,793.82 pay 5,793.24 USDC right away.](docs/images/trade.png)
 
 People who want the fund buy first, at full price. Trading firms take the rest at a small discount, which grows with the time the fund stays closed. Everything after the signature is one transaction.
 
@@ -399,6 +399,8 @@ The contract keeps only a hash of each ML-DSA key, because the key itself is 1,9
 
 ## How lenders use this
 
+![Lenders: 10,000 BENJI would bring 9,999.00 USDC right now. A tank of water with fish shows that all of it has a buyer.](docs/images/lenders.png)
+
 A lender that takes fund shares as security has one worry: on a Sunday the fund is closed, so who buys them when the loan goes bad? Ebb answers that before the loan is made.
 
 ```mermaid
@@ -430,7 +432,11 @@ sequenceDiagram
 | **One sale** | `exit`, the same call every seller uses. The lender needs no permission from us, only the fund's approval to hold its shares |
 | **Too few buyers** | The whole liquidation fails and changes nothing. The loan stays open, and anybody can try again later. It never sells in parts, and never below the market's own limit |
 
-We ran it on testnet: a loan of our own went bad, and [this one transaction](https://stellar.expert/explorer/testnet/tx/610257ad517c5f631cf0be549ce7c894f295d2943a85e08ea882f09ab41a2796) sold 100 BENJI, 100.00 USDC of it at the full price, repaid 90.14 USDC and sent 9.85 back to the borrower. Bad debt: 0.
+![A demo loan that went bad: 100 BENJI sold through Ebb, 90.14 USDC of debt repaid, 9.85 back to the borrower.](docs/images/loan.png)
+
+The loan in this picture is [this transaction](https://stellar.expert/explorer/testnet/tx/ae6cda2d06c7aa82bf9260c2b779f7c6063cb9b7baa8f7f9dc559797eb41f800). You can run one yourself on the [Lenders page](https://ebb-finance-six.vercel.app/lenders), without a wallet.
+
+We ran it before that too: a loan of our own went bad, and [this one transaction](https://stellar.expert/explorer/testnet/tx/610257ad517c5f631cf0be549ce7c894f295d2943a85e08ea882f09ab41a2796) sold 100 BENJI, 100.00 USDC of it at the full price, repaid 90.14 USDC and sent 9.85 back to the borrower. Bad debt: 0.
 
 **What is real and what is not**
 
@@ -472,7 +478,7 @@ You can try seven rules yourself on the [Proof page](https://ebb-finance-six.ver
 | --- | --- |
 | [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 549 |
 | [SDK](packages/sdk/test) | 87 |
-| [Server](apps/api/test) | 27 |
+| [Server](apps/api/test) | 28 |
 | [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 381 of 386 |
 
 [Every run is on GitHub](https://github.com/edison-alpha/Ebb-Finance/actions).
@@ -597,10 +603,10 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 
 | Criterion | Where to look |
 | --- | --- |
-| **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet. [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
+| **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time |
-| **Code quality** | [663 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
+| **Code quality** | [664 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
 

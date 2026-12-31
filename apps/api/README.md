@@ -110,7 +110,7 @@ Needs Node 26, which runs the TypeScript as it is. There is no build step. From 
 ```sh
 npm ci
 npm run api                      # on http://localhost:4100
-npm test -w @ebb/api             # 27 tests, without a network
+npm test -w @ebb/api             # 28 tests, without a network
 npm run typecheck -w @ebb/api
 ```
 
