@@ -83,12 +83,20 @@ async function api<T>(path: string, body?: object): Promise<T> {
 }
 
 /** How our own server is doing. Trading does not depend on it. */
-export const serverHealth = () => api<{ ok: boolean }>("/health");
+export const serverHealth = () => api<{ ok: boolean; book: string }>("/health");
+
+/** During an update our server can still follow the contract from before. It then knows none of the orders here. */
+let checked: { at: number; same: Promise<boolean> } | undefined;
+function sameContract() {
+  if (!checked || Date.now() - checked.at > 60_000) checked = { at: Date.now(), same: serverHealth().then((h) => h.book === client.at.contracts.book) };
+  return checked.same;
+}
 
 // Without our API the history still comes straight from the network, which keeps about a week of it.
 let kept: { events: EbbEvent[]; cursor?: string } = { events: [] };
 async function history(who: string): Promise<Trade[]> {
   try {
+    if (!(await sameContract())) throw new Error("another contract");
     return await api<Trade[]>(`/trades?account=${who}`);
   } catch {
     const { events, cursor } = await client.events(kept.cursor);
@@ -427,6 +435,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       await settled();
     },
     meet: async (order) => {
+      if (!(await sameContract())) throw new EbbError("Our test server is being updated, so it can’t fill this order yet. Your order stays open.", "api");
       const settled = settling();
       const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id, fund: order.fund }).catch(async (e) => {
         await refresh(address);
