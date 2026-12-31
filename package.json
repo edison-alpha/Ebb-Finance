@@ -7,7 +7,7 @@
     "api": "npm start -w @ebb/api",
     "contracts": "node contracts/build.mjs",
     "test:contracts": "cargo test --manifest-path contracts/Cargo.toml -p ebb-tests",
-    "test:mutants": "cd contracts && cargo mutants -p ebb-book -p payout-desk -j 4",
+    "test:mutants": "cd contracts && cargo mutants -p ebb-book -p payout-desk -p lend-demo -j 4",
     "test": "npm test -w @ebb/sdk -w @ebb/api",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }

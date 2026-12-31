@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type EbbEvent, explain, fromUnits, newestSale, orderTerms, spec, toTrades, toUnits } from "../src/index.ts";
+import { type EbbEvent, explain, fromUnits, newestSale, orderTerms, owedAt, spec, toTrades, toUnits } from "../src/index.ts";
 
 test("amounts survive the trip to the chain and back", () => {
   for (const n of [0, 0.01, 0.1 + 0.2, 9_998.1234567, 250_000, 1_000_000_000]) assert.ok(Math.abs(fromUnits(toUnits(n)) - n) < 1e-6, String(n));
@@ -46,8 +46,16 @@ test("the first code in the network's text is the one that counts", () => {
 
 test("every code in the contract has words, and the other way round", async () => {
   const { refusals } = await import("../src/errors.ts");
-  const codes = [...spec("book").errorCases(), ...spec("desk").errorCases()].map((c) => Number(c.value));
+  const codes = [...spec("book").errorCases(), ...spec("desk").errorCases(), ...spec("lend").errorCases().filter((c) => Number(c.value) >= 700)].map((c) => Number(c.value));
   assert.deepEqual(codes.sort((a, b) => a - b), Object.keys(refusals).map(Number));
+});
+
+test("a debt grows between two readings as the contract counts it", () => {
+  const loan = { debt: 90, openedAt: 1_000_000 };
+  assert.equal(owedAt(loan, { rate: 0.01 }, 1_000_000), 90);
+  assert.ok(Math.abs(owedAt(loan, { rate: 0.01 }, 1_000_000 + 180_000) - 92.7) < 1e-9);
+  // The network's clock can be a moment ahead of ours.
+  assert.equal(owedAt(loan, { rate: 0.01 }, 999_000), 90);
 });
 
 const u = (n: number) => String(toUnits(n));

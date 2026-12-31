@@ -1,5 +1,5 @@
 //! Everything that moves money.
-use crate::math::{affordable, cost, discount, FEE_DIVISOR};
+use crate::math::{affordable, cost, discount, BPS, FEE_DIVISOR};
 use crate::types::*;
 use crate::{allowed, next_id, Desk, Taker, DUST, MAX_FILLS, MAX_ORDERS};
 use ebb_types::{DoorClient, Error};
@@ -96,13 +96,14 @@ impl Desk<'_> {
         matches!(token.try_transfer(&self.me, to, &amount), Ok(Ok(())))
     }
 
-    /// Fills `shares` from the cheapest bids. With `live` the money moves and the bids shrink;
+    /// Fills `shares` from the cheapest bids that ask for at most `max_bps`. With `live` the money moves and the bids shrink;
     /// the shares must already be here. Without it, this only works out the numbers.
     pub(crate) fn fill(
         &self,
         book: &mut Orders,
         shares: i128,
         seller: Option<&Address>,
+        max_bps: u32,
         live: bool,
     ) -> Result<Quote, Error> {
         let nav = self.nav()?.price;
@@ -123,8 +124,9 @@ impl Desk<'_> {
 
         let mut costs = [i128::MAX; MAX_ORDERS as usize];
         for (slot, bid) in costs.iter_mut().zip(book.bids.iter()) {
-            if seller != Some(&bid.owner) {
-                *slot = discount(bid.base_bps, bid.rate_bps, wait);
+            let off = discount(bid.base_bps, bid.rate_bps, wait);
+            if seller != Some(&bid.owner) && off <= max_bps as i128 * BPS {
+                *slot = off;
             }
         }
         let mut paid = 0;

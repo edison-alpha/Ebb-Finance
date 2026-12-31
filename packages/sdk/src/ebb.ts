@@ -17,10 +17,12 @@ export type Deployment = {
   funds: Fund[];
   /** Payouts on other networks, once `npm run payout` has set them up. `usdc` is Circle's own testnet token on Stellar. */
   payout?: { desk: string; usdc: string };
+  /** The DEMO lending market, once `npm run lend` has set it up. */
+  lend?: string;
   /** Names for the accounts we run ourselves. */
   people: Record<string, string>;
   /** Accounts and funds that exist only to show a rule at work. */
-  lab: { seller: string; stranger: string; staleFund: string; leakyFund: string };
+  lab: { seller: string; stranger: string; staleFund: string; leakyFund: string; /** A fund that froze the first buyer in its line, and the stand-in that runs it. */ frozen?: { fund: string; issuer: string } };
 };
 
 export type BidRow = { id: string; owner: string; who: string; usdc: number; left: number; base: number; rate: number; expiresAt: number };

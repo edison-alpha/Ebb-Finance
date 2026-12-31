@@ -3,14 +3,15 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
-import { attempt, type Attempt, attempts, delivery, deliveryFee, type Deployment, Ebb, keySigner, MAIN_FUND, type NetworkId, newSecret, sellAndSend, type Trade } from "@ebb/sdk";
+import { attempt, type Attempt, attempts, delivery, deliveryFee, type Deployment, Ebb, keySigner, type Liquidation, MAIN_FUND, type NetworkId, newSecret, sellAndSend, sellPastFrozen, type Trade } from "@ebb/sdk";
+import { loanGoneBad } from "./loan.ts";
 
 const API = process.env.EBB_API ?? "http://localhost:4100";
 const code = process.argv[2] ?? MAIN_FUND;
 const ebb = new Ebb(deployment as Deployment, code);
 const me = keySigner(newSecret(), ebb.at.network.passphrase);
 
-type Step = { name: string; seconds: number; tx?: string; network?: NetworkId; arrived?: string };
+type Step = { name: string; seconds: number; tx?: string; network?: NetworkId; arrived?: string; /** What became of a loan. */ liquidation?: Liquidation; /** A sale past a frozen buyer. */ passedOver?: boolean };
 const begun = Date.now();
 const steps: Step[] = [];
 let error: string | undefined;
@@ -19,8 +20,8 @@ async function step<T>(name: string, job: () => Promise<T>): Promise<T> {
   const start = performance.now();
   const value = await job();
   const seconds = Math.round((performance.now() - start) / 100) / 10;
-  const { hash, tx, network, arrived } = (value ?? {}) as Partial<Step & { hash: string }>;
-  steps.push({ name, seconds, tx: hash ?? tx, network, arrived });
+  const { hash, tx, network, arrived, liquidation, passedOver } = (value ?? {}) as Partial<Step & { hash: string }>;
+  steps.push({ name, seconds, tx: hash ?? tx, network, arrived, liquidation, passedOver });
   console.log(`ok  ${name} (${seconds.toFixed(1)} s)`);
   return value;
 }
@@ -62,7 +63,9 @@ near(sale.value.out, quote.out);
 near((await ebb.balances(me.address)).usdc, 50_000 + sale.value.out);
 near((await ebb.balances(ebb.at.contracts.book)).usdc, 0, 0);
 
-const ask = await step("stand in line to sell", () => ebb.placeAsk(me, 9_000));
+// More than the people at the full price can take right now, so that some of it has to wait.
+const inLine = (await ebb.line()).bids.filter((b) => b.base + b.rate === 0).reduce((sum, b) => sum + b.usdc, 0);
+const ask = await step("stand in line to sell", async () => ebb.placeAsk(me, 9_000 + Math.ceil(inLine / (await ebb.price()).nav)));
 assert.ok(ask.value.id, "nothing is waiting");
 await step("a test buyer takes it", () => api("/demo/meet", { side: "sell", id: ask.value.id, fund: code }));
 assert.ok(!(await ebb.line()).asks.some((a) => a.id === ask.value.id));
@@ -96,6 +99,20 @@ for (const kind of Object.keys(attempts) as Attempt[]) {
   console.log(`ok  refused: ${kind} (${no.code} ${no.reason})`);
 }
 steps.push({ name: `${Object.keys(attempts).length} bad sales, each refused for its own reason`, seconds: 0 });
+
+if (ebb.at.lab.frozen) {
+  // The contract itself says who bought, and this fails if a frozen buyer is among them.
+  await step("sell 100 shares past a buyer the fund has frozen", async () => ({ hash: (await sellPastFrozen(ebb, me)).hash, passedOver: true }));
+}
+
+if (ebb.at.lend) {
+  const { opened, end } = await loanGoneBad(ebb, me, step);
+  const l = end.liquidation;
+  assert.equal(l.badDebt, 0, "the loan was not paid back in full");
+  near(l.repaid, l.owed, 0);
+  near(l.out, l.repaid + l.toOwner, 0.000001);
+  console.log(`    loan ${opened.value}: ${l.shares} sold, ${l.atNav} at full price, ${l.repaid} repaid, ${l.toOwner} back to the borrower`);
+}
 
 if (ebb.at.payout) {
   await step("sell 100 shares and send the money to Base", async () => {

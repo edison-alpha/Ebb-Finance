@@ -3,10 +3,10 @@
 import type { IconProps } from "@moebicon/pro";
 import { BanknoteIcon } from "@moebicon/pro/icons/banknote";
 import { ClockIcon } from "@moebicon/pro/icons/clock";
-import { FileCheckIcon } from "@moebicon/pro/icons/file-check";
 import { FlaskIcon } from "@moebicon/pro/icons/flask";
 import { GaugeIcon } from "@moebicon/pro/icons/gauge";
 import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
+import { SnowflakeIcon } from "@moebicon/pro/icons/snowflake";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
 import { WalletIcon } from "@moebicon/pro/icons/wallet";
 import { type ComponentType, useRef } from "react";
@@ -22,7 +22,7 @@ const reasons: { icon: ComponentType<IconProps>; title: string; body: string }[]
   { icon: ClockIcon, title: "Fresh prices only", body: "Sales stop when the fund’s price is more than two hours late." },
   { icon: GaugeIcon, title: "Buyers set a limit", body: "An order never spends more than its amount, and it ends after 1, 7 or 30 days, as the buyer chose." },
   { icon: BanknoteIcon, title: "A sale, not a loan", body: "You sell your shares, and the USDC is yours. There is no interest and nothing to repay." },
-  { icon: FileCheckIcon, title: "Break it yourself", body: "The safety page lets you try to cheat, and shows which rule stops you." },
+  { icon: SnowflakeIcon, title: "A freeze can’t trap anyone", body: "Ebb never holds your shares or USDC, so a fund freezing one wallet stops only that wallet." },
   { icon: FlaskIcon, title: "Honest about today", body: "Ebb runs on a test network, with test money. The programs behind it are not audited yet." },
 ];
 

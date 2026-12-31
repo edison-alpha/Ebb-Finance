@@ -10,7 +10,7 @@ const DAY = 24 * HOUR;
 /** Every demo fund works Monday to Friday, 09:00 to 17:00 WIB. The web app's clock and the contract follow the same hours. */
 export const OFFICE_HOURS = { open: 9 * HOUR, close: 17 * HOUR, offset: WIB, days: 0b11111, settle: BigInt(DAY) };
 
-/** The broken fund of the Proof page closes once a week. Its price then counts for the longest the contract allows, four days. */
+/** The funds that only the Proof page uses close once a week. Their price then counts for the longest the contract allows, four days. */
 export const LAB_HOURS = { ...OFFICE_HOURS, days: 0b00100 };
 
 /** The last scheduled publication at or before `now`, in seconds. */
@@ -47,15 +47,19 @@ export async function lastNav(ebb: Ebb, token = ebb.fund.token): Promise<LastNav
   return scValToNative(val.value.val);
 }
 
-/** Says again what the broken fund is worth, after each closing. With an old price Ebb would refuse it for that instead. */
+/** Says again what the funds of the Proof page are worth, after each closing. With an old price Ebb would refuse them for that instead. */
 export async function labPrice(ebb: Ebb, keys: NavKey[], courier: Signer): Promise<boolean> {
-  const { leakyFund } = ebb.at.lab;
-  const last = await lastNav(ebb, leakyFund);
-  const now = Date.now() / 1000;
-  const due = BigInt(lastClose(now));
-  if (last.as_of >= due) return false;
-  await publishNav(ebb, leakyFund, last.price, due, BigInt(Math.floor(now)), keys, courier);
-  return true;
+  const { leakyFund, frozen } = ebb.at.lab;
+  let published = false;
+  for (const fund of frozen ? [leakyFund, frozen.fund] : [leakyFund]) {
+    const last = await lastNav(ebb, fund);
+    const now = Date.now() / 1000;
+    const due = BigInt(lastClose(now));
+    if (last.as_of >= due) continue;
+    await publishNav(ebb, fund, last.price, due, BigInt(Math.floor(now)), keys, courier);
+    published = true;
+  }
+  return published;
 }
 
 /** The contract refuses a price more than 2% from the last one, so a larger move takes several. */

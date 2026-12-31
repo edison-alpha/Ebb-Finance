@@ -23,6 +23,12 @@ export const refusals = {
   601: ["BadAmount", "This amount does not cover Circle’s delivery fee. Nothing was moved."],
   602: ["BadRecipient", "That address cannot receive money."],
   603: ["BadNetwork", "Ebb does not pay out on that network."],
+  700: ["StillHealthy", "This loan is still within its limit, so nobody may sell its shares."],
+  701: ["OverLimit", "That is more than you can borrow against these shares right now."],
+  702: ["NotOwner", "Only the borrower can repay this loan."],
+  703: ["MarketEmpty", "The demo market has too little USDC left to lend."],
+  704: ["LoanNotFound", "This loan has already ended."],
+  705: ["TooLittle", "This does not cover the debt."],
 } as const;
 
 /** What the token contracts themselves say. */

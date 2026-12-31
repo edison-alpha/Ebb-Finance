@@ -62,6 +62,8 @@ Rounding never makes a buyer pay more than the bid: discounts round up, payments
 | Fund clock, "wait until" | `waitDays` | `nav_guard.payout_wait(fund)`, worked out again in the app for the countdown |
 | Full price | `NAV` | `nav_guard.nav(fund)` |
 | `/proof` | contract addresses, reserve | `packages/sdk/src/deployment.json`, `payoutReserve` |
+| `/proof#lend` | what shares would fetch now | `ebb_book.depth(fund, shares, max_discount_bps)`, every 15 seconds |
+| `/proof#lend` | the limit, and whether a loan is still good | `lend_demo.limit(fund, shares)`, `loan(loan_id)`, `healthy(loan_id)` |
 
 ### Writing (one signature per row)
 
@@ -79,7 +81,10 @@ Rounding never makes a buyer pay more than the bid: discounts round up, payments
 | Cancel | `cancel(order)` | `cancel_ask` or `cancel_bid` |
 | Redeem at the fund | `redeem(fund, shares)` | BENJI: `mock_issuer.redeem(holder, shares)`. Other funds: `mock_funds.redeem(holder, fund, shares)` |
 | Fill with a test account | `meet(order)` | `POST /demo/meet`, a demo account trades |
-| Try this bad sale (`/proof`) | `attempt(kind)` | simulated against the real contract, never sent |
+| Try this bad sale (`/proof`) | `attempt(kind)`, and `tryPastFrozen()` for the frozen buyer | simulated against the real contract, never sent |
+| Borrow against 100 BENJI (`/proof#lend`) | `borrow(ebb, signer, shares, usdc)` | `lend_demo.borrow(...)`, signed by a test account that the page makes |
+| Liquidate it | `liquidate(ebb, signer, id)` | `lend_demo.liquidate(loan_id, 0)`. The contract itself keeps to its largest discount |
+| Repay it | `repay(ebb, signer, id, max)` | `lend_demo.repay(...)`. What is left of `max` comes back in the same transaction |
 
 ## 4. Contracts
 
@@ -102,6 +107,7 @@ fn exit(seller: Address, fund: Address, shares: i128, min_usdc_out: i128,
         expires_at: u64, to: MuxedAddress) -> Quote;
 
 fn quote(fund: Address, shares: i128, seller: Option<Address>) -> Quote;   // read
+fn depth(fund: Address, shares: i128, max_discount_bps: u32) -> Depth;     // read, for lenders
 fn book(fund: Address) -> Book;                                            // read
 fn config() -> Config;                                                     // read
 ```
@@ -165,6 +171,23 @@ struct Paid   { sale: Map<Symbol, Val>, sent: i128 }                       // sa
 
 A payment has no limit of its own. The contract only refuses what its reserve cannot cover.
 
+### `lend_demo` (a DEMO)
+
+```rust
+fn __constructor(config: LendConfig);
+fn config() -> LendConfig;                                                 // read
+fn fund_market(from: Address, amount: i128);                               // anyone, puts in USDC to lend
+fn limit(fund: Address, shares: i128) -> i128;                             // read
+fn borrow(owner: Address, fund: Address, shares: i128, amount: i128) -> u64;
+fn loan(loan_id: u64) -> Loan;                                             // read
+fn owed(loan_id: u64) -> i128;                                             // read
+fn healthy(loan_id: u64) -> bool;                                          // read
+fn repay(owner: Address, loan_id: u64, max_usdc: i128) -> i128;
+fn liquidate(loan_id: u64, min_out: i128) -> Liquidated;                   // anyone, once the loan is bad
+```
+
+`repay` takes a maximum because the debt grows every second and a signature covers a fixed amount. If the shares can't all be sold within the market's discount, `liquidate` fails with 303 and the loan stays open.
+
 ### Types
 
 ```rust
@@ -173,6 +196,9 @@ struct Placed  { id: u64, shares: i128, usdc: i128, resting: i128 }   // id 0 = 
 struct Fill    { bid: u64, buyer: Address, shares: i128, usdc: i128, discount: i128 }
 struct Quote   { id: u64, shares: i128, gross: i128, crossed: i128, fee: i128, out: i128, short: i128,
                  fills: Vec<Fill>, nav: i128, wait: u64, at: u64 }
+struct Depth   { shares: i128, sellable: i128, at_nav: i128, discounted: i128, out: i128, nav: i128, wait: u64 }
+struct Liquidated { loan: u64, shares: i128, owed: i128, out: i128, at_nav: i128, repaid: i128,
+                 to_owner: i128, bad_debt: i128, sale: u64 }
 struct Bid     { id: u64, owner: Address, left: i128, base_bps: u32, rate_bps: u32, expires_at: u64 }
 struct Ask     { id: u64, owner: Address, left: i128, expires_at: u64, to_fund: bool }
 struct Book    { bids: Vec<BidView>, asks: Vec<AskView> }             // View = the order + usable
@@ -198,6 +224,7 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | `paid_out` (`payout_desk`) | from | domain, to, amount | a trace on the explorer, not read by the app |
 | `redeemed` (`mock_issuer`) | holder | shares, usdc | "Redeemed" |
 | `redeemed` (`mock_funds`) | holder | fund, shares, usdc | "Redeemed" |
+| `borrowed`, `repaid`, `liquidated` (`lend_demo`) | see [the code](../contracts/lend_demo/src/lib.rs) | the loan's figures | a trace on the explorer, not read by the app |
 | `nav_set` (`nav_guard`) | fund | seq, price, as_of | price history |
 
 ## 5. Errors
@@ -229,6 +256,12 @@ The words on screen are in [`packages/sdk/src/errors.ts`](../packages/sdk/src/er
 | 601 | `BadAmount` | desk | The amount does not cover Circle's delivery fee |
 | 602 | `BadRecipient` | desk | The zero address |
 | 603 | `BadNetwork` | desk | The desk does not pay out there |
+| 700 | `StillHealthy` | lend | The loan is still within its limit |
+| 701 | `OverLimit` | lend | More than the shares allow right now |
+| 702 | `NotOwner` | lend | Someone else's loan |
+| 703 | `MarketEmpty` | lend | The demo market has too little USDC left |
+| 704 | `LoanNotFound` | lend | The loan has ended |
+| 705 | `TooLittle` | lend | `max_usdc` does not cover the debt |
 
 **About 204:** signers that are unknown or listed twice give code 204. A known signer with a wrong signature is stopped by the Stellar host before the contract can answer, so the transaction is refused without that number.
 

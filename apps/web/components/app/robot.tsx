@@ -1,13 +1,13 @@
 "use client";
 
-import { arrivalUrl, type NetworkId } from "@ebb/sdk";
+import { arrivalUrl, type Liquidation, type NetworkId } from "@ebb/sdk";
 import { useEffect, useState } from "react";
 import { Badge, Hash, Panel, Skeleton } from "@/components/app/ui";
 import { useNow } from "@/lib/app/use-now";
 import { links } from "@/lib/site";
 
 /** One line of `apps/api/scripts/check.ts`. */
-type Step = { name: string; seconds: number; tx?: string; network?: NetworkId; arrived?: string };
+type Step = { name: string; seconds: number; tx?: string; network?: NetworkId; arrived?: string; liquidation?: Liquidation; passedOver?: boolean };
 type Run = { at: number; ok: boolean; seconds: number; url?: string; steps: Step[]; error?: string };
 
 const ago = (at: number, now: number) => {
@@ -16,18 +16,28 @@ const ago = (at: number, now: number) => {
 };
 const when = (at: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(at);
 
+let asked: Promise<Run[] | "none"> | undefined;
+/** The robot's runs, the newest first. The parts of the page that show them share one reading. */
+export function useRuns() {
+  const [runs, setRuns] = useState<Run[] | "none" | null>(null);
+  useEffect(() => {
+    let here = true;
+    asked ??= fetch(links.robotRuns).then(async (r) => (r.ok ? await r.json() : "none"));
+    asked.catch(() => {
+      asked = undefined;
+      return "none" as const;
+    }).then((value) => here && setRuns(value));
+    return () => {
+      here = false;
+    };
+  }, []);
+  return runs;
+}
+
 /** What a robot on GitHub found when it last used Ebb as a new visitor would. Nobody on our side starts it or edits its answers. */
 export function Robot() {
-  const [runs, setRuns] = useState<Run[] | "none" | null>(null);
+  const runs = useRuns();
   const now = useNow();
-  useEffect(() => {
-    const stop = new AbortController();
-    fetch(links.robotRuns, { signal: stop.signal }).then(
-      async (r) => setRuns(r.ok ? await r.json() : "none"),
-      () => !stop.signal.aborted && setRuns("none"),
-    );
-    return () => stop.abort();
-  }, []);
 
   const last = Array.isArray(runs) ? runs[0] : undefined;
   return (
@@ -37,7 +47,7 @@ export function Robot() {
         {last && now && <Badge tone={last.ok ? "good" : "warn"}>{last.ok ? "Last run passed" : "Last run failed"}, {ago(last.at, now)}</Badge>}
       </div>
       <p className="max-w-[66ch] pt-2 text-[15px] text-muted">
-        It runs on GitHub, not on our server. Each time it opens a new account, sells, buys, sends USDC to Base and tries every bad sale above.{" "}
+        It runs on GitHub, not on our server. Each time it opens a new account, sells, buys, borrows until the loan goes bad, sends USDC to Base and tries every line of the slip above.{" "}
         <a href={links.robot} target="_blank" rel="noreferrer" className="relative text-link underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">See its logs on GitHub</a>
       </p>
 
@@ -54,7 +64,7 @@ export function Robot() {
               </li>
             ))}
           </ol>
-          <p className="tabular pt-2 text-[13px] text-muted">{(runs as Run[]).filter((r) => r.ok).length} of the last {(runs as Run[]).length} runs passed. The latest took {Math.round(last.seconds)} seconds.</p>
+          <p className="tabular pt-2 text-[13px] text-muted">{(runs as Run[]).length > 1 && `${(runs as Run[]).filter((r) => r.ok).length} of the last ${(runs as Run[]).length} runs passed. `}The latest took {Math.round(last.seconds)} seconds.</p>
           {last.error && <p role="alert" className="pt-3 text-[15px] text-bad">It stopped here: {last.error}</p>}
           <ul className="grid gap-x-12 pt-5 lg:grid-cols-2">
             {last.steps.map((s) => (

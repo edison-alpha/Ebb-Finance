@@ -11,6 +11,7 @@
     "lab": "node --env-file=.env scripts/lab.ts",
     "prices": "node --env-file=.env scripts/prices.ts",
     "payout": "node --env-file=.env scripts/payout.ts",
+    "lend": "node --env-file=.env scripts/lend.ts",
     "check:payouts": "node scripts/check-payouts.ts",
     "story": "node --env-file=.env scripts/story.ts",
     "check": "node scripts/check.ts",

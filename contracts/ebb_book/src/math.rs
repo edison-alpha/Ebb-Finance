@@ -2,7 +2,7 @@ use ebb_types::{ONE, UNIT, YEAR};
 
 /// Ebb keeps 1 basis point of what a sale is worth.
 pub const FEE_DIVISOR: i128 = 10_000;
-const BPS: i128 = ONE / 10_000;
+pub const BPS: i128 = ONE / 10_000;
 
 /// The part a buyer always takes, plus a yearly rate over the wait. Rounded up, so a buyer
 /// never pays more than the bid says.

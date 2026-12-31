@@ -1,6 +1,6 @@
 "use client";
 
-import { type Attempt, arrivalUrl, attempt, attempts, codeHashes, type EbbError, lastReport, type NetworkId, networks, payoutReserve } from "@ebb/sdk";
+import { type Attempt, arrivalUrl, attempt, attempts, codeHashes, type EbbError, lastReport, type NetworkId, networks, type PassedOver, payoutReserve, tryPastFrozen } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
@@ -8,7 +8,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Action, Badge, Hash, Panel } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
 import { ProofTabs } from "@/components/app/proof-tabs";
-import { Robot } from "@/components/app/robot";
+import { Lend } from "@/components/app/lend";
+import { Robot, useRuns } from "@/components/app/robot";
 import { TideRim } from "@/components/motion/tide-edge";
 import { client, sayError, serverHealth } from "@/lib/app/store";
 import { money, priceText } from "@/lib/app/model";
@@ -16,16 +17,19 @@ import { useNow } from "@/lib/app/use-now";
 import { links } from "@/lib/site";
 
 // One sale, line by line. Each line is a rule: the way it should be, and the way to spoil it.
-const lines: { kind: Attempt; label: string; good: string; bad: string }[] = [
+type Kind = Attempt | "frozenBuyer";
+const lines: { kind: Kind; label: string; good: string; bad: string }[] = [
   { kind: "oldPrice", label: "Fund price", good: "From the last closing", bad: "Ten days old" },
   { kind: "notApproved", label: "Seller", good: "Approved by the fund", bad: "Never approved" },
   { kind: "expiredQuote", label: "Quote", good: "Good for 60 seconds", bad: "Ran out 15 seconds ago" },
   { kind: "belowMinimum", label: "Seller must get", good: "What the quote says", bad: "101 USDC for 100 BENJI" },
   { kind: "tooMuch", label: "Amount", good: "100 BENJI", bad: "5,000,000 BENJI" },
   { kind: "keepsMoney", label: "Left inside Ebb", good: "Nothing", bad: "Some of the shares" },
+  // The only one that must not stop the sale.
+  { kind: "frozenBuyer", label: "Buyer", good: "Not frozen by the fund", bad: "Frozen by the fund" },
 ];
 const recorded: Partial<Record<string, string>> = Object.fromEntries(story.refused.map((r) => [r.kind, r.tx]));
-const { contracts: at, tokens, lab, funds, payout } = client.at;
+const { contracts: at, tokens, lab, funds, payout, lend } = client.at;
 /** Our own test on 31 December 2026: six sales of 500 shares, each paid out on another network. */
 const arrivals: [NetworkId, string][] = [
   ["base", "0x53bbb94250f65322eb67e5179d68a58fc1f40db43481b43dcb1a447de732307c"],
@@ -59,38 +63,44 @@ function useLoaded<T>(read: () => Promise<T>): Loaded<T> {
   }, [read]);
   return loaded;
 }
-const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(payout ? [payout.desk] : [])]);
+const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(payout ? [payout.desk] : []), ...(lend ? [lend] : [])]);
 /** A fund whose price moves, so there is something to see. */
 const shown = client.in("USTRY");
 const readReport = () => lastReport(shown);
 const readReserve = () => payoutReserve(client);
 
-/** What the live contract answered: a refusal, or that it could not be asked. */
-type Answer = { refusal: EbbError } | { failed: string };
+/** What the live contract answered: a refusal, a sale past a frozen buyer, or that it could not be asked. */
+type Answer = { refusal: EbbError } | { sold: PassedOver } | { failed: string };
 
 /** A sale the visitor spoils, one line at a time. */
 function BadSale() {
-  const [tried, setTried] = useState<Partial<Record<Attempt, Answer>>>({});
+  const [tried, setTried] = useState<Partial<Record<Kind, Answer>>>({});
+  const runs = useRuns();
   const [picked, setPicked] = useState(0);
   const [asking, setAsking] = useState(false);
   const line = lines[picked];
-  const refusalOf = (kind: Attempt) => {
+  const heldUp = (kind: Kind) => {
     const answer = tried[kind];
-    return answer && "refusal" in answer ? answer.refusal : null;
+    return !!answer && !("failed" in answer);
   };
   const answer = tried[line.kind];
-  const refusal = refusalOf(line.kind);
-  const held = lines.filter((l) => refusalOf(l.kind)).length;
-  const next = lines.findIndex((l) => !refusalOf(l.kind));
+  const refusal = answer && "refusal" in answer ? answer.refusal : null;
+  const sold = answer && "sold" in answer ? answer.sold : null;
+  const held = lines.filter((l) => heldUp(l.kind)).length;
+  const next = lines.findIndex((l) => !heldUp(l.kind));
   const tx = recorded[line.kind];
+  const byRobot = Array.isArray(runs) ? runs.flatMap((r) => r.steps).find((s) => s.passedOver && s.tx)?.tx : undefined;
 
   const send = async () => {
     setAsking(true);
     let got: Answer;
     try {
-      const refused = await attempt(client, line.kind);
-      // Another rule can stop the sale first. That says nothing about this one.
-      got = refused.code === attempts[line.kind] ? { refusal: refused } : { failed: refused.code ? `The contract refused this sale, but for another reason (${refused.reason}). This rule cannot be tried right now.` : refused.message };
+      if (line.kind === "frozenBuyer") got = { sold: await tryPastFrozen(client) };
+      else {
+        const refused = await attempt(client, line.kind);
+        // Another rule can stop the sale first. That says nothing about this one.
+        got = refused.code === attempts[line.kind] ? { refusal: refused } : { failed: refused.code ? `The contract refused this sale, but for another reason (${refused.reason}). This rule cannot be tried right now.` : refused.message };
+      }
     } catch (e) {
       got = { failed: sayError(e) };
     }
@@ -107,7 +117,7 @@ function BadSale() {
       <div className="relative grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:gap-10 lg:p-10">
         <header className="flex flex-col">
           <h1 className="display max-w-[9ch] text-[clamp(40px,4.8vw,62px)]">Try to break a sale</h1>
-          <p className="max-w-[36ch] pt-4 text-[16px] leading-[1.5] text-white/85">Every line on this slip is a rule. Spoil one, and the live contract has to refuse the whole sale. No wallet needed.</p>
+          <p className="max-w-[36ch] pt-4 text-[16px] leading-[1.5] text-white/85">Every line on this slip is a rule. Spoil one, and the live contract has to refuse the sale, or find another buyer. No wallet needed.</p>
           <div className="mt-auto pt-6 lg:pt-10">
             <p aria-live="polite" className="tabular text-[clamp(40px,4.4vw,56px)] font-light leading-none tracking-[-0.04em]">{held} of {lines.length}</p>
             <p className="pt-2 text-[15px] text-white/85">{held === lines.length ? "rules held. You could not break it." : held ? "rules tried, and all of them held" : "rules tried so far"}</p>
@@ -123,7 +133,7 @@ function BadSale() {
             <legend className="sr-only">Which line to spoil</legend>
             {lines.map((l, i) => {
               const on = i === picked;
-              const no = refusalOf(l.kind);
+              const no = heldUp(l.kind);
               return (
                 <label key={l.kind} className={`grid min-h-[52px] cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t border-line px-5 py-2 transition-colors sm:grid-cols-[136px_minmax(0,1fr)_auto] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-link ${on ? "bg-warn-soft" : "hover:bg-paper"}`}>
                   <input type="radio" name="line" checked={on} onChange={() => setPicked(i)} className="sr-only" />
@@ -147,13 +157,19 @@ function BadSale() {
                     {tx && <span>We once sent it for real too: <Hash value={tx} /></span>}
                   </p>
                 </>
+              ) : sold ? (
+                <>
+                  <p className="text-[17px] font-medium text-good">Still sold</p>
+                  <p>The fund froze one buyer. Ebb passed over them and sold to the next one. Nobody’s money was stuck, because Ebb holds nothing.</p>
+                  <p className="pt-1 text-[13px] text-muted">{byRobot ? "The robot sold past them for real too: " : "We once sold past them for real too: "}<Hash value={byRobot ?? story.passedOver} /></p>
+                </>
               ) : answer && "failed" in answer ? (
                 <p role="alert" className="text-bad">{answer.failed}</p>
               ) : (
                 <p className="text-muted">{asking ? "The contract on Stellar is checking your sale…" : "This asks the real contract on Stellar’s test network. Nothing is signed, and no money moves."}</p>
               )}
             </div>
-            {!refusal ? (
+            {!refusal && !sold ? (
               <Action disabled={asking} onClick={send} className="w-full">{asking ? "Checking…" : "Try this bad sale"}</Action>
             ) : next < 0 ? (
               <Action tone="paper" onClick={restart} className="w-full">Start over</Action>
@@ -183,9 +199,9 @@ function Copy({ value, name }: { value: string; name: string }) {
 }
 
 /** One thing Ebb is made of, with its address when it is a contract. */
-function Piece({ name, id, hash, children }: { name: string; id?: string; hash?: string; children: ReactNode }) {
+function Piece({ name, id, hash, wide, children }: { name: string; id?: string; hash?: string; /** Takes two columns, for a long list. */ wide?: boolean; children: ReactNode }) {
   return (
-    <li className="flex flex-col border-t border-white/15 pt-3">
+    <li className={`flex flex-col border-t border-white/15 pt-3 ${wide ? "sm:col-span-2" : ""}`}>
       <h3 className="text-[16px] font-medium">{name}</h3>
       <p className="text-[14px] text-muted">{children}</p>
       {id && (
@@ -273,7 +289,8 @@ function Waterline() {
         <ul className={`${list} lg:grid-cols-3`}>
           <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once and at any hour. A real one takes about a business day, and it would have to let Ebb hand shares back.</Piece>
           <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other {funds.length - 1} funds.</Piece>
-          <Piece name={`The ${funds.length} funds`}>
+          <Piece name="USDC" id={tokens.usdc}>Our own test dollars, not Circle’s. Worth nothing. For other networks, payout_desk swaps them one for one for Circle’s test USDC.</Piece>
+          <Piece wide name={`The ${funds.length} funds`}>
             Our own copies of real funds, at the real price of a share. The real issuers have no part in them:
             <span className="flex flex-wrap gap-x-4 pt-1">
               {funds.map((f) => (
@@ -281,9 +298,10 @@ function Waterline() {
               ))}
             </span>
           </Piece>
-          <Piece name="USDC" id={tokens.usdc}>Our own test dollars, not Circle’s. Worth nothing. For other networks, payout_desk swaps them one for one for Circle’s test USDC.</Piece>
-          <Piece name="leaky_fund" id={lab.leakyFund} hash={hash(lab.leakyFund)}>Broken on purpose, for the last line of the slip above.</Piece>
           <Piece name="The funds’ prices"><PriceSigners /></Piece>
+          <Piece name="leaky_fund" id={lab.leakyFund} hash={hash(lab.leakyFund)}>Broken on purpose, for the sixth line of the slip above.</Piece>
+          {lab.frozen && <Piece name="The fund that froze a buyer" id={lab.frozen.fund}>For the last line of the slip. Its first buyer is a test account that we froze on purpose. The funds on the other pages can freeze a wallet, but do not take shares back from one yet.</Piece>}
+          {lend && <Piece name="lend_demo (DEMO)" id={lend} hash={hash(lend)}>A small lending market of our own, to show how a lender could use Ebb. The USDC it lends and its interest rate are made up.</Piece>}
           <Piece name="The first buyers">The investors and trading firms in line are our own test accounts.</Piece>
           <Piece name="The approval">Everyone who opens an account gets it, with no identity check.</Piece>
           <Piece name="An audit">There has been none yet. Do not trust this with real money.</Piece>
@@ -293,17 +311,20 @@ function Waterline() {
   );
 }
 
+/** Where the second and the third part of the run begin. How many steps come before depends on who was in line. */
+const [back, alone] = ["They place an order to buy", "They offer 5,000 to buyers"].map((title) => story.steps.findIndex((s) => s.title.startsWith(title)));
 const tides = [
-  { title: "The tide goes out", body: "Someone needs cash, so they sell.", steps: story.steps.slice(0, 4), from: 1 },
-  { title: "The tide comes back in", body: "They want to invest again, so they place a buy order. It is filled once someone else sells.", steps: story.steps.slice(4, 7), from: 5 },
-  { title: "Nobody comes at all", body: "They sell again, and this time no buyer turns up. At the set time the fund pays, without another signature.", steps: story.steps.slice(7), from: 8 },
+  { title: "The tide goes out", body: "Someone needs cash, so they sell.", steps: story.steps.slice(0, back), from: 1 },
+  { title: "The tide comes back in", body: "They want to invest again, so they place a buy order. It is filled once someone else sells.", steps: story.steps.slice(back, alone), from: back + 1 },
+  { title: "Nobody comes at all", body: "They sell again, and this time no buyer turns up. At the set time the fund pays, without another signature.", steps: story.steps.slice(alone), from: alone + 1 },
 ];
 
+const ranOn = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(story.at));
 /** One account's whole story, out and back, in transactions anyone can open. */
 const FullRun = () => (
   <Panel className="sm:!p-8">
     <h2 className="display text-[clamp(28px,3vw,38px)]">One seller, out and back again</h2>
-    <p className="pt-2 text-[15px] text-muted">We ran this on 31 December 2026. Open any step to see it on the public record.</p>
+    <p className="pt-2 text-[15px] text-muted">We ran this on {ranOn}. Open any step to see it on the public record.</p>
     <div className="grid gap-x-12 gap-y-8 pt-7 lg:grid-cols-2 lg:[&>:last-child]:col-span-2">
       {tides.map((t) => (
         <section key={t.title}>
@@ -352,6 +373,7 @@ export default function ProofPage() {
       <ProofTabs />
       <BadSale />
       <Robot />
+      {lend && <Lend />}
       <Waterline />
       <RealFund />
       <FullRun />

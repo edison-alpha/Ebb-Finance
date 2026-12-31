@@ -1,5 +1,5 @@
 #![no_std]
-//! What the three contracts share: numbers, errors and the calls they make to each other.
+//! What the contracts share: numbers, errors and the calls they make to each other.
 use soroban_sdk::{contractclient, contracterror, contracttype, Address, BytesN, Env};
 
 /// Tokens and prices both carry 7 decimals.
@@ -80,6 +80,26 @@ pub struct NavReading {
     pub seq: u64,
     pub as_of: u64,
     pub valid_until: u64,
+}
+
+/// What a sale would fetch right now from buyers who ask for no more than a given discount.
+/// Orders are promises, so this holds for the ledger it was read in and no longer.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Depth {
+    /// The shares it was asked about.
+    pub shares: i128,
+    /// How many of them would be sold.
+    pub sellable: i128,
+    /// USDC from buyers at the full price.
+    pub at_nav: i128,
+    /// USDC from buyers who ask for a discount.
+    pub discounted: i128,
+    /// What the seller would receive, after Ebb's fee.
+    pub out: i128,
+    pub nav: i128,
+    /// Seconds until the fund itself would pay.
+    pub wait: u64,
 }
 
 /// Where a fund takes shares back. Before it returns, it takes the shares from `holder` and pays them.

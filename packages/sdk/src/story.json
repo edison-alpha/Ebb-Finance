@@ -1,74 +1,87 @@
 {
-  "book": "CBCIZJQ2R366IZBR2HBJYUZKZ6ESVWMWDOUO2JLPXNOFOANVQM73TTOI",
-  "at": "2026-12-31T15:34:04.504Z",
+  "book": "CBNMY6JFMUFCFEEQCRBHY53PQCFM6VVJHY4B72HICNIUXWPWK3XG6GQO",
+  "at": "2026-12-31T17:41:40.590Z",
   "steps": [
     {
       "title": "A new holder gets approved and funded",
-      "tx": "c0339f2361cd0a363f78aa5959b2af724273e998c20453aaf74dbc084edca0ae"
+      "tx": "ffe4e92cd90059d7e2430a4f16c21ac2e20af3488d0c6228095660efd04eb5e7"
     },
     {
-      "title": "They sell 10,000 BENJI, to a waiting investor and a trading firm",
-      "tx": "253663bbb0bdad0dfb753f918cbf20bd8384f79c4e5435e9ed018a073ec6614c"
+      "title": "They sell 10,000 BENJI, to a waiting investor",
+      "tx": "0edf04a9889c5d628a154396e9f6d6bd7afdb6606a6549577b78149891e8cf82"
     },
     {
-      "title": "They offer 9,000 more and wait for full price",
-      "tx": "e766eae41f2009313eccb1e3745ebe1ae8aee481fe7807c087e46eb7a3367d91"
-    },
-    {
-      "title": "An investor buys the waiting shares",
-      "tx": "f6d3434c0669ee2a3544a6c6e60f747f008620c67fd7c18dcf917c9742959107"
+      "title": "They offer 9,000 more at the full price",
+      "tx": "3a347c65c9825a1461343641bee9ed05d2b4149d9092b555d608393261225903"
     },
     {
       "title": "They place an order to buy for 2,000 USDC",
-      "tx": "62c6bde5a3dc165522895dcae3008da2a671beea66bd7d573a60b1969e6de313"
+      "tx": "f3902760671f775955b7d76cae68d0acb135d156dee5e6e37c6d2f0ede70461b"
     },
     {
       "title": "Someone else sells, and that fills the order",
-      "tx": "da77a4d6ce1751c26acac7a43be3ad7bae187d9ae9386c3ea2ab6beaa1f7e2e8"
+      "tx": "76859548801a4990b8ce0f67b2ef7a5b96f2934af3a0c2cd993b1b4dd3eb08d4"
     },
     {
       "title": "They redeem those shares at the fund",
-      "tx": "988c121584c3ea3dc7d434fdc7ed53bab5473b48108cd0bc45d3e6bb2f3d3577"
+      "tx": "c652ec5a3fb77ab8f6b1926b44a11bdc2407cd141be5ea3fc6d8884c68013b26"
     },
     {
       "title": "They offer 5,000 to buyers until a set time, and to the fund after that",
-      "tx": "30d9aeee289fc173695c5e9f870015efe6a46b69a5982826e35d600a41b7952c"
+      "tx": "701fbf5058814089065e20b615ae4ad01710c4cfaafc2daf918ebb93946c0958"
     },
     {
       "title": "Nobody else came, so the fund pays for the rest",
-      "tx": "24599ece2c5c5436d33aa1cbd12d5363ea50d72dddc046601c7289bde781e974"
+      "tx": "f94764ec62be3df70124af0357eb412b2d164c5fc2778697a6dc5916ca765b13"
     }
   ],
   "refused": [
     {
       "kind": "oldPrice",
       "code": 200,
-      "tx": "abf2740c08f2dd846809eb96f49116d3068613e27f5a34057fcab2e1beb58fba"
+      "tx": "f4b35a80bf6a048f84b78bbc81d15fdf4dae10240b5828d0b5f28887ff35ae38"
     },
     {
       "kind": "notApproved",
       "code": 103,
-      "tx": "2870354fb6655afdedb23cb799d99892e1ed1d4b2c4aa438c51572a54e3bd414"
+      "tx": "d07bf80b85127e1a1dbab4ba0ecc651388e5f48d1bd56980ce6ef5f41cabdaeb"
     },
     {
       "kind": "expiredQuote",
       "code": 300,
-      "tx": "0a1012edafdee2c784f9cf80058df4cb0c17204855306c4bdac3d708a3643526"
+      "tx": "ff47509d91ef86590e50c1fc5a6410d2512f70aae8157d7527b75c7e3e50fb51"
     },
     {
       "kind": "belowMinimum",
       "code": 301,
-      "tx": "c4410edc64d653c329ba131ada56c3629488da796c5d79e3fa7cce1b3461dfc4"
+      "tx": "eaabaa329f727375cd34b2b1569ee6951d82b38e8b5b6ea47dc054ebf8126669"
     },
     {
       "kind": "tooMuch",
       "code": 303,
-      "tx": "10e22af48ff878564c6045748a013ae7711e6591fd39734ae1d02cac5cd8c44a"
+      "tx": "e751a6fd2e8de216ad1dfd3510f0ebbb1880cb1fcf2878d9442c1b731c2940e0"
     },
     {
       "kind": "keepsMoney",
       "code": 500,
-      "tx": "64c3b27c801bfa6c97cd0b7880cc9759b16281718e062c1e985b3c2b1e5620bd"
+      "tx": "30d416d725e587cf5168d0d2d91b9df7534521e266e52f3e718f58f2e6e88eb4"
     }
-  ]
+  ],
+  "passedOver": "e6801ee20fbfdb23f9c51d9fdc341d076aab8b2e08f07d9f9e682d86a57ba4f1",
+  "loan": {
+    "borrowed": "761108a23f26847938eaa3f1781d966fc297a796df4bc4a47a79f292d6245ecd",
+    "tx": "610257ad517c5f631cf0be549ce7c894f295d2943a85e08ea882f09ab41a2796",
+    "at": 1798738897000,
+    "liquidation": {
+      "loan": "1",
+      "shares": 100,
+      "owed": 90.1395,
+      "out": 99.99,
+      "atNav": 100,
+      "repaid": 90.1395,
+      "toOwner": 9.8505,
+      "badDebt": 0,
+      "sale": "67"
+    }
+  }
 }

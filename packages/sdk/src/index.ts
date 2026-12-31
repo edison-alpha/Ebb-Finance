@@ -3,6 +3,7 @@ export * from "./ebb.ts";
 export * from "./errors.ts";
 export * from "./funds.ts";
 export * from "./lab.ts";
+export * from "./lend.ts";
 export * from "./networks.ts";
 export * from "./proof.ts";
 export * from "./trades.ts";

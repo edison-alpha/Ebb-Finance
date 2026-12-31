@@ -322,13 +322,15 @@ async function otherFund({ page, shot, button, go }) {
 
 async function safety({ page, shot, button, go }) {
   await go("/proof");
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     await button("Try this bad sale").click(long);
-    await page.getByText(`${i + 1} of 6`).waitFor(long);
+    await page.getByText(`${i + 1} of 7`).waitFor(long);
     if (i === 0) await shot("6-refused");
-    if (i < 5) await button("Spoil another line").click();
+    if (i < 6) await button("Spoil another line").click();
   }
-  say("six bad sales refused");
+  await page.getByText("Still sold").waitFor(long);
+  await shot("6-still-sold");
+  say("six bad sales refused, and one sold past a frozen buyer");
   await page.getByText("3 of 3 signed USTRY").waitFor(long);
   await page.getByText(/^code [0-9a-f]{4}…[0-9a-f]{4}$/).first().waitFor(long);
   await page.getByText("Our server is up").waitFor(long);
@@ -337,6 +339,30 @@ async function safety({ page, shot, button, go }) {
   await page.getByRole("button", { name: "ebb_book address copied" }).waitFor();
   await shot("6-proof");
   say("contracts, price signers and server read");
+}
+
+/** A loan from the page's own test account, until it goes bad and is liquidated. No wallet. */
+async function lending({ page, shot, button, go }) {
+  await go("/proof#lend");
+  await page.getByText("Selling 10,000 BENJI right now:").waitFor(long);
+  await button("Borrow against 100 BENJI").click(long);
+  await page.getByText("Within its limit").waitFor({ timeout: 90_000 });
+  if (await button("Liquidate it").isEnabled()) errors.push("a good loan can be liquidated");
+  await shot("12-loan");
+  // The loan has to survive a reload.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByText("Over its limit").waitFor({ timeout: 150_000 });
+  await shot("12-loan-bad");
+  await button("Liquidate it").click(long);
+  await page.getByText(/^Sold 100 BENJI through Ebb\..*Bad debt: 0\.$/).waitFor(long);
+  await shot("12-liquidated");
+  await button("Try another loan").click();
+  await button("Borrow against 100 BENJI").click(long);
+  await page.getByText("Within its limit").waitFor({ timeout: 90_000 });
+  await button("Repay it").click(long);
+  await page.getByText(/the 100 BENJI are yours again/).waitFor(long);
+  say("a loan went bad and was liquidated, and another one repaid");
+  await phone(page, shot, go, ["/proof"]);
 }
 
 /** A server of the network still answers with what was true before the last transaction. The app must not believe it. */
@@ -470,7 +496,7 @@ async function phone(page, shot, go, paths) {
 }
 
 const only = process.env.EBB_ONLY?.split(",");
-await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live, everyFund, prices].filter((job) => !only || only.includes(job.name)).map(visit));
+await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, lending, live, everyFund, prices].filter((job) => !only || only.includes(job.name)).map(visit));
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

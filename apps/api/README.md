@@ -29,7 +29,7 @@ flowchart TD
   A --> B["price<br/>publish, if it is due or has moved"]
   B --> C["bids<br/>put the demo buyers back in line"]
   C --> D["cross<br/>match orders whose money came back"]
-  D --> E["lab price<br/>for the broken fund on the Proof page"]
+  D --> E["lab price<br/>for the two test funds on the Proof page"]
   E --> F["index<br/>save new events"]
   R([Every 2 minutes]) --> G["reserve<br/>top it up"]
 ```
@@ -126,10 +126,11 @@ Build the contracts with `npm run contracts`, then run these with `-w @ebb/api`:
 | `npm run payout` | Deploys the desk for other networks and fills its reserve | After `deploy` |
 | `npm run payout -- --new` | The same with a new desk | After `book` |
 | `npm run book` | Deploys a new `ebb_book` and lists the funds in it. Orders in the old one end there | After a change to `ebb_book` |
+| `npm run lend` | Deploys the DEMO lending market with test USDC, and the fund that froze a buyer | After `book` |
 | `npm run list` | Puts new funds on testnet, next to the others. Restart the server after it | After adding one to [`funds.ts`](../../packages/sdk/src/funds.ts) |
 | `npm run prices` | Brings every price to the real one at once | When prices are far off |
-| `npm run lab` | Gives the broken fund on the Proof page a new price | When that rule cannot be tried. The server also does it |
-| `npm run story` | Records the run on the Proof page in `story.json` | After a new deployment |
+| `npm run lab` | Gives the test funds on the Proof page a new price | When that rule cannot be tried. The server also does it |
+| `npm run story` | Records the runs on the Proof page in `story.json`: one holder's story, the bad sales, and a loan that is liquidated | After a new deployment, and after `lend` |
 
 Two more walk through the live app as a new visitor, and need no keys:
 
