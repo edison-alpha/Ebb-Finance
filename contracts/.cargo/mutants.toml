@@ -1,0 +1,6 @@
+# cargo mutants -p ebb-book -p payout-desk      (from the contracts folder; results in ../MUTANTS.md)
+# The tests of every contract sit in one package of their own.
+test_package = ["ebb-tests"]
+minimum_test_timeout = 120
+# The long random markets add minutes per mutant. The survivors are run against them afterwards.
+additional_cargo_test_args = ["--", "--skip", "random_market", "--skip", "market_with_a_fund", "--skip", "wait_through_the_week", "--skip", "price_goes_stale"]

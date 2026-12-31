@@ -5,6 +5,8 @@ mod cash_in;
 #[cfg(test)]
 mod desk;
 #[cfg(test)]
+mod edges;
+#[cfg(test)]
 mod funds;
 #[cfg(test)]
 mod guard;

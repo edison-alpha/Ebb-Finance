@@ -123,9 +123,16 @@ impl PayoutDesk {
     ) -> Result<Paid, Error> {
         seller.require_auth();
         let book = BookClient::new(&env, &config(&env).book);
-        let sale = book.exit(&seller, &fund, &shares, &min_usdc_out, &expires_at, &MuxedAddress::from(&seller));
+        // The buyers' money comes straight here. Through the seller's wallet, the seller would have to sign the exact
+        // amount, and that still moves with every second the fund stays closed.
+        let desk = env.current_contract_address();
+        let sale = book.exit(&seller, &fund, &shares, &min_usdc_out, &expires_at, &MuxedAddress::from(&desk));
         let out = i128::try_from_val(&env, &sale.get_unchecked(symbol_short!("out"))).unwrap();
-        let sent = pay_out(&env, seller, out, payout)?;
+        let sent = sendable(out);
+        if out > sent {
+            TokenClient::new(&env, &config(&env).test_usdc).transfer(&desk, &seller, &(out - sent));
+        }
+        pay_out(&env, seller, sent, payout)?;
         Ok(Paid { sale, sent })
     }
 
@@ -133,7 +140,14 @@ impl PayoutDesk {
     /// Returns what was sent: USDC has only 6 decimals there.
     pub fn send(env: Env, from: Address, amount: i128, payout: Payout) -> Result<i128, Error> {
         from.require_auth();
-        pay_out(&env, from, amount, payout)
+        let sent = sendable(amount);
+        // A transfer of less than nothing would fail with the token's error instead of ours.
+        if sent <= 0 {
+            return Err(Error::BadAmount);
+        }
+        TokenClient::new(&env, &config(&env).test_usdc).transfer(&from, &env.current_contract_address(), &sent);
+        pay_out(&env, from, sent, payout)?;
+        Ok(sent)
     }
 }
 
@@ -141,12 +155,16 @@ fn config(env: &Env) -> Config {
     env.storage().instance().get(&Key::Config).unwrap()
 }
 
-/// Both callers have checked that `from` agrees.
-fn pay_out(env: &Env, from: Address, amount: i128, payout: Payout) -> Result<i128, Error> {
+/// USDC has 7 decimals on Stellar and 6 everywhere else.
+fn sendable(amount: i128) -> i128 {
+    amount - amount % 10
+}
+
+/// Both callers have checked that `from` agrees, and the test dollars are here already.
+fn pay_out(env: &Env, from: Address, amount: i128, payout: Payout) -> Result<(), Error> {
     env.storage().instance().extend_ttl(TTL / 2, TTL);
-    let Config { test_usdc, circle_usdc, messenger, domains, .. } = config(env);
+    let Config { circle_usdc, messenger, domains, .. } = config(env);
     let Payout { domain, to, max_fee } = payout;
-    let amount = amount - amount % 10;
     if !domains.contains(domain) {
         return Err(Error::BadNetwork);
     }
@@ -161,7 +179,6 @@ fn pay_out(env: &Env, from: Address, amount: i128, payout: Payout) -> Result<i12
         return Err(Error::DeskEmpty);
     }
 
-    TokenClient::new(env, &test_usdc).transfer(&from, &desk, &amount);
     circle.approve(&desk, &messenger, &amount, &env.ledger().sequence());
     let (mut recipient, mut hook) = ([0; 32], [0; 32]);
     recipient[12..].copy_from_slice(&to.to_array());
@@ -178,5 +195,5 @@ fn pay_out(env: &Env, from: Address, amount: i128, payout: Payout) -> Result<i12
         &Bytes::from_array(env, &hook),
     );
     PaidOut { from, domain, to, amount }.publish(env);
-    Ok(amount)
+    Ok(())
 }

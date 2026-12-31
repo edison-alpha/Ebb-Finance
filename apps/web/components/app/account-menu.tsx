@@ -13,7 +13,7 @@ import { ActivityRows, useActivity } from "@/components/app/activity";
 import { ConnectDialog } from "@/components/app/connect-dialog";
 import { Drop } from "@/components/app/moves";
 import { PayoutDialog } from "@/components/app/payout";
-import { Action, Dialog } from "@/components/app/ui";
+import { Action, Dialog, Skeleton } from "@/components/app/ui";
 import { useDismiss } from "@/components/app/use-dismiss";
 import { EbbMark } from "@/components/icons/brand";
 import { TideRim } from "@/components/motion/tide-edge";
@@ -68,8 +68,8 @@ function Menu({ onSend, onTrip, onLeave, onClose }: { onSend: () => void; onTrip
             <PowerIcon size={18} />
           </button>
         </div>
-        <p className="tabular pt-1.5 text-[30px] leading-none tracking-[-0.035em]">{ebb.loaded ? <>${whole}<span className="text-muted">.{cents}</span></> : "…"}</p>
-        <p className="tabular pt-1.5 text-[13px] text-muted">{money(ebb.allShares, 0)} shares and {money(ebb.usdc, 0)} USDC</p>
+        <p className="tabular pt-1.5 text-[30px] leading-none tracking-[-0.035em]">{ebb.counted ? <>${whole}<span className="text-muted">.{cents}</span></> : <Skeleton className="h-[0.8em] w-[5em]" />}</p>
+        <p className="tabular pt-1.5 text-[13px] text-muted">{ebb.counted ? `${money(ebb.allShares, 0)} shares and ${money(ebb.usdc, 0)} USDC` : <Skeleton className="h-3 w-[180px]" />}</p>
         <TideRim calm className="h-6" />
       </div>
 

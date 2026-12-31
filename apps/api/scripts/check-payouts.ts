@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
 import { arrivalUrl, delivery, deliveryFee, type Deployment, Ebb, feeCap, keySigner, type NetworkId, networks, newSecret, sellAndSend } from "@ebb/sdk";
 
-const SHARES = 500;
+/** Large enough that the price moves between signing and settling. */
+const SHARES = 5_000;
 const PATIENCE = 180_000;
 /** Nobody's address. What arrives there is test money. */
 const to = "0xd6ae3981267d8bc76abb8c5658ac33a8ac7ea196";

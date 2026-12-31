@@ -1,7 +1,6 @@
 "use client";
 
-import { arrivalUrl, deliveryFee, evmAddress, feeCap, type NetworkId, payoutLimit } from "@ebb/sdk";
-import { CheckIcon } from "@moebicon/pro/icons/check";
+import { arrivalUrl, deliveryFee, evmAddress, feeCap, MAX_PAYOUT, type NetworkId, payoutLimit } from "@ebb/sdk";
 import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -35,6 +34,24 @@ export function useDelivery(network: NetworkId | null) {
     return () => void (gone = true);
   }, [network]);
   return { cap: known && known.network === network ? known.cap : null };
+}
+
+/** The most one payment to another network can be right now: asked as soon as one is picked, then twice a minute. */
+export function usePayoutLimit(on: boolean) {
+  const [limit, setLimit] = useState<number | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let gone = false;
+    // Without an answer there is no limit to show. It is asked for again before anything is signed.
+    const ask = () => void payoutLimit(client).then((most) => !gone && setLimit(most), () => {});
+    ask();
+    const id = setInterval(ask, 30_000);
+    return () => {
+      gone = true;
+      clearInterval(id);
+    };
+  }, [on]);
+  return on ? limit : null;
 }
 
 /** Where the money should go. It wraps instead of scrolling, so the whole address can be checked. */
@@ -76,31 +93,24 @@ export function AddressField({ network, value, onChange, says }: { network: Netw
   );
 }
 
-/** The far end of a payment: it turns while the money travels, then ticks itself off and shows the transaction. */
+/** The far end of a payment: it turns while the money travels, then the transaction slides in. */
 function Arrival({ network, tx }: { network: NetworkId; tx?: string }) {
   return (
     // A payment that had arrived before the window opened stands there at once.
     <AnimatePresence mode="wait" initial={false}>
       {tx ? (
-        <span key="there" className="inline-flex items-center gap-2">
-          <motion.a
-            initial={{ opacity: 0, x: 14 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, ease, delay: 0.25 }}
-            href={arrivalUrl(network, tx)}
-            target="_blank"
-            rel="noreferrer"
-            className="relative font-mono text-[12px] text-link underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3.5"
-          >
-            {tx.slice(0, 10)}…{tx.slice(-4)}
-          </motion.a>
-          <span aria-hidden className="relative grid size-5 place-items-center">
-            <motion.span initial={{ scale: 0.6, opacity: 0.9 }} animate={{ scale: 2.4, opacity: 0 }} transition={{ duration: 0.8, ease }} className="absolute inset-0 rounded-full bg-mint" />
-            <motion.span initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 15 }} className="relative grid size-5 place-items-center rounded-full bg-[#0b7a54] text-white">
-              <CheckIcon size={13} strokeWidth={3} />
-            </motion.span>
-          </span>
-        </span>
+        <motion.a
+          key="there"
+          initial={{ opacity: 0, x: 14 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, ease }}
+          href={arrivalUrl(network, tx)}
+          target="_blank"
+          rel="noreferrer"
+          className="relative font-mono text-[12px] text-link underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3.5"
+        >
+          {tx.slice(0, 10)}…{tx.slice(-4)}
+        </motion.a>
       ) : (
         <motion.span key="travels" exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: 0.16 }} className="inline-flex items-center gap-2 text-muted">
           Arriving…
@@ -243,7 +253,7 @@ function Form({ trade, onSent }: { trade?: Trade; onSent: (tx: string) => void }
   const text = typed ?? (trade ? String(Math.min(most, Math.floor(trade.usdc * 100) / 100)) : "");
   const amount = Number(text) || 0;
   const gets = money(Math.max(0, amount - cap));
-  const badAmount = amount > most ? (most < Math.floor(ebb.usdc * 100) / 100 ? `Our test reserve has ${money(most)} left` : `You have ${money(most)}`) : amount > 0 && amount <= cap ? `More than the ${money(cap)} fee` : null;
+  const badAmount = amount > most ? (ebb.usdc <= terms.limit ? `You have ${money(most)}` : terms.limit < MAX_PAYOUT ? `Our test reserve has ${money(most)} left` : `At most ${money(MAX_PAYOUT, 0)} at a time`) : amount > 0 && amount <= cap ? `More than the ${money(cap)} fee` : null;
   // Until the answer for this network is in, the fee is still the last one's.
   const known = terms.network === network;
   const ready = !!evmAddress(to) && !badAmount && amount > 0 && known;

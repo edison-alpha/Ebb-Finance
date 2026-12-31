@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { orderDays } from "@/components/app/book";
 import { Drop, ease, Fresh, Pill } from "@/components/app/moves";
-import { amountSize, Segmented } from "@/components/app/ui";
+import { amountSize, Segmented, Skeleton } from "@/components/app/ui";
 import { useDismiss } from "@/components/app/use-dismiss";
 
 export type Side = "sell" | "buy";
@@ -150,16 +150,17 @@ export const Swapped = ({ t, from, children }: { t: Trading; from: "above" | "be
 );
 
 /** What comes out of the trade. Filled, where the box to type in is outlined. */
-export function OutBox({ label, corner, amount, worth, dim, token }: { label: string; corner?: ReactNode; amount: string; worth: string; dim: boolean; token: ReactNode }) {
+/** What comes out. Null stands for a figure that is still being worked out. */
+export function OutBox({ label, corner, amount, worth, dim, token }: { label: string; corner?: ReactNode; amount: string | null; worth: string | null; dim: boolean; token: ReactNode }) {
   return (
     <div className="rounded-[20px] bg-paper p-4 sm:p-5">
       <p className="min-h-6 text-[14px] text-muted">{label}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-        <span aria-live="polite" className={`tabular min-w-0 truncate ${amountSize(amount)} tracking-[-0.035em] ${dim ? "text-muted/50" : ""}`}><Fresh text={amount} className="truncate" /></span>
+        <span aria-live="polite" className={`tabular min-w-0 truncate ${amountSize(amount ?? "")} tracking-[-0.035em] ${dim ? "text-muted/50" : ""}`}>{amount === null ? <Skeleton className="h-[0.8em] w-32" /> : <Fresh text={amount} className="truncate" />}</span>
         {token}
       </div>
       <div className="tabular mt-1 flex min-h-6 items-center justify-between gap-3 text-[14px] text-muted">
-        <span>{worth}</span>
+        <span>{worth ?? <Skeleton className="h-3.5 w-16" />}</span>
         {corner && <span>{corner}</span>}
       </div>
     </div>

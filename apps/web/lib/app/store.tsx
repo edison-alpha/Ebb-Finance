@@ -115,6 +115,8 @@ type Store = {
   /** The lines of buyers are known. */
   loaded: boolean;
   connected: boolean;
+  /** This account's own figures are known, so a zero is a real zero. */
+  counted: boolean;
   wallet?: Wallet;
   address: string | null;
   /** Connected, but the account holds no test money yet, or was never set up for this fund. */
@@ -357,6 +359,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     ready: here,
     loaded: seen.lines !== null,
     connected: !!address,
+    counted: !!address && seen.address === address,
     wallet: session?.on ? session.wallet : undefined,
     address,
     empty: !!address && known === address && !opening && (held[fund.code] == null || allShares + usdc === 0),

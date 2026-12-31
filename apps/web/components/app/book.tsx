@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Action } from "@/components/app/ui";
-import { atNav, type Bid, bidBps, daysText, type Fill, moment, money, type Order, pctText, ranked } from "@/lib/app/model";
+import { Action, Skeleton } from "@/components/app/ui";
+import { atNav, type Bid, bidBps, countdown, daysText, type Fill, moment, money, type Order, pctText, ranked } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { toast } from "@/lib/app/toast";
+import { useNow } from "@/lib/app/use-now";
 import { useIssuerClock } from "@/lib/issuer-clock";
 
 // Meeting at NAV is always green. The darker a blue, the cheaper that bid.
@@ -26,7 +27,14 @@ export function Book({ wait }: { wait: number }) {
   const most = Math.max(...all.map((b) => b.usdc), 1);
   const tones = toned(all.map((b) => bidBps(b, wait)));
 
-  if (!ebb.loaded) return <p className="text-[14px] text-muted">Reading the line from the network…</p>;
+  if (!ebb.loaded) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-[14px] text-muted">Reading the line from the network…</p>
+        {[0, 1, 2].map((i) => <span key={i} aria-hidden className="h-[52px] animate-pulse rounded-[12px] bg-paper" />)}
+      </div>
+    );
+  }
   if (!all.length) return <p className="text-[14px] text-muted">Nobody is buying right now. Buyers usually come back within a few minutes.</p>;
   return (
     <ul className="flex flex-col gap-4">
@@ -122,6 +130,8 @@ export function Orders({ wait }: { wait: number }) {
   const act = useAct({ toasts: true });
   const [doing, setDoing] = useState("");
   const list = ebb.orders;
+  // Every second, but only while something here counts down.
+  const now = useNow(list.some((o) => o.toFund) ? 1_000 : 30_000) ?? Date.now();
   if (!list.length) return null;
 
   type Doing = "meet" | "cancel" | "cash";
@@ -157,7 +167,8 @@ export function Orders({ wait }: { wait: number }) {
       <ul className="divide-y divide-line">
         {list.map((o) => {
           const doingThis = (what: Doing) => act.busy && doing === keyOf(o, what);
-          const ended = o.toFund && o.expiresAt <= Date.now();
+          const left = o.expiresAt - now;
+          const ended = o.toFund && left <= 0;
           return (
             <li key={`${o.fund}-${o.side}-${o.id}`} className="flex flex-col gap-3 py-4">
               <span className="tabular flex items-start justify-between gap-3 text-[15px]">
@@ -168,7 +179,7 @@ export function Orders({ wait }: { wait: number }) {
                   </span>
                   {!ended && o.covered < o.amount - 0.005 && <span className="block text-[14px] text-warn">Your wallet covers {money(o.covered)} of it.</span>}
                 </span>
-                <span className="shrink-0 text-[13px] text-muted">{ended ? "Being paid" : o.toFund ? `Fund pays ${moment(o.expiresAt)}` : `Ends in ${daysText((o.expiresAt - Date.now()) / 86_400_000)}`}</span>
+                <span className="shrink-0 text-[13px] text-muted">{ended ? "Being paid" : o.toFund ? `Fund pays ${left < 3_600_000 ? `in ${countdown(left)}` : moment(o.expiresAt)}` : `Ends in ${daysText(left / 86_400_000)}`}</span>
               </span>
               <span className="flex flex-wrap gap-2">
                 {ended ? (

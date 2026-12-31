@@ -28,3 +28,7 @@ debug = 0
 # Lattice maths is very slow without this, and every test world signs a price.
 [profile.dev.package.ml-dsa]
 opt-level = 3
+
+# The tests run whole markets inside Stellar's own host. Unoptimised, that is most of the waiting.
+[profile.dev.package."*"]
+opt-level = 2

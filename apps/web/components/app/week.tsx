@@ -1,6 +1,7 @@
 "use client";
 
 import { type PointerEvent, useState } from "react";
+import { Skeleton } from "@/components/app/ui";
 import { daysText, money, pctText, quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
@@ -57,8 +58,17 @@ export function Week({ shares }: { shares: number }) {
     setHover(Math.min(SLOTS - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * SLOTS))));
   };
 
+  const ready = now !== null && loaded;
   return (
-    <section className={`flex min-w-0 flex-col transition-opacity duration-500 ${now === null || !loaded ? "opacity-0" : ""}`}>
+    <div className="relative flex min-w-0 flex-col">
+    {!ready && (
+      <div className="absolute inset-0 flex flex-col gap-5 px-5 py-6 sm:px-6">
+        <Skeleton className="h-5 w-72" />
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="min-h-0 w-full flex-1" />
+      </div>
+    )}
+    <section className={`flex min-w-0 flex-1 flex-col transition-opacity duration-500 ${ready ? "" : "invisible opacity-0"}`}>
       <div className="flex min-h-11 items-center justify-between gap-4 px-5 pt-4 sm:px-6">
         <h2 className="tabular text-[19px] font-medium leading-snug tracking-[-0.02em]">What selling {money(shares, 0)} {fund.code} costs this week</h2>
         {picked === null ? (
@@ -154,5 +164,6 @@ export function Week({ shares }: { shares: number }) {
         </div>
       </div>
     </section>
+    </div>
   );
 }

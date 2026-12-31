@@ -12,7 +12,7 @@ import { Orders } from "@/components/app/book";
 import { DropPick } from "@/components/app/drop-pick";
 import { ease } from "@/components/app/moves";
 import { PayoutDialog } from "@/components/app/payout";
-import { Action, Figures, Hash, Page } from "@/components/app/ui";
+import { Action, Figures, Hash, Page, Skeleton } from "@/components/app/ui";
 import { clockTime, day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
@@ -98,7 +98,9 @@ export default function ActivityPage() {
 
   return (
     <Page title="Your activity" body="What you sold, bought and sent, and what is still waiting.">
-      {ebb.ready && ebb.trades.length > 0 && (
+      {ebb.connected && !ebb.counted ? (
+        <Figures items={["From your sales", "You bought", "Average cost of selling"].map((label) => [label, <Skeleton key={label} className="h-[0.8em] w-[5em]" />])} />
+      ) : ebb.ready && ebb.trades.length > 0 && (
         <Figures
           items={[
             ["From your sales", `${money(sum(sold, "usdc"), 0)} USDC`],
@@ -125,8 +127,11 @@ export default function ActivityPage() {
           <div aria-hidden className={`${columns} rounded-[14px] bg-card px-5 py-3 text-[13px] text-muted max-md:hidden`}>
             <span>Time</span><span>Type</span><span>Amount</span><span>Transaction</span>
           </div>
-          {!ebb.ready || (ebb.connected && !ebb.loaded) ? (
-            <p role="status" className="px-5 py-8 text-muted">Loading your activity…</p>
+          {!ebb.ready || (ebb.connected && !ebb.counted) ? (
+            <div role="status" className="flex flex-col gap-2 pt-2.5">
+              <span className="sr-only">Loading your activity…</span>
+              {[0, 1, 2, 3].map((i) => <span key={i} aria-hidden className="h-[60px] animate-pulse rounded-[14px] bg-card" />)}
+            </div>
           ) : items.length ? (
             <ul className="pt-1.5">{items.slice(0, shown).map((i, n) => <Line key={`${i.type}-${i.id}`} item={i} place={n % STEP} view={`${type} ${time} ${want}`} onOpen={() => setTrip(i.tx)} />)}</ul>
           ) : (

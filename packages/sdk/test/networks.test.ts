@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import deployment from "../src/deployment.json" with { type: "json" };
-import { arrivalUrl, delivery, deliveryFee, type Deployment, Ebb, evmAddress, feeCap, keySigner, networks, newSecret, sellAndSend, sendAway, spec } from "../src/index.ts";
+import { arrivalUrl, delivery, deliveryFee, type Deployment, Ebb, evmAddress, feeCap, keySigner, MAX_PAYOUT, networks, newSecret, payoutLimit, sellAndSend, sendAway, spec } from "../src/index.ts";
 
 const real = globalThis.fetch;
 afterEach(() => void (globalThis.fetch = real));
@@ -76,6 +76,20 @@ test("a typo in the address stops everything before it is signed", async () => {
   await assert.rejects(sendAway(ebb, me, 5, typo), /not an address on Optimism/);
   await assert.rejects(sellAndSend(ebb, me, { shares: 20, expiresAt: 160_000 }, 19, typo), /not an address on Optimism/);
   assert.equal(calls.length, 0);
+});
+
+test("one payment cannot empty the reserve for everybody else", async () => {
+  const { ebb, calls, me } = caught(0n);
+  const going = { network: "base" as const, to: good, fee: 0.05 };
+  await assert.rejects(sendAway(ebb, me, MAX_PAYOUT + 1, going), /at most 10,000 USDC/);
+  await assert.rejects(sellAndSend(ebb, me, { shares: 20_000, expiresAt: 160_000 }, MAX_PAYOUT + 1, going), /at most 10,000 USDC/);
+  assert.equal(calls.length, 0);
+  await sendAway(ebb, me, MAX_PAYOUT, going);
+  assert.equal(calls.length, 1);
+  for (const [holds, most] of [[500_000n, MAX_PAYOUT], [25n, 25], [0n, 0]] as const) {
+    ebb.chain.balance = async () => holds * 10_000_000n;
+    assert.equal(await payoutLimit(ebb), most);
+  }
 });
 
 test("a payment has arrived only once Circle confirms it there", async () => {

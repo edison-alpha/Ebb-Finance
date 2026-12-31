@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 import { Book, Ebbing, Fills, orderDays, Orders } from "@/components/app/book";
 import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
-import { AddressField, PayoutDialog, PayoutRow, shortTo, useDelivery } from "@/components/app/payout";
+import { AddressField, PayoutDialog, PayoutRow, shortTo, useDelivery, usePayoutLimit } from "@/components/app/payout";
 import { chainName, FundPicker, NetworkPicker, UsdcOn } from "@/components/app/token";
 import { Flip, mainButton, OpenFor, OutBox, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
 import { Action, AmountField, Dialog, Hash, More, Notice, Row, Segmented } from "@/components/app/ui";
 import type { Chain } from "@/components/icons/brand";
-import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, payoutLimit } from "@ebb/sdk";
-import { day, discountBps, FEE_BPS, fundTakes, MIN_ORDER, moment, money, openButton, pctText, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
+import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, MAX_PAYOUT, payoutLimit, QUIET_FUND } from "@ebb/sdk";
+import { atNav, day, discountBps, FEE_BPS, fundTakes, MIN_ORDER, moment, money, openButton, orderCost, pctText, quote, quoteAt, QUOTE_SECONDS, saleCost, sharesFor, type Trade } from "@/lib/app/model";
 import { NAV } from "@/lib/site";
 import { toast } from "@/lib/app/toast";
 import { client, useAct, useEbb, waitingFor } from "@/lib/app/store";
@@ -26,6 +26,13 @@ const SOON = 120_000;
 
 type Review = { mode: "now"; q: LiveQuote; /** Nothing when the money stays on Stellar. */ going?: Destination } | { mode: "queue"; shares: number };
 type Receipt = { trade: Trade | null; waiting: number; /** When the fund pays for the rest. */ fundAt?: number; /** The sale also sent the money away. */ away?: boolean };
+
+const tooLarge = (limit: number) =>
+  limit < 1
+    ? "Our reserve of test USDC for other networks is empty right now. It fills up again within minutes. Receive it on Stellar instead."
+    : limit < MAX_PAYOUT
+      ? `Our reserve of test USDC can send ${money(limit, 0)} right now. Sell less, or receive it on Stellar.`
+      : `On testnet, one payment to another network can be at most ${money(limit, 0)} USDC. Sell less, or receive it on Stellar and send it on in parts.`;
 
 /** The selling side of the Trade page. */
 export function Sell({ t }: { t: Trading }) {
@@ -47,6 +54,7 @@ export function Sell({ t }: { t: Trading }) {
   // People mostly send to their own wallet, and it has the same address on all of these networks.
   const to = typedTo ?? ebb.payouts.at(-1)?.to ?? "";
   const { cap } = useDelivery(away);
+  const limit = usePayoutLimit(!!away);
   const trading = ebb.connected && !ebb.empty && !ebb.opening;
 
   // A quote is good for a minute, then a fresh one is taken.
@@ -66,7 +74,7 @@ export function Sell({ t }: { t: Trading }) {
   const paidBy = takes === null || rest === "nobody" ? null : rest === "soon" ? "in 2 minutes" : `on ${moment(takes)}`;
   const q = now === null || !ebb.loaded ? null : quote(shares, ebb.bids, now);
   const opening = q && quoteAt(shares, ebb.bids, 1);
-  const error = !trading
+  const error = !trading || !ebb.counted
     ? null
     : shares > ebb.shares
       ? ebb.shares
@@ -76,13 +84,19 @@ export function Sell({ t }: { t: Trading }) {
         ? `The smallest order is ${MIN_ORDER} ${code}.`
         : null;
   const valid = shares > 0 && !error;
-  const queued = shares * (1 - FEE_BPS / 10_000);
   const depth = q ? Math.floor(q.gross - q.short) : 0;
   const short = valid && !!q && q.short > 0;
   const blocked = short && mode === "now";
   const net = q ? Math.max(0, q.out - (away ? (cap ?? 0) : 0)) : 0;
-  const receiveText = !q ? "…" : valid ? money(mode === "now" ? net : queued) : "0";
+  /** Too much for one payment to another network. Said before the review, not in it. */
+  const tooMuch = valid && !blocked && !!q && limit !== null && q.out > limit;
+  const fits = tooMuch ? Math.floor(sharesFor(limit, ebb.bids, q.waitDays)) : 0;
   const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
+  const cost = !q ? 0 : mode === "now" ? saleCost(q, away ? (cap ?? 0) : 0) : orderCost(shares, metNow, !!paidBy);
+  const queued = shares * NAV - cost;
+  const receiveText = !q ? null : valid ? money(mode === "now" ? net : queued) : "0";
+  /** Nobody else pays the full price here, so the fund will. */
+  const quiet = (code: string) => !ebb.bidsOf(code).some(atNav);
   const expired = review?.mode === "now" && left <= 0;
 
   const least = (r: LiveQuote) => r.out * (1 - Number(slip) / 100);
@@ -97,7 +111,7 @@ export function Sell({ t }: { t: Trading }) {
       }
       const going = away && fee ? { network: away, to, fee } : undefined;
       if (going && live.out <= feeCap(going.fee)) throw new EbbError(`This sale does not cover the delivery fee of ${money(feeCap(going.fee))} USDC. Sell more, or receive it on Stellar.`, "small");
-      if (reserve !== null && live.out > reserve) throw new EbbError(`Our reserve of test USDC can pay out ${money(reserve, 0)} right now. Sell less, or receive it on Stellar.`, "reserve");
+      if (typeof reserve === "number" && live.out > reserve) throw new EbbError(tooLarge(reserve), "reserve");
       setReview({ mode: "now", q: live, going });
       setLeft(CONFIRM_SECONDS);
     });
@@ -128,7 +142,7 @@ export function Sell({ t }: { t: Trading }) {
         <Fills fills={q.fills} fee={q.fee} filled={q.gross - q.short} />
         <div className="tabular flex justify-between border-t border-line py-4 text-[15px] font-medium">
           <span>Total cost</span>
-          <span>{money(q.gross - q.short - q.out)} USDC ({pctText(q.bps)})</span>
+          <span>{money(saleCost(q))} USDC ({pctText(q.bps)})</span>
         </div>
         <p className="tabular pb-3 text-[14px] text-muted">
           Not in a hurry? The fund itself pays the full {money(shares)} USDC around {day(now! + q.waitDays * 86_400_000)}.
@@ -152,20 +166,29 @@ export function Sell({ t }: { t: Trading }) {
           onChange={(raw) => { setText(raw); act.clear(); }}
           invalid={!!error}
           token={<FundPicker />}
-          balance={ebb.connected ? ebb.shares : undefined}
+          balance={ebb.counted ? ebb.shares : undefined}
           digits={0}
           worth={`$${money(shares * NAV)}`}
         /></Swapped>
         <Flip t={t} />
         <Swapped t={t} from="above"><OutBox
           label={blocked ? `You receive for the first ${money(depth, 0)} ${code}` : mode === "now" ? (away ? "You receive, at least" : "You receive") : paidBy ? `You receive, the last of it ${paidBy}` : "You receive once a buyer comes"}
-          corner={q && valid && !short ? `Costs ${money(mode === "now" ? q.gross - net : shares - queued)} USDC` : undefined}
+          corner={q && valid && !short ? `Costs ${money(cost)} USDC` : undefined}
           amount={receiveText}
-          worth={q && valid ? `$${money(mode === "now" ? net : queued)}` : "$0.00"}
+          worth={!q ? null : valid ? `$${money(mode === "now" ? net : queued)}` : "$0.00"}
           dim={!valid}
           token={mode === "now" ? <NetworkPicker to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
         /></Swapped>
-        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}</Reveal>
+        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={`${limit !== null && limit >= 1 ? `You can send up to ${money(limit, 0)} USDC at a time. ` : ""}${cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."}`} />}</Reveal>
+        <Reveal show={tooMuch} gap={4}>
+          <div role="status" className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-[15px] text-warn">
+            <p>{limit !== null && tooLarge(limit)}</p>
+            <div className="flex flex-wrap gap-2">
+              {fits >= MIN_ORDER && <Action tone="paper" onClick={() => setText(String(fits))}>Sell {money(fits, 0)} {code}</Action>}
+              <Action tone="paper" onClick={() => setPayTo("stellar")}>Receive it on Stellar</Action>
+            </div>
+          </div>
+        </Reveal>
 
       <Reveal show={!!error} gap={4}><Notice tone="bad">{error}</Notice></Reveal>
 
@@ -185,6 +208,14 @@ export function Sell({ t }: { t: Trading }) {
             options={[{ value: "fund", label: takes ? moment(takes) : "When it opens" }, { value: "soon", label: "In 2 minutes" }, { value: "nobody", label: "Never, I’ll wait" }]}
           />
           {rest === "soon" && <p className="text-[13px] text-muted">For trying it out. Our test fund takes shares at any hour, a real one only while it is open.</p>}
+          {rest !== "nobody" && ebb.loaded && (quiet(code) ? (
+            <p className="text-[13px] text-muted">Nobody is waiting to pay full price for {code} right now, so you can watch the fund pay for all of it.</p>
+          ) : code !== QUIET_FUND && quiet(QUIET_FUND) && (
+            <p className="text-[13px] text-muted">
+              Want to watch the fund pay for a whole order?{" "}
+              <button type="button" onClick={() => { ebb.pick(QUIET_FUND); setRest("soon"); act.clear(); }} className="relative text-link underline underline-offset-3 after:absolute after:-inset-x-1 after:-inset-y-3">Try {QUIET_FUND}, where no full-price buyer waits</button>
+            </p>
+          ))}
         </div>
       </Reveal>
 
@@ -204,7 +235,7 @@ export function Sell({ t }: { t: Trading }) {
         <Action
           className={mainButton}
           aria-busy={act.busy}
-          disabled={act.busy || !q || !valid || blocked || (!!away && !evmAddress(to))}
+          disabled={act.busy || !ebb.counted || !q || !valid || blocked || tooMuch || (!!away && !evmAddress(to))}
           onClick={() => (mode === "now" ? askPrice(shares) : setReview({ mode, shares }))}
         >
           <Fresh text={act.busy ? "Asking for the price…" : !shares ? "Enter an amount" : away && !to ? `Enter your ${chainName(away)} address` : mode === "now" ? "Review sale" : "Review order"} />
@@ -234,8 +265,9 @@ export function Sell({ t }: { t: Trading }) {
               <Row label="You sell">{money(review.q.shares)} {code}</Row>
               {review.q.crossed > 0 && <Row label="Sold at full price">{money(review.q.crossed)} {code}</Row>}
               {review.q.gross > review.q.crossed && <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} {code}</Row>}
-              <Row label={review.going ? "Cost of the sale" : "Total cost"}>{money(review.q.gross - review.q.out)} USDC ({pctText(review.q.bps)})</Row>
+              <Row label={review.going ? "Cost of the sale" : "Total cost"}>{money(saleCost(review.q))} USDC ({pctText(review.q.bps)})</Row>
               {review.going && <Row label="Circle’s delivery, at most">{money(feeCap(review.going.fee))} USDC</Row>}
+              {review.going && <Row label="Total cost, at most">{money(saleCost(review.q, feeCap(review.going.fee)))} USDC</Row>}
               <Row label="Never less than">{money(least(review.q) - (review.going ? feeCap(review.going.fee) : 0))} USDC</Row>
               {review.going && <Row label={`To, on ${chainName(review.going.network)}`}><span className="font-mono text-[13px]" title={review.going.to}>{shortTo(review.going.to)}</span></Row>}
             </dl>
@@ -256,6 +288,7 @@ export function Sell({ t }: { t: Trading }) {
               <Row label="Sells right now" strong>{money(metNow)} {code}</Row>
               <Row label="Waits for a buyer">{money(review.shares - metNow)} {code}</Row>
               <Row label="Sold to a buyer">Full price, minus {pctText(FEE_BPS)} fee</Row>
+              <Row label={paidBy ? "Costs you now" : "Costs you in total"}>{money(orderCost(review.shares, metNow, !!paidBy))} USDC</Row>
               {paidBy ? <Row label="What is left then">The fund pays {paidBy}, no fee</Row> : <Row label="Stays open for">{orderDays(days)}</Row>}
             </dl>
             <p className="text-[14px] text-muted">

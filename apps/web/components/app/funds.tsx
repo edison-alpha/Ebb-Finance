@@ -3,7 +3,8 @@
 import { demoLines } from "@ebb/sdk/funds";
 import { Pill } from "@/components/app/moves";
 import { FundToken } from "@/components/icons/brand";
-import { money, quote } from "@/lib/app/model";
+import { Skeleton } from "@/components/app/ui";
+import { money, quote, saleCost } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 
 /** Every fund with what a sale costs now. Picking one sets the rest of the page, and the fund to trade. */
@@ -41,9 +42,9 @@ export function FundCards({ shares, now }: { shares: number; now: number | null 
                   {q && q.short > 0 ? (
                     <span className="text-[15px]">Not enough buyers</span>
                   ) : (
-                    <span className="text-[26px] leading-none tracking-[-0.035em]"><span className="pr-1.5 text-[13px] tracking-normal text-muted">Costs</span>{q ? `$${money(q.gross - q.out)}` : "…"}</span>
+                    <span className="text-[26px] leading-none tracking-[-0.035em]"><span className="pr-1.5 text-[13px] tracking-normal text-muted">Costs</span>{q ? `$${money(saleCost(q))}` : <Skeleton className="h-[0.75em] w-[2.6em]" />}</span>
                   )}
-                  <span className="text-[13px] leading-tight text-muted">{ebb.connected ? `You hold ${money(ebb.sharesOf(code), 0)}` : demoLines[code].owns}</span>
+                  <span className="text-[13px] leading-tight text-muted">{!ebb.connected ? demoLines[code].owns : ebb.counted ? `You hold ${money(ebb.sharesOf(code), 0)}` : <Skeleton className="h-3 w-[96px]" />}</span>
                 </span>
               </button>
             </li>

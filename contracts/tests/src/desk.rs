@@ -1,11 +1,11 @@
 use crate::setup::{units, world, World};
 use ebb_types::UNIT;
-use payout_desk::{Config, Error, Paid, Payout, PayoutDesk, PayoutDeskClient};
+use payout_desk::{Config, Error, Paid, PaidOut, Payout, PayoutDesk, PayoutDeskClient};
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
-    testutils::{Address as _, MockAuth, MockAuthInvoke},
+    testutils::{storage::Instance, Address as _, Events, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, Bytes, BytesN, Env, IntoVal,
+    vec, Address, Bytes, BytesN, Env, Event, IntoVal, TryFromVal,
 };
 
 const ETHEREUM: u32 = 0;
@@ -182,29 +182,39 @@ fn a_sale_ends_on_another_network() {
 }
 
 /// The seller signs one call. Everything that call does with their money is listed here.
+/// No amount of USDC is on the list: a firm's discount moves every second, so what is signed now is not what settles.
 #[test]
 fn one_signature_covers_the_sale_and_the_payout() {
     let d = desk();
-    let seller = d.seller();
+    let firm = d.w.person(0, 50_000);
+    d.w.bid(&firm, units(50_000), 1, 300);
+    let seller = d.w.person(10_000, 0);
+    StellarAssetClient::new(&d.w.env, &d.circle.address).mint(&d.desk.address, &units(10_000));
     let (env, fund, book, desk) = (&d.w.env, &d.w.lxf.address, &d.w.book.address, &d.desk.address);
     let expires = env.ledger().timestamp() + 60;
-    let (payout, sent) = (d.payout(BASE, 0), units(20) - units(20) / 10_000);
-    let shares = MockAuthInvoke { contract: fund, fn_name: "transfer", args: (&seller, book, units(20)).into_val(env), sub_invokes: &[] };
+    let (payout, signed) = (d.payout(BASE, 0), d.w.quote(units(10_000)).out);
+    let shares = MockAuthInvoke { contract: fund, fn_name: "transfer", args: (&seller, book, units(10_000)).into_val(env), sub_invokes: &[] };
     let exit = MockAuthInvoke {
         contract: book,
         fn_name: "exit",
-        args: (&seller, fund, units(20), 0i128, expires, &seller).into_val(env),
+        args: (&seller, fund, units(10_000), 0i128, expires, desk).into_val(env),
         sub_invokes: &[shares],
     };
-    let money = MockAuthInvoke { contract: &d.w.usdc.address, fn_name: "transfer", args: (&seller, desk, sent).into_val(env), sub_invokes: &[] };
     let all = MockAuthInvoke {
         contract: desk,
         fn_name: "sell_and_send",
-        args: (&seller, fund, units(20), 0i128, expires, payout.clone()).into_val(env),
-        sub_invokes: &[exit, money],
+        args: (&seller, fund, units(10_000), 0i128, expires, payout.clone()).into_val(env),
+        sub_invokes: &[exit],
     };
     env.mock_auths(&[MockAuth { address: &seller, invoke: &all }]);
-    assert_eq!(d.sell(&seller, units(20), 0, &payout).unwrap().sent, sent);
+    d.w.at(expires - 50);
+    let paid = d.desk.sell_and_send(&seller, fund, &units(10_000), &0, &expires, &payout);
+    let out = i128::try_from_val(env, &paid.sale.get_unchecked(symbol_short!("out"))).unwrap();
+    let sent = paid.sent;
+    assert!(out > signed, "ten seconds later the wait is shorter, and the discount smaller");
+    // What six decimals cannot count goes back to the seller.
+    assert_eq!((sent, d.w.usdc.balance(&seller)), (out - out % 10, out % 10));
+    assert_eq!(d.w.usdc.balance(desk), sent);
 }
 
 #[test]
@@ -238,4 +248,43 @@ fn nobody_can_sell_and_send_for_someone_else() {
     d.w.env.set_auths(&[]);
     assert!(d.sell(&seller, units(20), 0, &d.payout(BASE, 0)).is_none());
     assert_eq!(d.w.holds(&seller), (units(20), 0));
+}
+
+#[test]
+fn says_where_the_money_went() {
+    let d = desk();
+    let env = &d.w.env;
+    d.send(units(5) + 9, &d.payout(BASE, 0)).unwrap();
+    let events = env.events().all().filter_by_contract(&d.desk.address).events().to_vec();
+    let paid = PaidOut { from: d.user.clone(), domain: BASE, to: BytesN::from_array(env, &[7; 20]), amount: units(5) };
+    assert_eq!(events, [paid.to_xdr(env, &d.desk.address)]);
+}
+
+/// An unused contract would be archived. It is kept for sixty days after every payout.
+#[test]
+fn the_desk_is_kept_for_sixty_days() {
+    const TTL: u32 = 17_280 * 60;
+    let d = desk();
+    let env = &d.w.env;
+    let ttl = || env.as_contract(&d.desk.address, || env.storage().instance().get_ttl());
+    let later = |ledgers: u32| env.ledger().with_mut(|l| l.sequence_number += ledgers);
+    d.send(units(1), &d.payout(BASE, 0)).unwrap();
+    assert_eq!(ttl(), TTL);
+    later(TTL / 2 - 1);
+    d.send(units(1), &d.payout(BASE, 0)).unwrap();
+    assert_eq!(ttl(), TTL / 2 + 1);
+    later(1);
+    d.send(units(1), &d.payout(BASE, 0)).unwrap();
+    assert_eq!(ttl(), TTL);
+}
+
+/// USDC has one decimal less on the other side. The seller keeps what cannot cross.
+#[test]
+fn a_sale_gives_back_what_six_decimals_cannot_count() {
+    let d = desk();
+    let seller = d.seller();
+    let paid = d.sell(&seller, units(20) - 3, 0, &d.payout(BASE, 0)).unwrap();
+    // 199,999,997 less a fee of 19,999.
+    assert_eq!((paid.sent, d.w.usdc.balance(&seller)), (199_979_990, 8));
+    assert_eq!(d.w.usdc.balance(&d.desk.address), 199_979_990);
 }

@@ -5,13 +5,13 @@ use soroban_sdk::{testutils::Address as _, token::StellarAssetClient, Address};
 
 const RICH: i128 = 1_000_000;
 
-/// To the nearest cent, as the PRD prints it.
+/// To the nearest cent.
 fn cents(amount: i128) -> i128 {
     (amount + UNIT / 200) / (UNIT / 100)
 }
 
-/// The three buyers of the PRD's example, sized so they take 300k, 400k and 300k shares.
-fn prd_example(w: &World) -> [Address; 3] {
+/// A waiting investor and two trading firms, sized so they take 300k, 400k and 300k shares.
+fn three_buyers(w: &World) -> [Address; 3] {
     let wait = w.guard.payout_wait(&w.lxf.address);
     let size = |shares: i128, base, rate| units(shares) - units(shares) * discount(base, rate, wait) / ONE;
     [(300_000, 0, 0), (400_000, 1, 300), (300_000, 3, 500)].map(|(shares, base, rate)| {
@@ -22,9 +22,9 @@ fn prd_example(w: &World) -> [Address; 3] {
 }
 
 #[test]
-fn matches_the_prd_on_saturday() {
+fn a_million_sold_on_saturday_costs_what_we_say() {
     let w = world();
-    let buyers = prd_example(&w);
+    let buyers = three_buyers(&w);
     let seller = w.person(RICH, 0);
     let q = w.try_exit(&seller, units(RICH), 0).unwrap();
     // 999,526.51 USDC, and 3.71 and 7.51 basis points for the two trading firms.
@@ -40,10 +40,10 @@ fn matches_the_prd_on_saturday() {
 }
 
 #[test]
-fn matches_the_prd_on_monday() {
+fn a_million_sold_on_monday_costs_what_we_say() {
     let w = world();
     w.at(MONDAY);
-    prd_example(&w);
+    three_buyers(&w);
     let q = w.quote(units(RICH));
     assert_eq!(cents(q.out), 99_969_295);
 }
@@ -51,7 +51,7 @@ fn matches_the_prd_on_monday() {
 #[test]
 fn a_quote_is_what_the_sale_pays() {
     let w = world();
-    prd_example(&w);
+    three_buyers(&w);
     let seller = w.person(500_000, 0);
     let q = w.quote(units(412_345));
     let sale = w.try_exit(&seller, units(412_345), q.out).unwrap();
@@ -61,7 +61,7 @@ fn a_quote_is_what_the_sale_pays() {
 #[test]
 fn ebb_keeps_nothing_even_when_tokens_were_sent_to_it() {
     let w = world();
-    prd_example(&w);
+    three_buyers(&w);
     let stranger = w.person(777, 888);
     w.lxf.transfer(&stranger, &w.book.address, &units(777));
     w.usdc.transfer(&stranger, &w.book.address, &units(888));
@@ -74,7 +74,7 @@ fn ebb_keeps_nothing_even_when_tokens_were_sent_to_it() {
 #[test]
 fn never_pays_below_the_minimum() {
     let w = world();
-    prd_example(&w);
+    three_buyers(&w);
     let seller = w.person(10_000, 0);
     let out = w.quote(units(10_000)).out;
     assert_eq!(w.try_exit(&seller, units(10_000), out + 1), Err(Error::Slippage));
@@ -98,7 +98,7 @@ fn a_buyer_never_pays_above_the_bid_or_its_size() {
 #[test]
 fn one_failed_transfer_undoes_everything() {
     let w = world();
-    let buyers = prd_example(&w);
+    let buyers = three_buyers(&w);
     let seller = w.person(10_000, 0);
     // The payout goes to an account the dollar's issuer froze.
     let frozen = Address::generate(&w.env);
@@ -318,7 +318,7 @@ fn placing_an_order_can_be_refused() {
 #[test]
 fn exits_that_break_a_rule_are_refused() {
     let w = world();
-    prd_example(&w);
+    three_buyers(&w);
     let seller = w.person(10_000, 0);
     let fund = &w.lxf.address;
     let exit = |who: &Address, fund: &Address, expires: u64| {

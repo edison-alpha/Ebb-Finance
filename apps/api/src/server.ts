@@ -6,6 +6,7 @@ import { Store } from "./store.ts";
 
 const PORT = Number(process.env.PORT ?? 4100);
 const EVERY = 45_000;
+const RESERVE_EVERY = 120_000;
 /** Sites that may call this from a browser. */
 const origins = (process.env.EBB_ORIGINS ?? "http://localhost:4000").split(",");
 const MEETS_PER_MINUTE = 10;
@@ -42,7 +43,8 @@ async function answer(req: IncomingMessage): Promise<unknown> {
   const url = new URL(req.url ?? "/", "http://api");
   const route = `${req.method} ${url.pathname}`;
   if (route === "GET /health") {
-    return { ok: !Object.keys(keeper.problems).length, lastRun: keeper.lastRun, problems: keeper.problems, book };
+    const { problems, lastRun, reserve } = keeper;
+    return { ok: !Object.keys(problems).length && !reserve?.low, lastRun, problems, reserve, book };
   }
   if (route === "GET /trades") {
     const account = url.searchParams.get("account") ?? "";
@@ -85,11 +87,12 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, process.env.HOST, () => console.log(`Ebb API on http://localhost:${PORT}`));
 void keeper.tick();
-const timer = setInterval(() => void keeper.tick(), EVERY);
+void keeper.topUp();
+const timers = [setInterval(() => void keeper.tick(), EVERY), setInterval(() => void keeper.topUp(), RESERVE_EVERY)];
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    clearInterval(timer);
+    timers.forEach(clearInterval);
     server.close(() => {
       store.close();
       process.exit(0);

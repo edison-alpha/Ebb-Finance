@@ -3,17 +3,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
-import { type Deployment, Ebb, fromUnits, keySigner, networks, spec } from "@ebb/sdk";
-import { Address, Asset, Horizon, Keypair, Operation, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
+import { type Deployment, Ebb, keySigner, networks, payoutReserve, spec } from "@ebb/sdk";
+import { Address, Operation, scValToNative } from "@stellar/stellar-sdk";
 import { secretOf } from "../src/keys.ts";
+import { refill, USDC } from "../src/reserve.ts";
 
-/** Ten times what a demo account starts with. */
-const FULL = 500_000;
-/** What one new account's XLM buys, a little under it. */
-const PER_ACCOUNT = 13_000;
 /** Circle's own contract and issuer on Stellar testnet: https://developers.circle.com/cctp/references/stellar-contracts */
 const MESSENGER = "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP";
-const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 
 const at = structuredClone(deployment) as Deployment;
 const ebb = new Ebb(at);
@@ -34,30 +30,7 @@ if (!at.payout || process.argv.includes("--new")) {
   console.log(`- payout_desk is at ${at.payout.desk}`);
 }
 
-const { desk } = at.payout!;
-const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
-async function bring() {
-  const key = Keypair.random();
-  await chain.server.fundAddress(key.publicKey());
-  const swap = new TransactionBuilder(await horizon.loadAccount(key.publicKey()), { fee: "10000", networkPassphrase: passphrase })
-    .addOperation(Operation.changeTrust({ asset: USDC }))
-    .addOperation(Operation.pathPaymentStrictSend({ sendAsset: Asset.native(), sendAmount: "9900", destination: key.publicKey(), destAsset: USDC, destMin: "100" }))
-    .setTimeout(60)
-    .build();
-  swap.sign(key);
-  await horizon.submitTransaction(swap);
-  const got = await chain.balance(usdc, key.publicKey());
-  await chain.send(chain.tokenCall(usdc, "transfer", key.publicKey(), desk, got), keySigner(key.secret(), passphrase));
-}
-const holds = async () => fromUnits(await chain.balance(usdc, desk));
-const has = await holds();
-console.log(`- the desk holds ${has} USDC from Circle`);
-const missing = Math.max(0, Math.ceil((FULL - has) / PER_ACCOUNT));
-const failed: PromiseRejectedResult[] = [];
-// Six at a time, to go easy on the faucet.
-for (let left = missing; left > 0; left -= 6) {
-  const done = await Promise.allSettled(Array.from({ length: Math.min(6, left) }, bring));
-  failed.push(...done.filter((r) => r.status === "rejected"));
-}
-if (failed.length) console.log(`- ${failed.length} of ${missing} refills failed, run this again: ${failed[0].reason}`);
-if (missing) console.log(`- now it holds ${await holds()}`);
+console.log(`- the desk holds ${await payoutReserve(ebb)} USDC from Circle`);
+const { asked, failed } = await refill(ebb);
+if (failed.length) console.log(`- ${failed.length} of ${asked} refills failed, run this again: ${failed[0]}`);
+if (asked) console.log(`- now it holds ${await payoutReserve(ebb)}`);

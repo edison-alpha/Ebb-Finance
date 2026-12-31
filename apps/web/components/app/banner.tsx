@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { OpenAccount } from "@/components/app/open-account";
 import { SendButton } from "@/components/app/payout";
-import { Figures } from "@/components/app/ui";
+import { Figures, Skeleton } from "@/components/app/ui";
 import { ChainIcon, FundToken } from "@/components/icons/brand";
 import { fundTakes, moment, money, type Quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
@@ -50,7 +50,7 @@ export function Banner({ shares, q, now }: { shares: number; q: Quote | null; no
   const did = (side: "sell" | "buy") => ebb.orders.some((o) => o.side === side) || ebb.trades.some((t) => t.side === side);
   const steps = [
     {
-      title: ebb.empty ? "Add testnet funds" : "Connect a wallet",
+      title: ebb.empty ? "Add testnet funds" : !ebb.connected ? "Connect a wallet" : ebb.wallet ? "Wallet connected" : "Account opened",
       body: ebb.empty ? "Your wallet gets 250,000 shares of each fund and 50,000 USDC on Stellar testnet. You approve it once." : "You start with 250,000 shares of each fund and 50,000 USDC on Stellar testnet. No wallet? Pick Instant account.",
       done: ebb.connected && !ebb.empty,
     },
@@ -86,9 +86,9 @@ export function Banner({ shares, q, now }: { shares: number; q: Quote | null; no
             <>
               <header>
                 <h1 className="text-[16px] text-muted">Your account</h1>
-                <p className="tabular pt-1.5 text-[clamp(50px,7vw,88px)] font-light leading-none tracking-[-0.05em]">${money(ebb.allShares * NAV + ebb.usdc, 0)}</p>
+                <p className="tabular pt-1.5 text-[clamp(50px,7vw,88px)] font-light leading-none tracking-[-0.05em]">{ebb.counted ? money(ebb.allShares * NAV + ebb.usdc, 0) : <Skeleton className="h-[0.7em] w-[4.2em]" />}</p>
               </header>
-              <Figures items={[["Shares in all funds", money(ebb.allShares, 0)], ["Digital dollars", `${money(ebb.usdc, 0)} USDC`], ["Orders waiting", String(ebb.orders.length)]]} />
+              <Figures items={[["Shares in all funds", ebb.counted ? money(ebb.allShares, 0) : <Skeleton key="shares" />], ["Digital dollars", ebb.counted ? `${money(ebb.usdc, 0)} USDC` : <Skeleton key="usdc" />], ["Orders waiting", ebb.counted && ebb.loaded ? String(ebb.orders.length) : <Skeleton key="orders" className="h-[0.8em] w-[1.5em]" />]]} />
             </>
           )}
           <div className="flex flex-wrap gap-2.5">
@@ -100,7 +100,7 @@ export function Banner({ shares, q, now }: { shares: number; q: Quote | null; no
               </>
             ) : (
               <>
-                <Link href="/exit?amount=10000" className={next === 2 ? quiet : go}>Sell shares</Link>
+                <Link href={`/exit?amount=${shares}`} className={next === 2 ? quiet : go}>Sell shares</Link>
                 <Link href="/earn" className={next === 2 ? go : quiet}>Buy shares</Link>
                 {ebb.usdc > 0 && <SendButton className={quiet} />}
               </>
@@ -110,7 +110,7 @@ export function Banner({ shares, q, now }: { shares: number; q: Quote | null; no
       </div>
 
       {ebb.ready && !ebb.connected && <Idea shares={shares} q={q} now={now} />}
-      {ebb.connected && next >= 0 && (
+      {ebb.connected && (ebb.counted || ebb.empty) && next >= 0 && (
         <section aria-label="Try it in three steps" className={`transition-opacity duration-300 ${ebb.ready ? "" : "opacity-0"}`}>
           <ol className="grid gap-x-8 gap-y-3 pt-5 md:grid-cols-3">
             {steps.map((step, i) => (

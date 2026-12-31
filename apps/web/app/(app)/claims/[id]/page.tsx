@@ -24,7 +24,7 @@ export default function ReceiptPage() {
     </Link>
   );
 
-  if (!ebb.ready || (ebb.connected && !ebb.loaded)) return <Page back={back} title={`Receipt ${receiptName(id)}`} body="Loading the receipt…">{null}</Page>;
+  if (!ebb.ready || (ebb.connected && !ebb.counted)) return <Page back={back} title={`Receipt ${receiptName(id)}`} body="Loading the receipt…">{null}</Page>;
   if (!trade) return <Page back={back} title="Receipt not found" body="Only the account that made a trade sees its receipt here. Connect that account and open this page again.">{null}</Page>;
 
   const sale = trade.side === "sell";

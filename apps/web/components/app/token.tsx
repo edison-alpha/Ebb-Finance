@@ -6,7 +6,7 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { SearchIcon } from "@moebicon/pro/icons/search";
 import { type ReactNode, useState } from "react";
-import { Dialog, TokenTag } from "@/components/app/ui";
+import { Dialog, Skeleton, TokenTag } from "@/components/app/ui";
 import { type Chain, ChainIcon, FundToken } from "@/components/icons/brand";
 import { money } from "@/lib/app/model";
 import { client, useEbb } from "@/lib/app/store";
@@ -109,7 +109,7 @@ export function FundPicker() {
         chain: "stellar" as const,
         name: `${name}, ${shortAddress(token)}`,
         also: `${token} ${demoLines[code].owns}`,
-        note: ebb.connected ? <>{money(ebb.sharesOf(code), 0)}<span className="block text-[12px] text-muted">you hold</span></> : undefined,
+        note: ebb.connected ? <>{ebb.counted ? money(ebb.sharesOf(code), 0) : <Skeleton className="h-3 w-[56px]" />}<span className="block text-[12px] text-muted">you hold</span></> : undefined,
       }))}
     />
   );
