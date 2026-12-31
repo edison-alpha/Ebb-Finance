@@ -61,6 +61,8 @@ const signerOf = (s: Session | null): Signer | null => {
   return s.secret ? keySigner(s.secret, passphrase) : null;
 };
 
+const orderKey = (o: Order) => `${o.fund}-${o.side}-${o.id}`;
+
 /** What went wrong, in words for the visitor. */
 export function sayError(e: unknown) {
   if (e instanceof EbbError) return e.message;
@@ -196,6 +198,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const turn = useRef(0);
   const latest = useRef<Seen>(nothing);
   const reading = useRef<Promise<void>>(undefined);
+  /** Orders this visitor has ended. A server of the network that is a moment behind may still list them. */
+  const [over, setOver] = useState<ReadonlySet<string>>(new Set());
   const setup = useRef(0);
 
   const fund = funds.find((f) => f.code === session?.fund) ?? funds[0];
@@ -295,7 +299,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       .filter((b) => b.owner === address)
       .map((b) => ({ id: b.id, fund: code, side: "buy" as const, amount: b.left, covered: b.usdc, base: b.base, rate: b.rate, expiresAt: b.expiresAt, toFund: false })),
     ...lineOf(code).asks.filter((a) => a.owner === address).map((a) => ({ id: a.id, fund: code, side: "sell" as const, amount: a.left, covered: a.shares, base: 0, rate: 0, expiresAt: a.expiresAt, toFund: a.toFund })),
-  ]);
+  ]).filter((o) => !over.has(orderKey(o)));
 
   const soldAs = (sent: Sent<unknown>, sale: Pick<Trade, "shares" | "usdc" | "bps" | "fee" | "fills">): Trade => ({
     id: sent.hash,
@@ -318,6 +322,17 @@ export function EbbProvider({ children }: { children: ReactNode }) {
         await new Promise((r) => setTimeout(r, 1_000));
       }
     };
+  };
+
+  /** Does something that ends an order, and takes it off the list. If it had ended already, the list is read again. */
+  const ending = async (order: Order, job: () => Promise<unknown>) => {
+    try {
+      await job();
+    } catch (e) {
+      if (e instanceof EbbError && e.code === 102) await refresh(address);
+      throw e;
+    }
+    setOver((was) => new Set(was).add(orderKey(order)));
   };
 
   const store: Store = {
@@ -403,17 +418,22 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     },
     cancel: async (order) => {
       const there = client.in(order.fund);
-      await (order.side === "buy" ? there.cancelBid : there.cancelAsk)(need(), order.id);
+      await ending(order, () => (order.side === "buy" ? there.cancelBid : there.cancelAsk)(need(), order.id));
       await refresh(address);
     },
     cashIn: async (order) => {
-      await client.in(order.fund).cashIn(need(), order.id);
-      await refresh(address);
+      const settled = settling();
+      await ending(order, () => client.in(order.fund).cashIn(need(), order.id));
+      await settled();
     },
     meet: async (order) => {
-      const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id, fund: order.fund });
+      const settled = settling();
+      const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id, fund: order.fund }).catch(async (e) => {
+        await refresh(address);
+        throw e;
+      });
       const now = await history(need().address);
-      await refresh(address);
+      await settled();
       return now.find((t) => t.tx === tx) ?? null;
     },
     redeem: async (code, shares) => {

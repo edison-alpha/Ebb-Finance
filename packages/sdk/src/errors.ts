@@ -1,7 +1,7 @@
 /** Every refusal the contracts can give, in words a visitor can act on. */
 export const refusals = {
   100: ["NotRegistered", "This fund is not listed on Ebb."],
-  102: ["NotFound", "This order is already gone."],
+  102: ["NotFound", "This order was already filled or cancelled."],
   103: ["NotEligible", "The fund has not approved this account."],
   200: ["NavStale", "The fund’s price is too old. Trading is paused until the next one."],
   201: ["NavStep", "The new price is too far from the last one."],

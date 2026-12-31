@@ -137,7 +137,10 @@ export function Orders({ wait }: { wait: number }) {
   const cancel = (o: Order) => {
     setDoing(keyOf(o, "cancel"));
     setNote(null);
-    void act.run(() => ebb.cancel(o));
+    void act.run(async () => {
+      await ebb.cancel(o);
+      setNote("Order cancelled. Nothing left your wallet.");
+    });
   };
 
   const cash = (o: Order) => {

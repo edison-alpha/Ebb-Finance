@@ -303,23 +303,24 @@ async function safety({ page, shot, button, go }) {
   say("contracts, price signers and server read");
 }
 
-/** A server of the network still shows the USDC from before the sale. The next step must not believe it. */
+/** A server of the network still answers with what was true before the last transaction. The app must not believe it. */
 async function lagging({ page, button, go }) {
   const { tokens } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../packages/sdk/src/deployment.json"), "utf8"));
-  const usdc = Buffer.from(StrKey.decodeContract(tokens.usdc));
-  let old;
-  let lag = 0;
+  const about = { balance: tokens.usdc, book: tokens.main };
+  const old = {};
+  const lag = { balance: 0, book: 0 };
   await page.route("https://soroban-testnet.stellar.org/**", async (r) => {
     const ask = r.request().postDataJSON();
     const tx = ask?.method === "simulateTransaction" && Buffer.from(ask.params.transaction, "base64");
-    if (!tx || !tx.includes("balance") || !tx.includes(usdc)) return r.continue();
-    if (lag > 0 && old) {
-      lag--;
-      return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...old, id: ask.id }) });
+    const kind = tx && Object.keys(about).find((k) => tx.includes(k) && tx.includes(Buffer.from(StrKey.decodeContract(about[k]))));
+    if (!kind) return r.continue();
+    if (lag[kind] > 0 && old[kind]) {
+      lag[kind]--;
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...old[kind], id: ask.id }) });
     }
     const response = await r.fetch();
-    old = await response.json();
-    return r.fulfill({ response, json: old });
+    old[kind] = await response.json();
+    return r.fulfill({ response, json: old[kind] });
   });
   await go("/home");
   await button("Open account").first().click();
@@ -327,14 +328,25 @@ async function lagging({ page, button, go }) {
   await go("/exit?amount=6000");
   await button("Review sale").click(long);
   await button("Confirm sale").waitFor(long);
-  lag = 2;
+  lag.balance = 2;
   await button("Confirm sale").click(long);
   await button("Send it to another network").click(long);
   await page.getByLabel("From", { exact: true }).waitFor(long);
   const balance = await page.getByRole("dialog").getByText(/^Balance [\d,.]+$/).innerText();
   if (balance === "Balance 50,000.00") errors.push("the send window shows the balance from before the sale");
+  await go("/exit?amount=20000");
+  await page.getByText("Full price", { exact: true }).click(long);
+  await button("Review order").click(long);
+  await button("Place sell order").click(long);
+  await button("Done").click(long);
+  const mine = page.getByRole("listitem").filter({ hasText: /^Sell .* BENJI/ });
+  await mine.waitFor(long);
+  lag.book = 1;
+  await mine.getByRole("button", { name: "Cancel" }).click(long);
+  await page.getByText("Order cancelled.").waitFor(long);
+  if (await mine.count()) errors.push("a cancelled order is still on the list");
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  say(`sold while the network lags, then: ${balance}`);
+  say(`sold while the network lags, then: ${balance}. The cancelled order left the list`);
 }
 
 /** The real fund's line, and what it does when it cannot be read. */

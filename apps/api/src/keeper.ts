@@ -121,10 +121,15 @@ export class Keeper {
   meet = (side: "sell" | "buy", id: string, fund: string): Promise<{ tx: string }> =>
     this.alone(async () => {
       const ebb = this.ebb.in(fund);
-      const line = await ebb.line();
+      let line = await ebb.line();
+      // A server of the network can be a moment behind, and not know a new order yet.
+      for (let i = 0; i < 3 && !(side === "sell" ? line.asks : line.bids).some((o) => o.id === id); i++) {
+        await new Promise((r) => setTimeout(r, 1_000));
+        line = await ebb.line();
+      }
       if (side === "sell") {
         const ask = line.asks.find((a) => a.id === id);
-        if (!ask) throw new EbbError("This order is already gone.", "NotFound", 102);
+        if (!ask) throw new EbbError("This order was already filled or cancelled.", "NotFound", 102);
         if (ask.shares < 0.01) throw new EbbError("The wallet no longer holds the shares for this order.", "NotFunded", 302);
         const buyer = this.signer("buyer");
         await this.stock(ebb, "buyer", 0, Math.max(ask.shares * 1.01, 10));
@@ -136,7 +141,7 @@ export class Keeper {
         return { tx: sent.hash };
       }
       const bid = line.bids.find((b) => b.id === id);
-      if (!bid) throw new EbbError("This order is already gone.", "NotFound", 102);
+      if (!bid) throw new EbbError("This order was already filled or cancelled.", "NotFound", 102);
       if (bid.usdc < 0.01) throw new EbbError("The wallet no longer holds the USDC for this order.", "NotFunded", 302);
       // A sale starts with the cheapest buyer, so it has to be large enough to reach this one.
       const seller = this.signer("seller");
