@@ -8,10 +8,12 @@ import { Book } from "@/components/app/book";
 import { FundCards } from "@/components/app/funds";
 import { LiveStrip } from "@/components/app/live-strip";
 import { PayoutDialog } from "@/components/app/payout";
+import { RealPriceCard } from "@/components/app/real-price";
 import { Week } from "@/components/app/week";
 import { quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
+import { usePrices } from "@/lib/use-prices";
 
 /** What every price on this page is for. */
 const SHARES = 10_000;
@@ -22,6 +24,7 @@ const button = "btn flex min-h-12 items-center justify-center rounded-[14px] px-
 export default function HomePage() {
   const ebb = useEbb();
   const now = useNow();
+  const real = usePrices();
   const recent = useActivity().slice(0, 4);
   const [trip, setTrip] = useState<string | null>(null);
   const { code } = ebb.fund;
@@ -31,7 +34,7 @@ export default function HomePage() {
     <>
       <Banner shares={SHARES} q={q} now={now} />
 
-      <FundCards shares={SHARES} now={now} />
+      <FundCards shares={SHARES} now={now} real={real.prices} />
 
       {/* The picked fund: its week, who buys it, and both sides of the trade. */}
       <section aria-label={`${code} now`} className={`${card} grid *:min-w-0 lg:grid-cols-[minmax(0,1fr)_360px]`}>
@@ -45,6 +48,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <RealPriceCard code={code} name={ebb.fund.name} prices={real} />
 
       <LiveStrip />
 

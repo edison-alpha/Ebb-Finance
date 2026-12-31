@@ -6,9 +6,11 @@ import { FundToken } from "@/components/icons/brand";
 import { Skeleton } from "@/components/app/ui";
 import { money, quote, saleCost } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
+import { usd } from "@/components/app/real-price";
+import type { RealPrices } from "@/lib/prices";
 
 /** Every fund with what a sale costs now. Picking one sets the rest of the page, and the fund to trade. */
-export function FundCards({ shares, now }: { shares: number; now: number | null }) {
+export function FundCards({ shares, now, real }: { shares: number; now: number | null; real: RealPrices | null }) {
   const ebb = useEbb();
   const ready = now !== null && ebb.loaded;
   return (
@@ -22,6 +24,7 @@ export function FundCards({ shares, now }: { shares: number; now: number | null 
           const bids = ebb.bidsOf(code);
           const q = ready ? quote(shares, bids, now) : null;
           const on = code === ebb.fund.code;
+          const price = real?.funds[code]?.points.at(-1)?.[1];
           return (
             <li key={code}>
               <button
@@ -37,6 +40,7 @@ export function FundCards({ shares, now }: { shares: number; now: number | null 
                     <span className="block text-[16px] font-medium">{code}</span>
                     <span className="block truncate text-[13px] text-muted">{name}</span>
                   </span>
+                  {price !== undefined && <span className="ml-auto shrink-0 text-right leading-tight max-sm:hidden"><span className="block text-[15px]">{usd(price)}</span><span className="block text-[13px] text-muted">real price</span></span>}
                 </span>
                 <span className="mt-auto flex w-full flex-wrap items-end justify-between gap-x-3 gap-y-1">
                   {q && q.short > 0 ? (

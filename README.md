@@ -75,6 +75,7 @@ This part is a design. No issuer has agreed to it yet.
 | Contract tests against real tokens | The tests also run Ebb against copies of eight real funds from mainnet (BENJI, USDY, USTRY, CETES, TESOURO, KTB, GILTS, EUROB), with Circle's real USDC, their issuers' real rules and real holders' balances. Only the signatures and the place where the fund takes shares back are pretended. See [`contracts/tests/src/mainnet.rs`](contracts/tests/src/mainnet.rs) |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. A payment can be as large as the reserve. On mainnet the pairs would trade Circle's USDC, and the swap and the reserve would go |
+| Prices | Every share trades at 1 USDC on testnet. Home also shows the real price of each fund with a year of history, read from trades on Stellar's main network (USDY, USTRY, CETES, TESOURO) and from DefiLlama (USTBL). BENJI keeps its share at $1 |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
 
 ## Sold on Stellar, paid out on seven networks

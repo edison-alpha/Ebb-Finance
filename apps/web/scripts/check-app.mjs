@@ -400,6 +400,31 @@ async function live({ page, shot, button, go }) {
   await phone(page, shot, go, ["/live", "/proof"]);
 }
 
+/** The real price of every fund, its chart, and what happens when it cannot be read. */
+async function prices({ page, shot, go }) {
+  await page.route("**/api/prices", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ funds: {}, readAt: Date.now() }) }));
+  await go("/home");
+  const real = (code) => page.getByRole("region", { name: `The real ${code}`, exact: true });
+  await real("BENJI").getByText("We can’t read the real price of BENJI").waitFor(long);
+  await page.unroute("**/api/prices");
+  await real("BENJI").getByRole("button", { name: "Try again" }).click();
+  await real("BENJI").getByText("$1.0000").first().waitFor(long);
+  for (const code of ["USTBL", "USDY", "CETES", "TESOURO", "USTRY"]) {
+    await page.getByRole("region", { name: "Funds" }).getByRole("button", { name: new RegExp(`^${code}`) }).click();
+    await real(code).getByText(/^(Up|Down) [\d.]+% in 1 year$/).waitFor(long);
+    await page.waitForTimeout(300);
+    await shot(`10-price-${code}`);
+  }
+  await real("USTRY").getByRole("button", { name: "1 month" }).click();
+  await real("USTRY").getByText(/ in 1 month$/).waitFor(long);
+  const day = real("USTRY").getByLabel("Day of the price");
+  const before = await day.getAttribute("aria-valuetext");
+  await day.press("ArrowLeft");
+  if ((await day.getAttribute("aria-valuetext")) === before) errors.push("the price chart does not follow the keyboard");
+  say("real prices read for every fund");
+  await phone(page, shot, go, ["/home"]);
+}
+
 async function phone(page, shot, go, paths) {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of paths) {
@@ -413,7 +438,7 @@ async function phone(page, shot, go, paths) {
 }
 
 const only = process.env.EBB_ONLY?.split(",");
-await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live].filter((job) => !only || only.includes(job.name)).map(visit));
+await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live, prices].filter((job) => !only || only.includes(job.name)).map(visit));
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;
