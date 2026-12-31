@@ -6,7 +6,6 @@ import { FundPicker } from "@/components/app/token";
 import { Segmented, Skeleton, useAmount } from "@/components/app/ui";
 import { SceneCanvas } from "@/components/art/scene-canvas";
 import type { TankLive } from "@/components/art/scenes/tank";
-import { RollingNumber } from "@/components/motion/rolling-number";
 import { money, pctText, priceText } from "@/lib/app/model";
 import { client, useEbb } from "@/lib/app/store";
 
@@ -40,6 +39,17 @@ function split(d: Depth) {
   return { people, firms, left: d.shares - d.sellable, off: firms > 0.005 ? Math.max(0, (1 - d.discounted / (firms * d.nav)) * 10_000) : 0 };
 }
 
+/** What the answer means for a loan. `most` is the discount it was asked with, in basis points. */
+function verdict(d: Depth, most: number) {
+  const within = most ? `within ${most / 100}% off` : "at the full price";
+  if (d.shares - d.sellable < 0.01) return { good: true, text: `All ${whole(d.shares)} shares have a buyer ${within}. If a loan against them went bad right now, Ebb could sell them all at once.` };
+  // Rounded down, so that the shares we name do have a buyer.
+  const safe = Math.floor(d.sellable);
+  const larger = most < Number(discounts[discounts.length - 1].value);
+  if (!safe) return { good: false, text: `No share has a buyer ${within}. A loan against them could not be liquidated right now.${larger ? " Try a larger discount." : ""}` };
+  return { good: false, text: `Only ${money(safe, 0)} of ${whole(d.shares)} shares have a buyer ${within}. Ebb sells all or nothing, so a loan against all of them could not be liquidated right now. Lend against at most ${money(safe, 0)} shares${larger ? ", or try a larger discount" : ""}.` };
+}
+
 const loadTank = () => import("@/components/art/scenes/tank");
 /** A whole school. */
 const FISH = 6;
@@ -62,6 +72,7 @@ function StillTank({ people, firms }: { people: number; firms: number }) {
 /** A tank that is as full as there are buyers. The green water at the bottom pays the full price. */
 function Tank({ people, firms, dim }: { people: number; firms: number; /** Parts of all the shares, 0 to 1. */ dim: boolean }) {
   const filled = people + firms;
+  const percent = filled * 100;
   const [live] = useState<TankLive>(() => ({ full: 0, low: 0, x: 0.5, y: 0.5, touch: 0, fish: 0 }));
   useEffect(() => {
     live.full = height(filled);
@@ -80,7 +91,7 @@ function Tank({ people, firms, dim }: { people: number; firms: number; /** Parts
     live.touch++;
   };
   return (
-    <div aria-hidden onPointerMove={stir} onPointerDown={stir} className={`relative h-[320px] overflow-hidden rounded-[26px] bg-[#0b0b12] transition-opacity duration-300 sm:h-[380px] lg:h-full lg:min-h-[400px] ${dim ? "opacity-70" : ""}`}>
+    <div aria-hidden onPointerMove={stir} onPointerDown={stir} className={`relative h-[190px] overflow-hidden rounded-[26px] bg-[#0b0b12] transition-opacity duration-300 sm:h-[260px] lg:h-full lg:min-h-[400px] ${dim ? "opacity-70" : ""}`}>
       <SceneCanvas<TankLive> load={loadTank} params={live} still={<StillTank people={people} firms={firms} />} alt="" className="!absolute inset-0" />
       {[25, 50, 75, 100].map((at) => (
         <span key={at} className="absolute right-0 flex items-center gap-2 text-[12px] text-white/85 [text-shadow:0_1px_4px_#000c]" style={{ bottom: `calc(${at * BRIM}% - 9px)` }}>
@@ -88,7 +99,7 @@ function Tank({ people, firms, dim }: { people: number; firms: number; /** Parts
         </span>
       ))}
       <div className="pointer-events-none absolute inset-0 grid place-content-center text-center text-white [text-shadow:0_2px_18px_#03121fcc,0_1px_3px_#03121f99]">
-        <RollingNumber value={filled * 100} format={(n) => `${n > 0 && n < 10 ? n.toFixed(1) : Math.floor(n + 1e-6)}%`} className="tabular text-[clamp(56px,6vw,84px)] font-light leading-none tracking-[-0.05em]" />
+        <span className="tabular text-[clamp(56px,6vw,84px)] font-light leading-none tracking-[-0.05em]">{`${percent > 0 && percent < 10 ? percent.toFixed(1) : Math.floor(percent + 1e-6)}%`}</span>
         <span className="pt-2 text-[15px] font-medium">has a buyer right now</span>
       </div>
       <span className="pointer-events-none absolute inset-0 rounded-[26px] ring-1 ring-inset ring-white/15" />
@@ -105,7 +116,7 @@ export function DepthCheck() {
   const { shown, input } = useAmount(raw, setRaw);
   const shares = Number(raw) || 0;
   const ask = `${code} ${raw} ${most}`;
-  const [read, setRead] = useState<{ ask: string; code: string; depth?: Depth; failed?: string }>({ ask: "", code: "" });
+  const [read, setRead] = useState<{ ask: string; code: string; most: number; depth?: Depth; failed?: string }>({ ask: "", code: "", most: 0 });
 
   useEffect(() => {
     if (!shares) return;
@@ -113,11 +124,11 @@ export function DepthCheck() {
     const look = () => {
       if (document.visibilityState !== "visible") return;
       depth(client.in(code), shares, Number(most)).then(
-        (d) => here && setRead({ ask, code, depth: d }),
+        (d) => here && setRead({ ask, code, most: Number(most), depth: d }),
         (e) => {
           if (!here) return;
           const failed = e instanceof EbbError && e.code === 200 ? "This fund’s price is out of date, so the contract does not answer until a new one arrives." : "We could not read it from the contract. We keep trying.";
-          setRead((old) => (old.ask === ask ? { ...old, failed } : { ask, code, failed }));
+          setRead((old) => (old.ask === ask ? { ...old, failed } : { ask, code, most: Number(most), failed }));
         },
       );
     };
@@ -134,10 +145,11 @@ export function DepthCheck() {
   const d = shares && read.code === code ? read.depth : undefined;
   const fresh = read.ask === ask;
   const s = d && split(d);
+  const v = d && verdict(d, read.most);
   const parts = s ? [
-    { of: s.people, color: "bg-[#35c795]", text: "to people who want in, at the full price" },
-    { of: s.firms, color: "bg-[#5b8cff]", text: `to trading firms, ${pctText(s.off)} off on average` },
-    { of: s.left, color: "bg-white/25", text: "with no buyer right now" },
+    { of: s.people, color: "bg-[#35c795]", text: "shares to people who want in, at the full price" },
+    { of: s.firms, color: "bg-[#5b8cff]", text: `shares to trading firms, ${pctText(s.off)} off on average` },
+    { of: s.left, color: "bg-white/25", text: "shares with no buyer right now" },
   ] : [];
   const at = shares ? Math.min(HIGH, Math.max(LOW, Math.log10(shares))) : LOW;
 
@@ -151,7 +163,7 @@ export function DepthCheck() {
           <div className="mt-6 rounded-[20px] bg-ink p-4 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-link sm:p-5">
             <label htmlFor="collateral" className="text-[14px] text-muted">Collateral, in shares</label>
             <div className="mt-1 flex items-center gap-3">
-              <input {...input} id="collateral" className="tabular w-full min-w-0 bg-transparent text-[clamp(28px,8vw,40px)] leading-[1.25] tracking-[-0.035em] outline-none placeholder:text-muted" />
+              <input {...input} id="collateral" className={`tabular w-full min-w-0 bg-transparent leading-[1.25] tracking-[-0.035em] outline-none placeholder:text-muted ${shown.length > 7 ? "text-[clamp(20px,6vw,40px)]" : "text-[clamp(28px,8vw,40px)]"}`} />
               <FundPicker />
             </div>
             <input
@@ -184,11 +196,11 @@ export function DepthCheck() {
           <div aria-live="polite" className={`pt-6 transition-opacity ${d && !fresh ? "opacity-60" : ""}`}>
             {!shares ? (
               <p className="min-h-[196px] text-[16px] text-muted">Enter how many shares the borrower would leave with you.</p>
-            ) : d && s ? (
+            ) : d && s && v ? (
               <div className="min-h-[196px]">
-                <p className="text-[15px] text-muted">Selling {whole(d.shares)} {code} right now would bring</p>
+                <p className="text-[15px] text-muted">Selling {whole(d.shares)} {code} shares right now would bring</p>
                 <p className="flex flex-wrap items-baseline gap-x-2.5 pt-1">
-                  <RollingNumber value={d.out} format={(n) => money(n)} className="tabular text-[clamp(36px,4.4vw,54px)] font-light leading-none tracking-[-0.045em]" />
+                  <span className="tabular text-[clamp(36px,4.4vw,54px)] font-light leading-none tracking-[-0.045em]">{money(d.out)}</span>
                   <span className="text-[18px] text-muted">USDC</span>
                 </p>
                 <ul className="pt-4">
@@ -199,6 +211,7 @@ export function DepthCheck() {
                     </li>
                   ))}
                 </ul>
+                <p className={`mt-3 max-w-[58ch] border-l-2 pl-4 text-[16px] leading-[1.5] ${v.good ? "border-good" : "border-warn"}`}>{v.text}</p>
                 {read.failed && <p role="alert" className="pt-2 text-[14px] text-warn">{read.failed} This is the last answer.</p>}
               </div>
             ) : read.failed && fresh ? (

@@ -194,7 +194,7 @@ When a line of buyers is full, a better bid takes the place of the worst one.
 | [`issuer.rs`](tests/src/issuer.rs) | 2 | The stand-in for the first fund |
 | [`leaky.rs`](tests/src/leaky.rs) | 1 | A broken fund is refused |
 
-To see whether the tests would notice a mistake, we break `ebb_book` and `payout_desk` in one place at a time: **381 of 386 are caught**. The five that are not are explained in [MUTANTS.md](MUTANTS.md).
+To see whether the tests would notice a mistake, we break `ebb_book`, `payout_desk` and `lend_demo` in one place at a time: **490 of 496 are caught**. The six that are not are explained in [MUTANTS.md](MUTANTS.md).
 
 ## Run it
 

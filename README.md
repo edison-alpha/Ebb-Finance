@@ -53,7 +53,7 @@ Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
 
 ### And in one more minute: a loan that repays itself
 
-1. Open [Lenders](https://ebb-finance-six.vercel.app/lenders). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract. Move the slider or pick another fund, and the tank fills or empties.
+1. Open [For lenders](https://ebb-finance-six.vercel.app/lenders). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract. Move the slider or pick another fund, and the tank fills or empties.
 2. Further down, press **Borrow against 100 BENJI**. **You see** the debt grow at a DEMO rate of 1% a minute.
 3. After about a minute the debt passes its limit, and **Liquidate it** lights up. Press it. **You see** who bought the shares, that the debt is repaid, and what went back to the borrower.
 4. Open the transaction. The same figures stand in its `liquidated` event.
@@ -479,7 +479,7 @@ You can try seven rules yourself on the [Proof page](https://ebb-finance-six.ver
 | [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 549 |
 | [SDK](packages/sdk/test) | 87 |
 | [Server](apps/api/test) | 28 |
-| [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 381 of 386 |
+| [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 490 of 496 |
 
 [Every run is on GitHub](https://github.com/edison-alpha/Ebb-Finance/actions).
 
@@ -606,7 +606,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 | **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time |
-| **Code quality** | [664 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
+| **Code quality** | [664 tests, 490 of 496 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
 

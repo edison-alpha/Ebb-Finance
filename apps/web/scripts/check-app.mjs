@@ -344,14 +344,16 @@ async function safety({ page, shot, button, go }) {
 /** A loan from the page's own test account, until it goes bad and is liquidated. No wallet. */
 async function lending({ page, shot, button, go }) {
   await go("/lenders");
-  await page.getByText("Selling 10,000 BENJI right now would bring").waitFor(long);
-  await page.getByText("100%", { exact: true }).waitFor(long);
+  await page.getByText("Selling 10,000 BENJI shares right now would bring").waitFor(long);
+  await page.getByText("100%", { exact: true }).last().waitFor(long);
+  await page.getByText("All 10,000 shares have a buyer within 1% off.").waitFor(long);
   await shot("12-lenders");
   // More than anybody is bidding for, and then only at the full price.
   await button("1,000,000 shares").click();
-  await page.getByText("Selling 1,000,000 BENJI right now would bring").waitFor(long);
+  await page.getByText("Selling 1,000,000 BENJI shares right now would bring").waitFor(long);
   await page.getByText("with no buyer right now").waitFor(long);
   await page.getByText(/off on average/).waitFor(long);
+  await page.getByText(/^Only [\d,]+ of 1,000,000 shares have a buyer within 1% off\..*Lend against at most [\d,]+ shares/).waitFor(long);
   await shot("12-lenders-million");
   await button("None").click();
   await page.getByText(/off on average/).waitFor({ state: "detached", ...long });
@@ -362,15 +364,16 @@ async function lending({ page, shot, button, go }) {
   // The loan has to survive a reload.
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByText("Over its limit", { exact: true }).waitFor({ timeout: 150_000 });
+  await page.getByText(/^Without Ebb, this lender/).waitFor(long);
   await shot("12-loan-bad");
   await button("Liquidate it").click(long);
-  await page.getByText(/^Sold 100 BENJI through Ebb\..*Bad debt: 0\.$/).waitFor(long);
+  await page.getByText(/^Sold 100 BENJI shares through Ebb\..*Bad debt: 0\.$/).waitFor(long);
   await shot("12-liquidated");
   await button("Try another loan").click();
   await button("Borrow against 100 BENJI").click(long);
   await page.getByText("Within its limit", { exact: true }).waitFor({ timeout: 90_000 });
   await button("Repay it").click(long);
-  await page.getByText(/the 100 BENJI are yours again/).waitFor(long);
+  await page.getByText(/the 100 BENJI shares are yours again/).waitFor(long);
   say("a loan went bad and was liquidated, and another one repaid");
   await phone(page, shot, go, ["/lenders", "/proof"]);
 }

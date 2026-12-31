@@ -1,16 +1,17 @@
 # Do the tests notice a broken contract?
 
-**We broke the contracts in 386 places, one at a time. The tests noticed 381.** The other five change nothing that anybody pays or receives.
+**We broke the contracts in 496 places, one at a time. The tests noticed 490.** The other six change nothing that anybody pays or receives.
 
 [**Contracts**](README.md) · [**Tests**](tests/src) · [**Daily runs on GitHub**](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml)
 
 | Contract | Caught | Did not compile |
 | --- | ---: | ---: |
-| `ebb_book` | 350 of 354 (98.9%) | 15 |
+| `ebb_book` | 361 of 365 (98.9%) | 16 |
 | `payout_desk` | 31 of 32 (96.9%) | 3 |
-| **Together** | **381 of 386 (98.7%)** | 18 |
+| `lend_demo` (DEMO) | 98 of 99 (99.0%) | 9 |
+| **Together** | **490 of 496 (98.8%)** | 28 |
 
-Measured on 31 December 2026.
+Measured on GitHub on 1 January 2027, in [this run](https://github.com/edison-alpha/Ebb-Finance/actions/runs/53018840506).
 
 ## Contents
 
@@ -33,11 +34,12 @@ We looked at each of these:
 
 | Where | Change | Why it does no harm |
 | --- | --- | --- |
-| `ebb_book/src/lib.rs:329:21`, `exit` | `>` into `>=` | Sends a payment of 0 where nothing was due |
-| `ebb_book/src/lib.rs:410:13`, `nav` | Without the arm `Err(Ok(e))` | `nav_guard` only ever answers this call with `NavStale`, which is what the next line returns anyway |
-| `ebb_book/src/settle.rs:131:23`, `fill` | `>` into `>=` | One more turn of a loop that finds nothing left to sell |
-| `ebb_book/src/settle.rs:213:16`, `meet` | `>` into `>=` | Sends a payment of 0 where nothing was due |
+| `ebb_book/src/lib.rs:349:21`, `exit` | `>` into `>=` | Sends a payment of 0 where nothing was due |
+| `ebb_book/src/lib.rs:430:13`, `nav` | Without the arm `Err(Ok(e))` | `nav_guard` only ever answers this call with `NavStale`, which is what the next line returns anyway |
+| `ebb_book/src/settle.rs:133:23`, `fill` | `>` into `>=` | One more turn of a loop that finds nothing left to sell |
+| `ebb_book/src/settle.rs:215:16`, `meet` | `>` into `>=` | Sends a payment of 0 where nothing was due |
 | `payout_desk/src/lib.rs:132:16`, `sell_and_send` | `>` into `>=` | Sends a payment of 0 where nothing was due |
+| `lend_demo/src/lib.rs:248:21`, `liquidate` | `>` into `>=` | Sends a payment of 0 where nothing was due |
 
 ## Run it
 

@@ -13,6 +13,7 @@ import { EbbMark, FundToken } from "@/components/icons/brand";
 import { money } from "@/lib/app/model";
 import { client, sayError } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
+import { useIssuerClock } from "@/lib/issuer-clock";
 import { links } from "@/lib/site";
 
 const SHARES = 100;
@@ -96,6 +97,19 @@ function Flow({ l }: { l: Liquidation }) {
   );
 }
 
+/** What the same lender could do with a bad loan if there were no Ebb. */
+function WithoutEbb() {
+  const clock = useIssuerClock();
+  if (!clock) return null;
+  return (
+    <p className="pt-3 text-[15px] leading-[1.5] text-muted">
+      {clock.open
+        ? `Without Ebb, this lender could only go to the fund, which closes at ${clock.at}. After that the lender would wait until it opens again, and the debt would keep growing.`
+        : `Without Ebb, this lender would wait until the fund opens on ${clock.at}, and the debt would keep growing.`}
+    </p>
+  );
+}
+
 /** What a liquidation did, in one paragraph. A share of BENJI is always worth $1, so its USDC count as shares. */
 function outcome(l: Liquidation) {
   const firms = l.shares - l.atNav;
@@ -104,7 +118,7 @@ function outcome(l: Liquidation) {
     firms > 0.005 && `${whole(firms)} went to trading firms, for a little less.`,
   ].filter(Boolean).join(" ");
   const debt = l.badDebt > 0 ? `${money(l.repaid)} of the ${money(l.owed)} USDC debt is repaid.` : `The debt of ${money(l.owed)} USDC is repaid in full.`;
-  return `Sold ${whole(l.shares)} BENJI through Ebb. ${buyers} ${debt} ${money(l.toOwner)} USDC went back to the borrower. Bad debt: ${l.badDebt > 0 ? `${money(l.badDebt)} USDC` : "0"}.`;
+  return `Sold ${whole(l.shares)} BENJI shares through Ebb. ${buyers} ${debt} ${money(l.toOwner)} USDC went back to the borrower. Bad debt: ${l.badDebt > 0 ? `${money(l.badDebt)} USDC` : "0"}.`;
 }
 
 type Ended = { text: string; tx?: string; good: boolean; l?: Liquidation };
@@ -206,7 +220,7 @@ function TryIt({ terms }: { terms?: LendTerms }) {
   const payBack = () => run("Paying it back…", async () => {
     // It still grows until the network settles this. What is left over comes back at once.
     const sent = await repay(client, me(), id!, owedAt(loan!, terms!, Date.now()) * 1.05);
-    finish({ text: `You paid ${money(sent.value)} USDC, and the ${SHARES} BENJI are yours again.`, tx: sent.hash, good: true });
+    finish({ text: `You paid ${money(sent.value)} USDC, and the ${SHARES} BENJI shares are yours again.`, tx: sent.hash, good: true });
   });
 
   const debt = loan && terms && now ? owedAt(loan, terms, now) : undefined;
@@ -226,6 +240,7 @@ function TryIt({ terms }: { terms?: LendTerms }) {
           <Badge tone={ended.good ? "good" : "warn"}>{ended.good ? "Loan closed" : "Closed with bad debt"}</Badge>
           {ended.l && <div className="pt-5"><Flow l={ended.l} /></div>}
           <p className={`text-[15px] leading-[1.55] ${ended.l ? "border-t border-line pt-4 text-muted" : "pt-3"}`}>{ended.text}</p>
+          {ended.l && <WithoutEbb />}
           {ended.tx && <p className="pt-3 text-[14px] text-muted">On the public record: <Hash value={ended.tx} /></p>}
         </div>
         <Action tone="paper" onClick={() => setEnded(undefined)} className="mt-auto w-full">Try another loan</Action>
@@ -245,8 +260,9 @@ function TryIt({ terms }: { terms?: LendTerms }) {
             </div>
           </div>
           <p className="text-[15px]">
-            {healthy ? "Nobody can touch the shares while the debt is within its limit." : <>Now anybody may have the {SHARES} BENJI sold. Go on, be the lender.</>}
+            {healthy ? "Nobody can touch the shares while the debt is within its limit." : <>Now anybody may have the {SHARES} BENJI shares sold. Go on, be the lender.</>}
           </p>
+          {!healthy && <WithoutEbb />}
           {kept.tx && <p className="pt-2 text-[14px] text-muted">The loan on the public record: <Hash value={kept.tx} /></p>}
         </div>
         <div className="mt-auto grid grid-cols-2 gap-2">
@@ -259,7 +275,7 @@ function TryIt({ terms }: { terms?: LendTerms }) {
     body = (
       <>
         <div>
-          <div className="flex items-center gap-3 pb-5"><FundToken code="BENJI" size={44} /><p className="text-[17px] font-medium leading-snug">{SHARES} BENJI <span className="block text-[14px] font-normal text-muted">Your security for the loan</span></p></div>
+          <div className="flex items-center gap-3 pb-5"><FundToken code="BENJI" size={44} /><p className="text-[17px] font-medium leading-snug">{SHARES} BENJI shares <span className="block text-[14px] font-normal text-muted">Your security for the loan</span></p></div>
           <p className="text-[14px] text-muted">You can borrow up to</p>
           <p className="tabular text-[clamp(34px,4vw,46px)] font-light leading-tight tracking-[-0.04em]">{money(limit!)} <span className="text-[18px] tracking-normal text-muted">USDC</span></p>
           <p className="pt-1 text-[15px]">{terms.ltv * 100}% of the full price, and no more than Ebb can sell the shares for right now.</p>
@@ -312,7 +328,7 @@ function Earlier() {
         {list.map(({ at, tx, l }) => (
           <li key={tx} className="grid gap-x-6 gap-y-1 border-t border-line py-3 text-[15px] sm:grid-cols-[130px_minmax(0,1fr)_auto]">
             <span className="tabular text-muted">{day(at)}</span>
-            <span className="tabular">{whole(l.shares)} BENJI sold, {l.shares - l.atNav < 0.005 ? "all" : whole(l.atNav)} of them at full price. {money(l.repaid)} USDC repaid. Bad debt: {l.badDebt > 0 ? money(l.badDebt) : "0"}.</span>
+            <span className="tabular">{whole(l.shares)} BENJI shares sold, {l.shares - l.atNav < 0.005 ? "all" : whole(l.atNav)} of them at full price. {money(l.repaid)} USDC repaid. Bad debt: {l.badDebt > 0 ? money(l.badDebt) : "0"}.</span>
             <Hash value={tx} />
           </li>
         ))}
@@ -331,6 +347,7 @@ export function LoanDemo() {
         <Badge tone="busy">Demo market, test money</Badge>
       </div>
       <p className="max-w-[62ch] pt-2 text-[15px] text-muted">Ebb does not lend. This small market is ours, only to show what a lender can do with Ebb. The page makes a test account for you, so you need no wallet.</p>
+      <p className="max-w-[62ch] pt-2 text-[15px]"><span className="font-medium">You play both sides: first the borrower, then the lender.</span>{terms && ` This demo uses BENJI, but the same contract takes every fund in the app. It accepts at most ${terms.maxDiscountBps / 100}% off.`}</p>
       <TryIt terms={terms} />
     </Panel>
   );
