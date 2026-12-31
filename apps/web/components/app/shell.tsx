@@ -24,7 +24,7 @@ const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
   { href: "/funds", label: "Funds", icon: BankIcon },
   { href: "/exit", label: "Trade", icon: CoinSwapIcon },
-  { href: "/lenders", label: "Lenders", icon: HandCoinIcon },
+  { href: "/lenders", label: "For lenders", short: "Lenders", icon: HandCoinIcon },
   { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];
 
@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <GlassTabBar
         aria-label="App"
-        items={nav.map((n) => ({ value: n.href, ...n }))}
+        items={nav.map(({ short, ...n }) => ({ value: n.href, ...n, label: short ?? n.label }))}
         value={nav.find((n) => isOn(n.href, path))?.href ?? ""}
         className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-[420px] lg:hidden"
       />
