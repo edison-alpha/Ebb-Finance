@@ -8,7 +8,9 @@
     ".": "./src/index.ts",
     "./deployment.json": "./src/deployment.json",
     "./story.json": "./src/story.json",
-    "./funds": "./src/funds.ts"
+    "./funds": "./src/funds.ts",
+    "./networks": "./src/networks.ts",
+    "./orders": "./src/orders.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

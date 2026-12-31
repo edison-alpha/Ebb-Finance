@@ -43,6 +43,10 @@ async function run() {
   const filled = order.waiting > 0 ? await step("Someone else sells, and that fills the order", ebb.placeAsk(seller, 2_000)) : order;
   assert.ok(filled.shares > 0, "the order bought nothing");
   await step("They redeem those shares at the fund", ebb.redeem(me, filled.shares));
+  const last = await step("They offer 5,000 to buyers until a set time, and to the fund after that", ebb.placeAsk(me, 5_000, 1 / 1_440, true));
+  assert.ok(last.id, "buyers took all of it");
+  await new Promise((r) => setTimeout(r, 70_000));
+  await step("Nobody else came, so the fund pays for the rest", ebb.cashIn(buyer, last.id));
 }
 
 if (process.argv.includes("refused")) {

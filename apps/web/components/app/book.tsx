@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Action, Notice } from "@/components/app/ui";
-import { atNav, type Bid, bidBps, daysText, type Fill, money, type Order, pctText, ranked } from "@/lib/app/model";
+import { atNav, type Bid, bidBps, daysText, type Fill, moment, money, type Order, pctText, ranked } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { useIssuerClock } from "@/lib/issuer-clock";
 
@@ -124,7 +124,8 @@ export function Orders({ wait }: { wait: number }) {
   const list = ebb.orders;
   if (!list.length && !note && !act.error) return null;
 
-  const keyOf = (o: Order, what: "meet" | "cancel") => `${what}-${o.fund}-${o.side}-${o.id}`;
+  type Doing = "meet" | "cancel" | "cash";
+  const keyOf = (o: Order, what: Doing) => `${what}-${o.fund}-${o.side}-${o.id}`;
   const meet = (o: Order) => {
     setDoing(keyOf(o, "meet"));
     setNote(null);
@@ -139,6 +140,15 @@ export function Orders({ wait }: { wait: number }) {
     void act.run(() => ebb.cancel(o));
   };
 
+  const cash = (o: Order) => {
+    setDoing(keyOf(o, "cash"));
+    setNote(null);
+    void act.run(async () => {
+      await ebb.cashIn(o);
+      setNote(`Done. The fund paid for ${money(o.amount)} ${o.fund}.`);
+    });
+  };
+
   return (
     <section aria-label="Orders waiting" className="rounded-card border border-line bg-white p-4 sm:p-6">
       <h2 className="text-[17px] font-medium">Your open orders</h2>
@@ -146,21 +156,26 @@ export function Orders({ wait }: { wait: number }) {
       {list.length > 0 && <p className="pt-1 text-[14px] text-muted">Nobody there yet? This is a test network, so one of our own test accounts can fill your order.</p>}
       <ul className="divide-y divide-line">
         {list.map((o) => {
-          const doingThis = (what: "meet" | "cancel") => act.busy && doing === keyOf(o, what);
+          const doingThis = (what: Doing) => act.busy && doing === keyOf(o, what);
+          const ended = o.toFund && o.expiresAt <= Date.now();
           return (
             <li key={`${o.fund}-${o.side}-${o.id}`} className="flex flex-col gap-3 py-4">
               <span className="tabular flex items-start justify-between gap-3 text-[15px]">
                 <span>
                   <span className="font-medium">{o.side === "sell" ? `Sell ${money(o.amount)} ${o.fund}` : `Buy ${o.fund} with ${money(o.amount)} USDC`}</span>
                   <span className="block text-[14px] text-muted">
-                    {atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off${o.rate ? " right now" : ""}`}
+                    {ended ? "No buyer took these, so the fund pays for them now. This takes about a minute." : o.toFund ? "At full price, from a buyer or from the fund" : atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off${o.rate ? " right now" : ""}`}
                   </span>
-                  {o.covered < o.amount - 0.005 && <span className="block text-[14px] text-[#8a4b08]">Your wallet covers {money(o.covered)} of it.</span>}
+                  {!ended && o.covered < o.amount - 0.005 && <span className="block text-[14px] text-[#8a4b08]">Your wallet covers {money(o.covered)} of it.</span>}
                 </span>
-                <span className="shrink-0 text-[13px] text-muted">Ends in {daysText((o.expiresAt - Date.now()) / 86_400_000)}</span>
+                <span className="shrink-0 text-[13px] text-muted">{ended ? "Being paid" : o.toFund ? `Fund pays ${moment(o.expiresAt)}` : `Ends in ${daysText((o.expiresAt - Date.now()) / 86_400_000)}`}</span>
               </span>
               <span className="flex flex-wrap gap-2">
-                <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? "A test account is trading…" : "Fill with a test account"}</Action>
+                {ended ? (
+                  <Action tone="paper" disabled={act.busy} onClick={() => cash(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("cash") ? waitingFor(ebb.wallet) : "Collect it myself"}</Action>
+                ) : (
+                  <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? "A test account is trading…" : "Fill with a test account"}</Action>
+                )}
                 <button type="button" disabled={act.busy} onClick={() => cancel(o)} className="min-h-11 rounded-[13px] px-4 text-[14px] font-medium text-muted enabled:hover:bg-paper enabled:hover:text-text">
                   {doingThis("cancel") ? waitingFor(ebb.wallet) : "Cancel"}
                 </button>

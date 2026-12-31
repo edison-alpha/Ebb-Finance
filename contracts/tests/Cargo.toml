@@ -9,6 +9,7 @@ doctest = false
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+soroban-ledger-snapshot = "30.1.0"
 ebb-types = { workspace = true }
 ebb-book = { path = "../ebb_book" }
 nav-guard = { path = "../nav_guard" }

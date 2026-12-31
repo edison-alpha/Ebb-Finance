@@ -1,6 +1,6 @@
 "use client";
 
-import { delivery, type Deployment, Ebb, EbbError, type EbbEvent, type Fund, type Holdings, keySigner, type Line, type LiveQuote, newSecret, type OrderDays, type Placed, sendToBase, type Sent, type Signer } from "@ebb/sdk";
+import { delivery, type Deployment, type Destination, Ebb, EbbError, type EbbEvent, type Fund, type Holdings, keySigner, type Line, type LiveQuote, type NetworkId, newSecret, type OrderDays, type Placed, sellAndSend, sendAway, type Sent, type Signer } from "@ebb/sdk";
 import deployment from "@ebb/sdk/deployment.json";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Bid, Order, Trade } from "./model";
@@ -19,8 +19,8 @@ const EVERY = 10_000;
 const ALL_EVERY = 3;
 const TRACK_EVERY = 4_000;
 
-/** USDC on its way from Stellar to Base, or there already. */
-export type Payout = { tx: string; from?: string; /** The sale it came from, if it was sent from one. */ trade?: string; to: string; amount: number; at: number; /** The transaction on Base. */ arrived?: string; failed?: boolean };
+/** USDC on its way from Stellar to another network, or there already. */
+export type Payout = { tx: string; /** Payments from before there was a choice all went to Base. */ network?: NetworkId; from?: string; /** The sale it came from, if it was sent from one. */ trade?: string; to: string; amount: number; at: number; /** The transaction over there. */ arrived?: string; failed?: boolean };
 
 type Session = {
   on: boolean;
@@ -71,9 +71,12 @@ export function sayError(e: unknown) {
 
 async function api<T>(path: string, body?: object): Promise<T> {
   const post = body && { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
-  const res = await fetch(API + path, { signal: AbortSignal.timeout(body ? 60_000 : 8_000), ...post });
-  const value = await res.json();
-  if (!res.ok) throw new EbbError(value.error, "api", value.code);
+  const { ok, value } = await fetch(API + path, { signal: AbortSignal.timeout(body ? 60_000 : 8_000), ...post })
+    .then(async (res) => ({ ok: res.ok, value: await res.json() }))
+    .catch(() => {
+      throw new EbbError("Our test server does not answer right now. Your order stays open, so try again in a minute.", "api");
+    });
+  if (!ok) throw new EbbError(value.error, "api", value.code);
   return value;
 }
 
@@ -135,16 +138,20 @@ type Store = {
   quote: (shares: number) => Promise<LiveQuote>;
   /** Sells into the bids of a quote, all of it or nothing. */
   exit: (quote: LiveQuote, minUsdc: number) => Promise<Trade>;
-  /** Meets waiting buyers at full price now and leaves the rest standing. */
-  queueSell: (shares: number, days: OrderDays) => Promise<{ trade: Trade | null; waiting: number }>;
+  /** The same sale, with the money paid out on another network in the same transaction. */
+  sellAndSend: (quote: LiveQuote, minUsdc: number, going: Destination) => Promise<Trade>;
+  /** Meets waiting buyers at full price now and leaves the rest standing. With `toFund`, the fund pays for what is left after those days. */
+  queueSell: (shares: number, days: number, toFund: boolean) => Promise<{ trade: Trade | null; waiting: number }>;
   placeBid: (usdc: number, base: number, rate: number, days: OrderDays) => Promise<Placed>;
   cancel: (order: Order) => Promise<void>;
+  /** Has the fund pay for an order that has ended. Our server does this too, within about a minute. */
+  cashIn: (order: Order) => Promise<void>;
   /** One of our test accounts takes the other side of a standing order. */
   meet: (order: Order) => Promise<Trade | null>;
   redeem: (fund: string, shares: number) => Promise<void>;
-  /** What this account sent on to Base from this browser, oldest first. */
+  /** What this account sent to other networks from this browser, oldest first. */
   payouts: Payout[];
-  sendToBase: (trade: string | undefined, amount: number, to: string, fee: number) => Promise<string>;
+  sendAway: (trade: string | undefined, amount: number, going: Destination) => Promise<string>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -188,6 +195,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState<string | null>(null);
   const turn = useRef(0);
   const latest = useRef<Seen>(nothing);
+  const reading = useRef<Promise<void>>(undefined);
   const setup = useRef(0);
 
   const fund = funds.find((f) => f.code === session?.fund) ?? funds[0];
@@ -203,7 +211,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     if (session) save(SESSION, session);
   }, [session]);
 
-  const refresh = useCallback(async (who: string | null, onlyPicked = false) => {
+  const read = useCallback(async (who: string | null, onlyPicked: boolean) => {
     const mine = ++turn.current;
     const old = latest.current;
     const part = onlyPicked && old.lines !== null && old.address === who;
@@ -229,6 +237,11 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       if (mine === turn.current) setOffline("The Stellar test network does not answer right now. We keep trying. Until then, the figures may be old.");
     }
   }, [at]);
+  /** Ends once the newest reading has ended, also when that one started later than this one. */
+  const refresh = useCallback(async (who: string | null, onlyPicked = false) => {
+    let mine = (reading.current = read(who, onlyPicked));
+    for (await mine; mine !== reading.current; await mine) mine = reading.current;
+  }, [read]);
 
   const here = session !== null;
   useEffect(() => {
@@ -239,7 +252,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [here, address, refresh]);
 
-  // Payments to Base are followed on every page, until Circle has delivered them.
+  // Payments to other networks are followed on every page, until Circle has delivered them.
   const travelling = (session?.payouts ?? []).filter((p) => !p.arrived && !p.failed).map((p) => p.tx).join();
   useEffect(() => {
     if (!travelling) return;
@@ -256,6 +269,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     if (!signer) throw new EbbError("Connect an account first.", "no account");
     return signer;
   };
+  const remember = (payout: Payout) => setSession((s) => s && { ...s, payouts: [...(s.payouts ?? []), payout] });
   const patch = (change: Partial<Session>) => setSession((s) => ({ ...(s ?? nobody), ...change }));
   const setUp = async (what: string, job: () => Promise<unknown>) => {
     // Someone who disconnects meanwhile no longer needs to hear how this ended.
@@ -279,8 +293,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const orders: Order[] = funds.flatMap(({ code }) => [
     ...lineOf(code).bids
       .filter((b) => b.owner === address)
-      .map((b) => ({ id: b.id, fund: code, side: "buy" as const, amount: b.left, covered: b.usdc, base: b.base, rate: b.rate, expiresAt: b.expiresAt })),
-    ...lineOf(code).asks.filter((a) => a.owner === address).map((a) => ({ id: a.id, fund: code, side: "sell" as const, amount: a.left, covered: a.shares, base: 0, rate: 0, expiresAt: a.expiresAt })),
+      .map((b) => ({ id: b.id, fund: code, side: "buy" as const, amount: b.left, covered: b.usdc, base: b.base, rate: b.rate, expiresAt: b.expiresAt, toFund: false })),
+    ...lineOf(code).asks.filter((a) => a.owner === address).map((a) => ({ id: a.id, fund: code, side: "sell" as const, amount: a.left, covered: a.shares, base: 0, rate: 0, expiresAt: a.expiresAt, toFund: a.toFund })),
   ]);
 
   const soldAs = (sent: Sent<unknown>, sale: Pick<Trade, "shares" | "usdc" | "bps" | "fee" | "fills">): Trade => ({
@@ -291,6 +305,20 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     tx: sent.hash,
     ...sale,
   });
+
+  /** Call it before something is sent, and the answer afterwards: that waits until the balance it changes has changed.
+   *  A server of the network can be a moment behind the one that settled the transaction. */
+  const settling = (what: "usdc" | "shares" = "usdc") => {
+    const figure = () => (what === "usdc" ? latest.current.usdc : latest.current.shares[fund.code]);
+    const before = figure();
+    return async () => {
+      for (let tries = 1; ; tries++) {
+        await refresh(address);
+        if (figure() !== before || tries === 6) return;
+        await new Promise((r) => setTimeout(r, 1_000));
+      }
+    };
+  };
 
   const store: Store = {
     ready: here,
@@ -344,15 +372,26 @@ export function EbbProvider({ children }: { children: ReactNode }) {
 
     quote: (shares) => at.quote(shares, address ?? undefined),
     exit: async (quote, minUsdc) => {
+      const settled = settling();
       const sent = await at.exit(need(), quote, minUsdc);
-      await refresh(address);
+      await settled();
       const { shares, out, bps, fee, fills } = sent.value;
       return soldAs(sent, { shares, usdc: out, bps, fee, fills });
     },
-    queueSell: async (shares, days) => {
-      const sent = await at.placeAsk(need(), shares, days);
-      await refresh(address);
+    sellAndSend: async (quote, minUsdc, going) => {
+      const settled = settling("shares");
+      const { value, ...sent } = await sellAndSend(at, need(), quote, minUsdc, going);
+      const { shares, out, bps, fee, fills } = value.sale;
+      const trade = soldAs({ ...sent, value: value.sale }, { shares, usdc: out, bps, fee, fills });
+      remember({ tx: sent.hash, network: going.network, from: need().address, trade: trade.id, to: going.to.trim(), amount: value.sent, at: sent.at });
+      await settled();
+      return trade;
+    },
+    queueSell: async (shares, days, toFund) => {
+      const settled = settling();
+      const sent = await at.placeAsk(need(), shares, days, toFund);
       const { shares: sold, usdc: paid, waiting } = sent.value;
+      await (sold > 0 ? settled() : refresh(address));
       const fee = sold - paid;
       const fills = [{ who: "Full-price buyers", usdc: sold, bps: 0 }];
       return { trade: sold > 0 ? soldAs(sent, { shares: sold, usdc: paid, bps: (fee / sold) * 10_000, fee, fills }) : null, waiting };
@@ -367,6 +406,10 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       await (order.side === "buy" ? there.cancelBid : there.cancelAsk)(need(), order.id);
       await refresh(address);
     },
+    cashIn: async (order) => {
+      await client.in(order.fund).cashIn(need(), order.id);
+      await refresh(address);
+    },
     meet: async (order) => {
       const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id, fund: order.fund });
       const now = await history(need().address);
@@ -374,16 +417,16 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       return now.find((t) => t.tx === tx) ?? null;
     },
     redeem: async (code, shares) => {
+      const settled = settling();
       await client.in(code).redeem(need(), shares);
-      await refresh(address);
+      await settled();
     },
     payouts: (session?.payouts ?? []).filter((p) => address && (!p.from || p.from === address)),
-    sendToBase: async (trade, amount, to, fee) => {
-      const { address: from } = need();
-      const sent = await sendToBase(client, need(), amount, to, fee);
-      const payout = { tx: sent.hash, from, trade, to: to.trim(), amount: sent.value, at: sent.at };
-      setSession((s) => s && { ...s, payouts: [...(s.payouts ?? []), payout] });
-      await refresh(address);
+    sendAway: async (trade, amount, going) => {
+      const settled = settling();
+      const sent = await sendAway(client, need(), amount, going);
+      remember({ tx: sent.hash, network: going.network, from: need().address, trade, to: going.to.trim(), amount: sent.value, at: sent.at });
+      await settled();
       return sent.hash;
     },
   };

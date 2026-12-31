@@ -40,12 +40,8 @@ pub struct World<'a> {
 pub fn world<'a>() -> World<'a> {
     let env = Env::default();
     env.mock_all_auths();
-    env.ledger().with_mut(|l| {
-        l.timestamp = SATURDAY;
-        l.sequence_number = 1_000;
-    });
+    env.ledger().with_mut(|l| l.sequence_number = 1_000);
     env.cost_estimate().budget().reset_unlimited();
-    let (admin, treasury) = (Address::generate(&env), Address::generate(&env));
     let asset = |required: bool| {
         let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
         sac.issuer().set_flag(IssuerFlags::RevocableFlag);
@@ -55,32 +51,38 @@ pub fn world<'a>() -> World<'a> {
         sac.address()
     };
     let (lxf, usdc) = (asset(true), asset(false));
-    let guard = env.register(NavGuard, (&admin,));
-    let book = env.register(EbbBook, (&admin, &guard, &usdc, &treasury, units(10)));
-    let issuer = env.register(MockIssuer, (&admin, &guard, &lxf, &usdc));
+    let w = World::on(env.clone(), &lxf, &usdc, None);
     for token in [&lxf, &usdc] {
-        StellarAssetClient::new(&env, token).set_admin(&issuer);
+        StellarAssetClient::new(&env, token).set_admin(&w.issuer.address);
     }
-
-    let keys = [1u8, 2, 3].map(|n| SigningKey::from_bytes(&[n; 32]));
-    let w = World {
-        book: EbbBookClient::new(&env, &book),
-        guard: NavGuardClient::new(&env, &guard),
-        issuer: MockIssuerClient::new(&env, &issuer),
-        lxf: TokenClient::new(&env, &lxf),
-        usdc: TokenClient::new(&env, &usdc),
-        treasury,
-        keys,
-        env,
-    };
-    w.guard.add_fund(&w.lxf.address, &w.signers(), &WIB_OFFICE);
-    w.book.add_fund(&w.lxf.address);
     w.issuer.set_holder(&w.book.address, &true);
-    w.publish(1, FRIDAY_CLOSE, UNIT);
     w
 }
 
 impl World<'_> {
+    /// Ebb on a Saturday, with one fund that has a price. The stand-in issuer does not run its token yet.
+    pub fn on<'a>(env: Env, fund: &Address, usdc: &Address, door: Option<Address>) -> World<'a> {
+        env.ledger().with_mut(|l| l.timestamp = SATURDAY);
+        let (admin, treasury) = (Address::generate(&env), Address::generate(&env));
+        let guard = env.register(NavGuard, (&admin,));
+        let book = env.register(EbbBook, (&admin, &guard, usdc, &treasury, units(10)));
+        let issuer = env.register(MockIssuer, (&admin, &guard, fund, usdc));
+        let w = World {
+            book: EbbBookClient::new(&env, &book),
+            guard: NavGuardClient::new(&env, &guard),
+            issuer: MockIssuerClient::new(&env, &issuer),
+            lxf: TokenClient::new(&env, fund),
+            usdc: TokenClient::new(&env, usdc),
+            treasury,
+            keys: [1u8, 2, 3].map(|n| SigningKey::from_bytes(&[n; 32])),
+            env,
+        };
+        w.guard.add_fund(fund, &w.signers(), &WIB_OFFICE);
+        w.book.add_fund(fund, &door);
+        w.publish(1, FRIDAY_CLOSE, UNIT);
+        w
+    }
+
     pub fn signers(&self) -> Vec<NavSigner> {
         Vec::from_iter(&self.env, self.keys.iter().map(|k| self.signer(k)))
     }
@@ -165,7 +167,7 @@ impl World<'_> {
     pub fn try_ask(&self, who: &Address, shares: i128) -> Result<Placed, Error> {
         let expires = self.env.ledger().timestamp() + 7 * 24 * HOUR;
         let sum = self.lxf.allowance(who, &self.book.address) + shares;
-        said(self.book.try_place_ask(who, &self.lxf.address, &shares, &expires, &self.allow(sum)))
+        said(self.book.try_place_ask(who, &self.lxf.address, &shares, &expires, &false, &self.allow(sum)))
     }
 
     pub fn ask(&self, who: &Address, shares: i128) -> Placed {

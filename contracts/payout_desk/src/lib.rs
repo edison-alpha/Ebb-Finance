@@ -1,11 +1,14 @@
 #![no_std]
-//! Pays a seller out on Base. Circle's CCTP only moves Circle's own USDC, while Ebb's testnet pairs
-//! trade a test dollar. So the desk takes test dollars, and burns the same amount of Circle's
-//! testnet USDC from its own reserve. Circle then mints it on Base and pays the gas there.
-use soroban_sdk::{contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, Bytes, BytesN, Env};
+//! Sells fund shares and pays the money out on another network, in one signature.
+//!
+//! Circle's CCTP only moves Circle's own USDC, while Ebb's testnet pairs trade a test dollar. So the
+//! desk takes test dollars, and burns the same amount of Circle's testnet USDC from its own reserve.
+//! Circle then mints it on the other network and pays the gas there.
+use soroban_sdk::{
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, symbol_short, token::TokenClient, Address, Bytes,
+    BytesN, Env, Map, MuxedAddress, Symbol, TryFromVal, Val, Vec,
+};
 
-/// Circle's number for Base.
-const BASE: u32 = 6;
 /// Wait until Stellar has settled the burn. That takes one ledger.
 const FINALIZED: u32 = 2_000;
 /// Asks Circle to deliver the mint itself: "cctp-forward", padded to 24 bytes, version 0, no more data.
@@ -21,6 +24,15 @@ pub enum Error {
     /// Not more than its fee.
     BadAmount = 601,
     BadRecipient = 602,
+    /// The desk does not pay out on this network.
+    BadNetwork = 603,
+}
+
+/// Ebb's book. The sale it returns is passed on as it is.
+#[contractclient(name = "BookClient")]
+pub trait Book {
+    #[allow(clippy::too_many_arguments)]
+    fn exit(env: Env, seller: Address, fund: Address, shares: i128, min_usdc_out: i128, expires_at: u64, to: MuxedAddress) -> Map<Symbol, Val>;
 }
 
 /// Circle's TokenMessengerMinter.
@@ -44,10 +56,31 @@ pub trait Messenger {
 #[contracttype]
 #[derive(Clone)]
 pub struct Config {
+    pub book: Address,
     /// The dollar Ebb's pairs trade.
     pub test_usdc: Address,
     pub circle_usdc: Address,
     pub messenger: Address,
+    /// Circle's numbers for the networks to pay out on. All of them use addresses of 20 bytes:
+    /// on any other network the money would reach nobody.
+    pub domains: Vec<u32>,
+}
+
+/// Where the money goes, and the most Circle may keep of it for the delivery.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Payout {
+    pub domain: u32,
+    pub to: BytesN<20>,
+    pub max_fee: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug)]
+pub struct Paid {
+    /// The book's own answer to the sale.
+    pub sale: Map<Symbol, Val>,
+    pub sent: i128,
 }
 
 #[contracttype]
@@ -56,9 +89,10 @@ enum Key {
 }
 
 #[contractevent]
-pub struct SentToBase {
+pub struct PaidOut {
     #[topic]
     pub from: Address,
+    pub domain: u32,
     pub to: BytesN<20>,
     pub amount: i128,
 }
@@ -73,44 +107,76 @@ impl PayoutDesk {
     }
 
     pub fn config(env: Env) -> Config {
-        env.storage().instance().get(&Key::Config).unwrap()
+        config(&env)
     }
 
-    /// Takes `amount` test dollars and sends as much of Circle's USDC to `to` on Base. Circle keeps
-    /// at most `max_fee` of it for the delivery. Returns what was sent: USDC has only 6 decimals on Base.
-    pub fn send(env: Env, from: Address, amount: i128, to: BytesN<20>, max_fee: i128) -> Result<i128, Error> {
+    /// Sells every share now and sends all it paid to another network, or changes nothing.
+    /// The terms of the sale are the ones `exit` on the book takes.
+    pub fn sell_and_send(
+        env: Env,
+        seller: Address,
+        fund: Address,
+        shares: i128,
+        min_usdc_out: i128,
+        expires_at: u64,
+        payout: Payout,
+    ) -> Result<Paid, Error> {
+        seller.require_auth();
+        let book = BookClient::new(&env, &config(&env).book);
+        let sale = book.exit(&seller, &fund, &shares, &min_usdc_out, &expires_at, &MuxedAddress::from(&seller));
+        let out = i128::try_from_val(&env, &sale.get_unchecked(symbol_short!("out"))).unwrap();
+        let sent = pay_out(&env, seller, out, payout)?;
+        Ok(Paid { sale, sent })
+    }
+
+    /// Takes `amount` test dollars and sends as much of Circle's USDC to another network.
+    /// Returns what was sent: USDC has only 6 decimals there.
+    pub fn send(env: Env, from: Address, amount: i128, payout: Payout) -> Result<i128, Error> {
         from.require_auth();
-        env.storage().instance().extend_ttl(TTL / 2, TTL);
-        let Config { test_usdc, circle_usdc, messenger } = Self::config(env.clone());
-        let amount = amount - amount % 10;
-        if max_fee < 0 || amount <= max_fee {
-            return Err(Error::BadAmount);
-        }
-        if to.to_array() == [0; 20] {
-            return Err(Error::BadRecipient);
-        }
-        let (desk, circle) = (env.current_contract_address(), TokenClient::new(&env, &circle_usdc));
-        if circle.balance(&desk) < amount {
-            return Err(Error::DeskEmpty);
-        }
-
-        TokenClient::new(&env, &test_usdc).transfer(&from, &desk, &amount);
-        circle.approve(&desk, &messenger, &amount, &env.ledger().sequence());
-        let (mut recipient, mut hook) = ([0; 32], [0; 32]);
-        recipient[12..].copy_from_slice(&to.to_array());
-        hook[..12].copy_from_slice(FORWARD);
-        MessengerClient::new(&env, &messenger).deposit_for_burn_with_hook(
-            &desk,
-            &amount,
-            &BASE,
-            &BytesN::from_array(&env, &recipient),
-            &circle_usdc,
-            &BytesN::from_array(&env, &[0; 32]),
-            &max_fee,
-            &FINALIZED,
-            &Bytes::from_array(&env, &hook),
-        );
-        SentToBase { from, to, amount }.publish(&env);
-        Ok(amount)
+        pay_out(&env, from, amount, payout)
     }
+}
+
+fn config(env: &Env) -> Config {
+    env.storage().instance().get(&Key::Config).unwrap()
+}
+
+/// Both callers have checked that `from` agrees.
+fn pay_out(env: &Env, from: Address, amount: i128, payout: Payout) -> Result<i128, Error> {
+    env.storage().instance().extend_ttl(TTL / 2, TTL);
+    let Config { test_usdc, circle_usdc, messenger, domains, .. } = config(env);
+    let Payout { domain, to, max_fee } = payout;
+    let amount = amount - amount % 10;
+    if !domains.contains(domain) {
+        return Err(Error::BadNetwork);
+    }
+    if max_fee < 0 || amount <= max_fee {
+        return Err(Error::BadAmount);
+    }
+    if to.to_array() == [0; 20] {
+        return Err(Error::BadRecipient);
+    }
+    let (desk, circle) = (env.current_contract_address(), TokenClient::new(env, &circle_usdc));
+    if circle.balance(&desk) < amount {
+        return Err(Error::DeskEmpty);
+    }
+
+    TokenClient::new(env, &test_usdc).transfer(&from, &desk, &amount);
+    circle.approve(&desk, &messenger, &amount, &env.ledger().sequence());
+    let (mut recipient, mut hook) = ([0; 32], [0; 32]);
+    recipient[12..].copy_from_slice(&to.to_array());
+    hook[..12].copy_from_slice(FORWARD);
+    MessengerClient::new(env, &messenger).deposit_for_burn_with_hook(
+        &desk,
+        &amount,
+        &domain,
+        &BytesN::from_array(env, &recipient),
+        &circle_usdc,
+        &BytesN::from_array(env, &[0; 32]),
+        &max_fee,
+        &FINALIZED,
+        &Bytes::from_array(env, &hook),
+    );
+    PaidOut { from, domain, to, amount }.publish(env);
+    Ok(amount)
 }

@@ -26,12 +26,16 @@ const questions = [
     a: "Not while you wait. They stay in your wallet until a buyer is there, then shares and USDC change hands in one step. If any part fails, nothing moves.",
   },
   {
+    q: "Why is there no pool?",
+    a: "A pool is money that somebody puts aside in advance, and they want to be paid while it sits there. Ebb first looks for a person who wants the fund anyway, so nobody has to be paid for waiting. That is why a full-price sale costs only 0.01%. The other side of it: if nobody is buying right now, the money comes from the fund, once it opens.",
+  },
+  {
     q: "How is my price set?",
     a: "Buyers who want the fund itself pay the full price and go first. Trading firms, also called market makers, take the rest at a discount: a small fixed part, plus a part for the time until the fund pays them. That second part shrinks by itself as opening time gets closer. Ebb takes 0.01%.",
   },
   {
     q: "What if nobody is buying?",
-    a: "Then there is no sale, and you see that before you confirm anything. You can leave an order open for a full-price buyer, or go to the fund when it opens. Ebb never locks your shares.",
+    a: "Then the fund pays. You place one order at full price. Buyers can take it until the fund opens, and whatever is left goes back to the fund, which pays its full price. You sign once and don’t have to return, and Ebb takes no fee for that part. The shares stay in your wallet until then, and you can cancel. On mainnet this needs the fund’s permission, like everything else here. Our test fund gives it.",
   },
   {
     q: "What happens to the shares after I sell?",
@@ -42,8 +46,8 @@ const questions = [
     a: "No, it is a sale. Someone else becomes the owner of your shares, and the USDC is yours, with no interest and nothing to repay. If you want the fund again later, place a buy order like anyone else, or buy from the fund when it opens.",
   },
   {
-    q: "Can I get the money on Base?",
-    a: "Yes. The sale happens on Stellar, and afterwards you can send the USDC to an address on Base, another blockchain. It travels through CCTP, Circle’s own bridge, which takes a small fee. There is no limit. On the test network the only bound is the reserve of test USDC we keep for it.",
+    q: "On which networks can I get the money?",
+    a: "Stellar, Base, Ethereum, Arbitrum, Optimism, Polygon and Avalanche. You pick one and type an address there, and a single signature sells the shares and sends the USDC. If it can’t be sent, nothing is sold. It travels through CCTP, Circle’s own bridge. Circle takes a fee, 5 to 8 cents in our tests, and delivers in about 10 seconds, or 40 on Ethereum. On the test network a payout can’t be larger than the reserve of test USDC we keep for it.",
   },
   {
     q: "Is Ebb ready for quantum computers?",

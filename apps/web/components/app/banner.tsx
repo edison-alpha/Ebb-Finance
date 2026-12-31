@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenAccount } from "@/components/app/open-account";
-import { SendButton } from "@/components/app/send-to-base";
+import { SendButton } from "@/components/app/payout";
 import { Figures } from "@/components/app/ui";
 import { daysText, money, type Quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
@@ -66,7 +66,7 @@ export function Banner({ amount, q }: { amount: number; q: Quote | null }) {
           ) : (
             <header>
               <h1 className="display max-w-[12ch] text-[clamp(38px,4.6vw,58px)]">Sell fund shares, any day</h1>
-              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">A fund pays you back only on business days, about a day later. Here, someone else buys your shares now, even on a Sunday.</p>
+              <p className="max-w-[42ch] pt-3 text-[16px] leading-[1.5] text-white/85">People leave and join the same fund every day, and both wait for it to open. Here they swap with each other now.</p>
             </header>
           )}
 

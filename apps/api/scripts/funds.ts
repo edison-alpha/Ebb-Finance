@@ -1,5 +1,4 @@
-// Lists the other demo funds on the Ebb that is already on testnet, next to the main one.
-// Nothing that is there changes: same contracts, same addresses, same history.
+// Makes the other demo funds, next to the main one. `deploy.ts` runs this before it opens the book.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, scValToNative } from "@stellar/stellar-sdk";
@@ -20,7 +19,7 @@ export async function listFunds(old: Omit<Deployment, "funds">) {
   const deployment: Deployment = { ...old, funds: [{ code: MAIN_FUND, name: demoLines[MAIN_FUND].name, token: old.tokens.main }] };
   const ebb = new Ebb(deployment);
   const { chain } = ebb;
-  const { book, guard, issuer } = old.contracts;
+  const { guard, issuer } = old.contracts;
 
   const wasm = readFileSync(join(root, "contracts/target/wasm/mock_funds.wasm"));
   const wasmHash = scValToNative((await chain.send(Operation.uploadContractWasm({ wasm }), admin)).value!);
@@ -44,20 +43,11 @@ export async function listFunds(old: Omit<Deployment, "funds">) {
     await chain.send(Operation.createStellarAssetContract({ asset }), maker);
     await chain.send(chain.tokenCall(token, "set_admin", funds), maker);
     await ebb.act("funds", "add_fund", { fund: token }, admin);
-    await ebb.act("funds", "set_holder", { fund: token, who: book, allowed: true }, admin);
     await ebb.act("guard", "add_fund", { fund: token, signers: signers.map(navSigner), hours: OFFICE_HOURS }, admin);
-    await ebb.act("book", "add_fund", { fund: token }, admin);
     await publishNav(ebb, token, toUnits(1), BigInt(close), BigInt(Math.floor(Date.now() / 1000)), signers, admin);
     deployment.funds.push({ code, name, token });
     step(`${code} is at ${token}`);
   }
   writeFileSync(file, JSON.stringify(deployment, null, 2) + "\n");
-  console.log("Wrote packages/sdk/src/deployment.json. The API puts the first buyers in line when it starts.");
   return deployment;
-}
-
-if (import.meta.main) {
-  const now = JSON.parse(readFileSync(file, "utf8"));
-  if (now.contracts.funds) throw new Error("The other funds are already listed.");
-  await listFunds(now);
 }

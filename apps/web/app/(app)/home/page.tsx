@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Banner } from "@/components/app/banner";
 import { Book } from "@/components/app/book";
 import { FundList } from "@/components/app/funds";
+import { LiveStrip } from "@/components/app/live-strip";
 import { FundPicker, UsdcOn } from "@/components/app/token";
 import { OpenAccount } from "@/components/app/open-account";
 import { AmountField, amountSize, Pair, Quick, TradePill } from "@/components/app/ui";
@@ -89,6 +90,8 @@ export default function HomePage() {
   return (
     <>
       <Banner amount={shown} q={q} />
+
+      <LiveStrip />
 
       <FundList shares={shown} now={now} />
 

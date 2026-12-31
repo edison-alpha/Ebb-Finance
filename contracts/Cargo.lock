@@ -637,6 +637,7 @@ dependencies = [
  "mock-issuer",
  "nav-guard",
  "payout-desk",
+ "soroban-ledger-snapshot",
  "soroban-sdk",
 ]
 

@@ -51,9 +51,11 @@ Pembulatan selalu ke arah yang tidak merugikan pembeli melebihi bidnya: diskon d
 | Connect a wallet | `connectWallet(w)` | sama, kalau wallet belum punya akun BENJI |
 | Reset demo | `reset()` | `mock_funds.open_account(user)`: saldo semua dana diisi lagi sampai jumlah awal |
 | Confirm sale | `exit(quote)` | `ebb_book.exit(...)` |
-| Place sell order | `queueSell(shares, days)` | `ebb_book.place_ask(...)`: yang cocok terjual, sisanya antre |
+| Place sell order | `queueSell(shares, days, toFund)` | `ebb_book.place_ask(...)`: yang cocok terjual, sisanya antre. Dengan `toFund`, sisanya dicairkan ke dana saat waktunya habis |
+| Collect it myself | `cashIn(order)` | `ebb_book.cash_in(fund, ask_id)`. Biasanya sudah dilakukan server kita dalam semenit |
 | Place buy order | `placeBid(usdc, base, rate, days)` | `ebb_book.place_bid(...)`, berlaku 1, 7 atau 30 hari. Izin USDC mengikuti order terbuka yang paling lama |
-| Send USDC to Base | `sendToBase(trade, amount, to, fee)` | `payout_desk.send(from, amount, to, max_fee)`, lalu `delivery(hash)` ke API Circle setiap 4 detik sampai tiba |
+| Sell and send | `sellAndSend(quote, minUsdc, going)` | `payout_desk.sell_and_send(...)`: jual dan kirim sekaligus, atau tidak terjadi apa-apa. Lalu `delivery(hash)` ke API Circle setiap 4 detik sampai tiba |
+| Send USDC | `sendAway(trade, amount, going)` | `payout_desk.send(from, amount, payout)`, lalu `delivery(hash)` yang sama |
 | Cancel | `cancel(id)` | `cancel_ask` atau `cancel_bid` |
 | Redeem at the fund (demo) | `redeem(fund, shares)` | BENJI: `mock_issuer.redeem(holder, shares)`. Dana lain: `mock_funds.redeem(holder, fund, shares)` |
 | Fill with a test account | `meet(id)` | `POST /demo/meet`, akun demo yang bertransaksi |
@@ -65,11 +67,12 @@ Pembulatan selalu ke arah yang tidak merugikan pembeli melebihi bidnya: diskon d
 
 ```rust
 fn __constructor(admin: Address, guard: Address, usdc: Address, treasury: Address, min_order: i128);
-fn add_fund(fund: Address);                                  // hanya admin
+fn add_fund(fund: Address, door: Option<Address>);           // hanya admin. door = tempat dana menerima saham kembali, tidak bisa diganti
 
 fn place_bid(buyer: Address, fund: Address, max_usdc: i128, base_bps: u32, rate_bps: u32,
              expires_at: u64, allow: Allow) -> Placed;
-fn place_ask(seller: Address, fund: Address, shares: i128, expires_at: u64, allow: Allow) -> Placed;
+fn place_ask(seller: Address, fund: Address, shares: i128, expires_at: u64, to_fund: bool, allow: Allow) -> Placed;
+fn cash_in(fund: Address, ask_id: u64) -> i128;                             // siapa saja, setelah order to_fund berakhir
 fn cancel_bid(buyer: Address, fund: Address, bid_id: u64);
 fn cancel_ask(seller: Address, fund: Address, ask_id: u64);
 fn cross(fund: Address, ask_id: u64, bid_id: u64) -> i128;                  // siapa saja, hanya bid tanpa diskon
@@ -93,6 +96,7 @@ Yang berbeda dari PRD, dan alasannya:
 | `book` | Daftar antrean dan "Your place in line". |
 | Maksimal 3 order per orang per dana | Tanpa ini satu orang bisa mengisi 4 tempat teratas dengan bid kecil dan menghalangi semua exit. |
 | `min_order` | Alasan yang sama. |
+| `to_fund` dan `cash_in` | Penjual cukup tanda tangan sekali: pembeli dulu, sisanya dibayar dana. Ebb tidak mengambil biaya, dan pembayaran di bawah 99% harga ditolak. Order seperti ini tetap di antrean 7 hari setelah berakhir, supaya tidak bisa dihapus orang lain sebelum dibayar. |
 
 ### `nav_guard`
 
@@ -122,6 +126,22 @@ fn set_holder(who: Address, allowed: bool);     // hanya admin
 fn grant(to: Address, shares: i128, usdc: i128);// hanya admin, untuk akun demo
 ```
 
+### `payout_desk`
+
+```rust
+fn __constructor(config: Config);
+fn config() -> Config;                                                     // baca
+fn sell_and_send(seller: Address, fund: Address, shares: i128, min_usdc_out: i128,
+                 expires_at: u64, payout: Payout) -> Paid;
+fn send(from: Address, amount: i128, payout: Payout) -> i128;
+
+struct Config { book: Address, test_usdc: Address, circle_usdc: Address, messenger: Address, domains: Vec<u32> }
+struct Payout { domain: u32, to: BytesN<20>, max_fee: i128 }
+struct Paid   { sale: Map<Symbol, Val>, sent: i128 }                       // sale = jawaban `exit` dari book
+```
+
+`domain` adalah nomor jaringan milik Circle: Ethereum 0, Avalanche 1, Optimism 2, Arbitrum 3, Base 6, Polygon 7.
+
 ### Tipe
 
 ```rust
@@ -131,7 +151,7 @@ struct Fill    { bid: u64, buyer: Address, shares: i128, usdc: i128, discount: i
 struct Quote   { id: u64, shares: i128, gross: i128, crossed: i128, fee: i128, out: i128, short: i128,
                  fills: Vec<Fill>, nav: i128, wait: u64, at: u64 }
 struct Bid     { id: u64, owner: Address, left: i128, base_bps: u32, rate_bps: u32, expires_at: u64 }
-struct Ask     { id: u64, owner: Address, left: i128, expires_at: u64 }
+struct Ask     { id: u64, owner: Address, left: i128, expires_at: u64, to_fund: bool }
 struct Book    { bids: Vec<BidView>, asks: Vec<AskView> }             // View = order + usable
 struct Hours   { open: u32, close: u32, offset: i32, days: u32, settle: u64 }
 struct NavReport  { seq: u64, as_of: u64 }
@@ -150,7 +170,8 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | `filled` | fund, buyer | sale, bid, seller, shares, usdc, discount | riwayat pembeli, rincian struk |
 | `placed` | fund, owner | id, buy, amount, base_bps, rate_bps, expires_at | antrean |
 | `closed` | fund, owner | id | antrean |
-| `sent_to_base` (`payout_desk`) | from | to, amount | jejak di explorer, belum dibaca aplikasi |
+| `cashed_in` | fund, owner | id, shares, usdc | riwayat penjual, "Paid by the fund" |
+| `paid_out` (`payout_desk`) | from | domain, to, amount | jejak di explorer, belum dibaca aplikasi |
 | `redeemed` (`mock_issuer`) | holder | shares, usdc | "Redeemed" |
 | `redeemed` (`mock_funds`) | holder | fund, shares, usdc | "Redeemed" |
 | `nav_set` (`nav_guard`) | fund | seq, price, as_of | riwayat harga |
@@ -175,13 +196,15 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | 305 | `NotAtNav` | book | tidak tampil ke pengguna |
 | 306 | `StillGood` | book | tidak tampil ke pengguna |
 | 307 | `TooManyOrders` | book | You already have 3 orders. Cancel one first. |
+| 308 | `FundRefused` | book | The fund does not take these shares right now. They are still in your wallet. |
 | 400 | `BadInput` | semua | Enter an amount of at least 10. |
 | 500 | `BalanceChanged` | book | Ebb would have kept something. Nothing was moved. |
-| 600 | `DeskEmpty` | desk | The desk that pays out on Base is empty right now. Your USDC is still in your wallet. |
-| 601 | `BadAmount` | desk | That amount cannot be sent to Base. |
-| 602 | `BadRecipient` | desk | That is not an address on Base. |
+| 600 | `DeskEmpty` | desk | The reserve for payouts on other networks is empty right now. Nothing was moved. Choose Stellar instead. |
+| 601 | `BadAmount` | desk | This amount does not cover Circle’s delivery fee. Nothing was moved. |
+| 602 | `BadRecipient` | desk | That address cannot receive money. |
+| 603 | `BadNetwork` | desk | Ebb does not pay out on that network. |
 
-Kode 102, 203, 302, 304 sampai 307, dan 400 tidak ada di PRD.
+Kode 102, 203, 302, 304 sampai 308, dan 400 tidak ada di PRD.
 
 **Catatan 204:** tanda tangan dari sumber yang tidak terdaftar atau ganda memberi kode 204. Tanda tangan yang isinya salah dihentikan host Stellar sebelum kontrak sempat memberi kode, jadi transaksinya tetap ditolak tetapi tanpa angka 204.
 
@@ -193,7 +216,7 @@ Kode 102, 203, 302, 304 sampai 307, dan 400 tidak ada di PRD.
 | `GET /trades?account=G...` | riwayat satu akun, bentuknya sama dengan `Trade` di FE |
 | `POST /demo/meet` `{ side, id, fund }` (`fund` boleh kosong, artinya BENJI) | akun demo mengambil sisi lawan dari satu order |
 
-Pekerjaan berkala: menerbitkan harga setelah jam tutup, menjaga bid demo tetap ada dan berisi, mencocokkan antrean yang baru terisi lagi.
+Pekerjaan berkala: mencairkan order `to_fund` yang sudah berakhir, menerbitkan harga setelah jam tutup, menjaga bid demo tetap ada dan berisi, mencocokkan antrean yang baru terisi lagi.
 
 ## 7. Yang berubah di FE
 

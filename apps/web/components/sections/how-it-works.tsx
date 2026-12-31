@@ -12,9 +12,9 @@ import { ExitWidget } from "./exit-widget";
 
 const steps = [
   { title: "Say how much", body: "Ebb looks up the fund’s price and when the fund opens next." },
-  { title: "See who buys", body: "People who want the fund go first and pay full price. Trading firms take the rest at a small discount." },
-  { title: "Confirm once", body: "Shares and USDC change hands at the same moment, or nothing moves." },
-  { title: "Your USDC arrives", body: "It is yours, with nothing to repay. Need it on Base, another blockchain? Send it on from there." },
+  { title: "See who buys", body: "People who want the fund go first and pay full price. The rest goes to trading firms at a small discount, or to the fund itself when it opens." },
+  { title: "Confirm once", body: "One signature covers the sale and the payout. Everything happens, or nothing moves." },
+  { title: "Your USDC arrives", body: "It is yours, with nothing to repay. Have it paid on Stellar, Base, Ethereum or four other networks." },
 ];
 
 /** The scroll walks through one exit. On small screens it plays by itself once,

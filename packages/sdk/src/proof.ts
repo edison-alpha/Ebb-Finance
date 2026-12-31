@@ -49,7 +49,7 @@ async function submission(ebb: Ebb, seq: bigint, asOf: number): Promise<string |
   const filters = [{ type: "contract" as const, contractIds: [ebb.at.contracts.guard] }];
   // Ledgers can close a little faster than every 5 seconds, so start 10% further back.
   const back = Math.ceil(((Date.now() / 1000 - asOf) / 5) * 1.1);
-  const startLedger = Math.max(oldestLedger + 10, ebb.at.since, latestLedger - back);
+  const startLedger = Math.max(oldestLedger + 10, latestLedger - back);
   let cursor: string | undefined;
   for (let page = 0; page < 30; page++) {
     const got = await server.getEvents(cursor ? { filters, cursor, limit: 100 } : { filters, startLedger, limit: 100 });

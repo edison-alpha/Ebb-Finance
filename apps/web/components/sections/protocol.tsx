@@ -59,7 +59,7 @@ export function Protocol() {
           <Card
             className="lg:col-span-2"
             title="Get paid where you want"
-            body="Keep the USDC on Stellar, or send it on to Base, another network, once the sale is done. Circle’s own bridge carries it."
+            body="Seven networks, one signature. If the payout can’t be sent, the shares aren’t sold. Circle’s own bridge carries it."
           >
             <Route />
           </Card>

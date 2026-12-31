@@ -5,19 +5,24 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Book, Ebbing, Fills, orderDays, Orders } from "@/components/app/book";
 import { OpenAccount } from "@/components/app/open-account";
-import { BaseDialog, BaseRow } from "@/components/app/send-to-base";
-import { type Chain, FundPicker, PayoutPicker, UsdcOn } from "@/components/app/token";
+import { AddressField, PayoutDialog, PayoutRow, shortTo, useDelivery } from "@/components/app/payout";
+import { chainName, FundPicker, NetworkPicker, UsdcOn } from "@/components/app/token";
 import { Flip, OpenFor, OutBox, TradeCard, type Trading, Way } from "@/components/app/trade-side";
-import { Action, AmountField, Dialog, Hash, More, Notice, Row } from "@/components/app/ui";
-import { EbbError, type LiveQuote } from "@ebb/sdk";
-import { day, discountBps, FEE_BPS, MIN_ORDER, money, openButton, pctText, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
-import { useAct, useEbb, waitingFor } from "@/lib/app/store";
+import { Action, AmountField, Dialog, Hash, More, Notice, Row, Segmented } from "@/components/app/ui";
+import type { Chain } from "@/components/icons/brand";
+import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, payoutLimit } from "@ebb/sdk";
+import { day, discountBps, FEE_BPS, fundTakes, MIN_ORDER, moment, money, openButton, pctText, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
+import { client, useAct, useEbb, waitingFor } from "@/lib/app/store";
 
 /** The contract stops a quote after 60 seconds. Settling takes a few of them. */
 const CONFIRM_SECONDS = 50;
 
-type Review = { mode: "now"; q: LiveQuote } | { mode: "queue"; shares: number };
-type Receipt = { trade: Trade | null; waiting: number };
+/** Who takes the shares that no buyer wanted: the fund at its next chance, the fund in two minutes, or nobody. */
+type Rest = "fund" | "soon" | "nobody";
+const SOON = 120_000;
+
+type Review = { mode: "now"; q: LiveQuote; /** Nothing when the money stays on Stellar. */ going?: Destination } | { mode: "queue"; shares: number };
+type Receipt = { trade: Trade | null; waiting: number; /** When the fund pays for the rest. */ fundAt?: number; /** The sale also sent the money away. */ away?: boolean };
 
 /** The selling side of the Trade page. */
 export function Sell({ t }: { t: Trading }) {
@@ -29,10 +34,16 @@ export function Sell({ t }: { t: Trading }) {
   const [left, setLeft] = useState(QUOTE_SECONDS);
   const [review, setReview] = useState<Review | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [toBase, setToBase] = useState(false);
+  const [sending, setSending] = useState(false);
   /** Where the money of a sale should end up. An order that waits is always paid on Stellar. */
   const [payTo, setPayTo] = useState<Chain>("stellar");
+  const [typedTo, setTypedTo] = useState<string | null>(null);
+  const [rest, setRest] = useState<Rest>("fund");
   const act = useAct();
+  const away = mode === "now" && payTo !== "stellar" ? payTo : null;
+  // People mostly send to their own wallet, and it has the same address on all of these networks.
+  const to = typedTo ?? ebb.payouts.at(-1)?.to ?? "";
+  const { cap } = useDelivery(away);
   const trading = ebb.connected && !ebb.empty && !ebb.opening;
 
   // A quote is good for a minute, then a fresh one is taken.
@@ -48,6 +59,8 @@ export function Sell({ t }: { t: Trading }) {
   }, [left, review]);
 
   const shares = Number(text) || 0;
+  const takes = now === null ? null : fundTakes(now);
+  const paidBy = takes === null || rest === "nobody" ? null : rest === "soon" ? "in 2 minutes" : `on ${moment(takes)}`;
   const q = now === null || !ebb.loaded ? null : quote(shares, ebb.bids, now);
   const opening = q && quoteAt(shares, ebb.bids, 1);
   const error = !trading
@@ -64,26 +77,36 @@ export function Sell({ t }: { t: Trading }) {
   const depth = q ? Math.floor(q.gross - q.short) : 0;
   const short = valid && !!q && q.short > 0;
   const blocked = short && mode === "now";
-  const receiveText = !q ? "…" : valid ? money(mode === "now" ? q.out : queued) : "0";
+  const net = q ? Math.max(0, q.out - (away ? (cap ?? 0) : 0)) : 0;
+  const receiveText = !q ? "…" : valid ? money(mode === "now" ? net : queued) : "0";
   const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
   const expired = review?.mode === "now" && left <= 0;
 
   const least = (r: LiveQuote) => r.out * (1 - Number(slip) / 100);
-  /** From here on the figures are the contract's own. */
+  const reaches = (r: LiveQuote, going?: Destination) => r.out - (going ? feeCap(going.fee) : 0);
+  /** From here on the figures are the contract's own, and Circle's. */
   const askPrice = (amount: number) =>
     act.run(async () => {
-      const live = await ebb.quote(amount);
+      const [live, fee, reserve] = await Promise.all([ebb.quote(amount), away && deliveryFee(away), away && payoutLimit(client)]);
       if (live.short > 0) {
         setReview(null);
-        throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} ${code} right now. Sell that much, or wait for full price.`, "short", 303);
+        throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} ${code} right now. Sell that much, or ask for full price.`, "short", 303);
       }
-      setReview({ mode: "now", q: live });
+      const going = away && fee ? { network: away, to, fee } : undefined;
+      if (going && live.out <= feeCap(going.fee)) throw new EbbError(`This sale does not cover the delivery fee of ${money(feeCap(going.fee))} USDC. Sell more, or receive it on Stellar.`, "small");
+      if (reserve !== null && live.out > reserve) throw new EbbError(`Our reserve of test USDC can pay out ${money(reserve, 0)} right now. Sell less, or receive it on Stellar.`, "reserve");
+      setReview({ mode: "now", q: live, going });
       setLeft(CONFIRM_SECONDS);
     });
   const sign = (r: Review) =>
     act.run(async () => {
-      setReceipt(r.mode === "now" ? { trade: await ebb.exit(r.q, least(r.q)), waiting: 0 } : await ebb.queueSell(r.shares, days));
-      setToBase(r.mode === "now" && payTo === "base");
+      if (r.mode === "queue") {
+        const at = Date.now();
+        const fundAt = rest === "nobody" ? undefined : rest === "soon" ? at + SOON : fundTakes(at);
+        const placed = await ebb.queueSell(r.shares, fundAt ? (fundAt - at) / 86_400_000 : days, !!fundAt);
+        setReceipt({ ...placed, fundAt });
+      }
+      else setReceipt({ trade: r.going ? await ebb.sellAndSend(r.q, least(r.q), r.going) : await ebb.exit(r.q, least(r.q)), waiting: 0, away: !!r.going });
       setReview(null);
       setText("");
     });
@@ -125,14 +148,13 @@ export function Sell({ t }: { t: Trading }) {
         />
         <Flip t={t} />
         <OutBox
-          label={blocked ? `You receive for the first ${money(depth, 0)} ${code}` : mode === "now" ? "You receive" : "You receive once a buyer comes"}
-          corner={q && valid && !short ? `Costs ${money(mode === "now" ? q.gross - q.out : shares - queued)} USDC` : undefined}
+          label={blocked ? `You receive for the first ${money(depth, 0)} ${code}` : mode === "now" ? (away ? "You receive, at least" : "You receive") : paidBy ? `You receive, the last of it ${paidBy}` : "You receive once a buyer comes"}
+          corner={q && valid && !short ? `Costs ${money(mode === "now" ? q.gross - net : shares - queued)} USDC` : undefined}
           amount={receiveText}
           dim={!valid}
-          token={mode === "now" ? <PayoutPicker to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
-        >
-          {mode === "now" && payTo === "base" && <p className="pt-2 text-[14px] text-muted">The sale pays you on Stellar. Then you confirm sending it to Base, minus Circle’s small fee.</p>}
-        </OutBox>
+          token={mode === "now" ? <NetworkPicker<Chain> to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
+        />
+        {away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}
       </div>
 
       {error && <Notice tone="bad">{error}</Notice>}
@@ -140,17 +162,30 @@ export function Sell({ t }: { t: Trading }) {
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="sr-only">How to sell</legend>
         <Way name="mode" checked={mode === "now"} onPick={() => { setMode("now"); act.clear(); }} title="Sell now" body={q && valid ? (short ? "Not enough buyers" : `Costs ${pctText(q.bps)}`) : "Paid right away"} />
-        <Way name="mode" checked={mode === "queue"} onPick={() => { setMode("queue"); act.clear(); }} title="Wait for full price" body={`Costs ${pctText(FEE_BPS)}`} />
+        <Way name="mode" checked={mode === "queue"} onPick={() => { setMode("queue"); act.clear(); }} title="Full price" body={rest === "nobody" ? "When a buyer comes" : rest === "soon" ? "Paid in 2 minutes" : takes ? `Paid by ${moment(takes)}` : "Buyers first, then the fund"} />
       </fieldset>
+
+      {mode === "queue" && (
+        <div className="flex flex-col gap-2 px-1">
+          <h2 className="text-[14px] text-muted">If no buyer comes, the fund pays</h2>
+          <Segmented<Rest>
+            label="If no buyer comes, the fund pays"
+            value={rest}
+            onChange={setRest}
+            options={[{ value: "fund", label: takes ? moment(takes) : "When it opens" }, { value: "soon", label: "In 2 minutes" }, { value: "nobody", label: "Never, I’ll wait" }]}
+          />
+          {rest === "soon" && <p className="text-[13px] text-muted">For trying it out. Our test fund takes shares at any hour, a real one only while it is open.</p>}
+        </div>
+      )}
 
       {blocked && (
         <div className="flex flex-col gap-3 rounded-[16px] bg-[#fff4e5] p-4 text-[15px] text-[#6d3b06]">
           <p>
-            <span className="font-medium">Buyers want {money(depth, 0)} {code} right now.</span> Sell that much, or wait for more buyers.
+            <span className="font-medium">Buyers want {money(depth, 0)} {code} right now.</span> Sell that much now, or get full price for all of it{takes ? ` by ${moment(takes)}` : " when the fund opens"}.
           </p>
           <div className="flex flex-wrap gap-2">
             {depth > 0 && <Action tone="paper" onClick={() => setText(String(depth))}>Sell {money(depth, 0)} {code}</Action>}
-            <Action tone="paper" onClick={() => setMode("queue")}>Wait for buyers</Action>
+            <Action tone="paper" onClick={() => setMode("queue")}>Get full price</Action>
           </div>
         </div>
       )}
@@ -162,10 +197,10 @@ export function Sell({ t }: { t: Trading }) {
         <Action
           className="!min-h-[54px] !text-[16px]"
           aria-busy={act.busy}
-          disabled={act.busy || !q || !valid || blocked}
+          disabled={act.busy || !q || !valid || blocked || (!!away && !evmAddress(to))}
           onClick={() => (mode === "now" ? askPrice(shares) : setReview({ mode, shares }))}
         >
-          {act.busy ? "Asking for the price…" : !shares ? "Enter an amount" : mode === "now" ? "Review sale" : "Review order"}
+          {act.busy ? "Asking for the price…" : !shares ? "Enter an amount" : away && !to ? `Enter your ${chainName(away)} address` : mode === "now" ? "Review sale" : "Review order"}
         </Action>
       ) : (
         <OpenAccount to=" to sell" className={openButton} />
@@ -176,7 +211,7 @@ export function Sell({ t }: { t: Trading }) {
         ) : mode === "now" ? (
           "Someone else buys your shares, even while the fund is closed."
         ) : (
-          <>Your order <OpenFor t={t} />. The shares stay in your wallet.</>
+          paidBy ? "The shares stay in your wallet until a buyer or the fund pays for them." : <>Your order <OpenFor t={t} />. The shares stay in your wallet.</>
         )}
       </p>
 
@@ -184,16 +219,17 @@ export function Sell({ t }: { t: Trading }) {
         {review?.mode === "now" && (
           <>
             <div>
-              <p className="text-[14px] text-muted">You receive</p>
-              <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{money(review.q.out)} USDC</p>
+              <p className="text-[14px] text-muted">{review.going ? `You receive on ${chainName(review.going.network)}, at least` : "You receive"}</p>
+              <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{money(reaches(review.q, review.going))} USDC</p>
             </div>
             <dl>
               <Row label="You sell">{money(review.q.shares)} {code}</Row>
-              <Row label="Sold at full price">{money(review.q.crossed)} {code}</Row>
-              <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} {code}</Row>
-              <Row label="Total cost">{money(review.q.gross - review.q.out)} USDC ({pctText(review.q.bps)})</Row>
-              <Row label="Never less than">{money(least(review.q))} USDC</Row>
-              {payTo === "base" && <Row label="After the sale">Send it to Base</Row>}
+              {review.q.crossed > 0 && <Row label="Sold at full price">{money(review.q.crossed)} {code}</Row>}
+              {review.q.gross > review.q.crossed && <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} {code}</Row>}
+              <Row label={review.going ? "Cost of the sale" : "Total cost"}>{money(review.q.gross - review.q.out)} USDC ({pctText(review.q.bps)})</Row>
+              {review.going && <Row label="Circle’s delivery, at most">{money(feeCap(review.going.fee))} USDC</Row>}
+              <Row label="Never less than">{money(least(review.q) - (review.going ? feeCap(review.going.fee) : 0))} USDC</Row>
+              {review.going && <Row label={`To, on ${chainName(review.going.network)}`}><span className="font-mono text-[13px]" title={review.going.to}>{shortTo(review.going.to)}</span></Row>}
             </dl>
             {act.error && <Notice tone="bad">{act.error}</Notice>}
             {!act.busy && (expired || act.error) ? (
@@ -201,9 +237,9 @@ export function Sell({ t }: { t: Trading }) {
                 {expired ? "This price is too old. Get a new one" : "Get a new price"}
               </Action>
             ) : (
-              <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy} onClick={() => sign(review)}>{act.busy ? waitingFor(ebb.wallet) : "Confirm sale"}</Action>
+              <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy} onClick={() => sign(review)}>{act.busy ? waitingFor(ebb.wallet) : review.going ? "Sell and send" : "Confirm sale"}</Action>
             )}
-            <p className="tabular text-center text-[13px] text-muted">{act.busy ? "This takes about five seconds." : expired ? "Nothing was sold." : `This price is yours for ${left} s. It is a sale, not a loan.`}</p>
+            <p className="tabular text-center text-[13px] text-muted">{act.busy ? "This takes up to ten seconds." : expired ? "Nothing was sold." : `This price is yours for ${left} s. It is a sale, not a loan.`}</p>
           </>
         )}
         {review?.mode === "queue" && (
@@ -211,18 +247,22 @@ export function Sell({ t }: { t: Trading }) {
             <dl>
               <Row label="Sells right now" strong>{money(metNow)} {code}</Row>
               <Row label="Waits for a buyer">{money(review.shares - metNow)} {code}</Row>
-              <Row label="Price">Full price, minus {pctText(FEE_BPS)} fee</Row>
-              <Row label="Stays open for">{orderDays(days)}</Row>
+              <Row label="Sold to a buyer">Full price, minus {pctText(FEE_BPS)} fee</Row>
+              {paidBy ? <Row label="What is left then">The fund pays {paidBy}, no fee</Row> : <Row label="Stays open for">{orderDays(days)}</Row>}
             </dl>
-            <p className="text-[14px] text-muted">A buyer is not guaranteed. Waiting shares stay in your wallet, so you can cancel or go to the fund at any time.</p>
+            <p className="text-[14px] text-muted">
+              {paidBy
+                ? "You sign once and don’t have to come back. Until then the shares stay in your wallet, and you can cancel. Our test fund pays at once, a real one about a day after it takes them."
+                : "A buyer is not guaranteed. Waiting shares stay in your wallet, so you can cancel or go to the fund at any time."}
+            </p>
             {act.error && <Notice tone="bad">{act.error}</Notice>}
             <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy} onClick={() => sign(review)}>{act.busy ? waitingFor(ebb.wallet) : "Place sell order"}</Action>
           </>
         )}
       </Dialog>
 
-      {/* Makes room for the window to Base, and comes back after it. */}
-      <Dialog open={!!receipt && !toBase} onClose={() => !toBase && setReceipt(null)} title={receipt?.trade ? (receipt.waiting ? "Partly sold" : "Sold") : "Your order is open"}>
+      {/* Makes room for the window that sends it on, and comes back after it. */}
+      <Dialog open={!!receipt && !receipt.away && !sending} onClose={() => !sending && setReceipt(null)} title={receipt?.trade ? (receipt.waiting ? "Partly sold" : "Sold") : "Your order is open"}>
         {receipt && (
           <>
             {receipt.trade && (
@@ -234,10 +274,10 @@ export function Sell({ t }: { t: Trading }) {
             )}
             {receipt.waiting > 0 && (
               <p className="tabular rounded-[16px] bg-paper p-4 text-[15px]">
-                {money(receipt.waiting)} {code} waits for a full-price buyer. It is still in your wallet.
+                {money(receipt.waiting)} {code} waits for a full-price buyer{receipt.fundAt ? `. If nobody comes, the fund pays for it at ${moment(receipt.fundAt)}` : ""}. It is still in your wallet.
               </p>
             )}
-            {receipt.trade && <BaseRow trade={receipt.trade} onOpen={() => setToBase(true)} />}
+            {receipt.trade && <PayoutRow trade={receipt.trade} onOpen={() => setSending(true)} />}
             <Action className="!min-h-[54px] !text-[16px]" onClick={() => setReceipt(null)}>Done</Action>
             {receipt.trade && (
               <div className="flex items-center justify-between gap-4 text-[14px]">
@@ -248,7 +288,8 @@ export function Sell({ t }: { t: Trading }) {
           </>
         )}
       </Dialog>
-      {receipt?.trade && <BaseDialog trade={receipt.trade} justSold={payTo === "base"} open={toBase} onClose={() => setToBase(false)} />}
+      {receipt?.trade && !receipt.away && <PayoutDialog trade={receipt.trade} open={sending} onClose={() => setSending(false)} />}
+      <PayoutDialog tx={receipt?.trade?.tx} open={!!receipt?.away} onClose={() => setReceipt(null)} />
     </TradeCard>
   );
 }

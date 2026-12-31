@@ -24,6 +24,13 @@ test("a short order never cuts off the money of a longer one", () => {
 
   // One that has ended already needs nothing any more.
   assert.deepEqual(orderTerms(100n, 1, [{ left: 40n, expires_at: BigInt(now - 1) }], now, 500), alone);
+  // Unless the fund still has to take it: then the allowance has to outlast the order.
+  assert.equal(orderTerms(100n, 1, [{ left: 40n, expires_at: BigInt(now - 1), to_fund: true }], now, 500).allow.amount, 140n);
+  const last = orderTerms(100n, 1, [], now, 500, true);
+  assert.equal(Number(last.expires_at), now + day);
+  assert.ok((last.allow.until - 500) * 5 >= 8 * day);
+  // Two minutes, for people who want to see the end of it.
+  assert.equal(Number(orderTerms(100n, 2 / 1_440, [], now, 500, true).expires_at), now + 120);
   // The contract refuses anything over 30 days on its own clock, which runs a little behind.
   assert.ok(Number(orderTerms(100n, 30, [], now, 500).expires_at) < now - 60 + 30 * day);
 });
@@ -72,6 +79,13 @@ test("meeting two buyers while getting in line is one sale", () => {
 });
 
 const bought = (tx: string, shares: number, at: number) => event(tx, "filled", { buyer: "me", seller: "s", shares: u(shares), usdc: u(shares), discount: "0" }, at);
+
+test("what the fund paid for the rest of an order is a sale without a discount", () => {
+  const events = [event("t1", "cashed_in", { owner: "me", id: "4", shares: u(70), usdc: u(70) }), event("t2", "cashed_in", { owner: "x", id: "5", shares: u(9), usdc: u(9) })];
+  const trades = toTrades(events, "me", name);
+  assert.equal(trades.length, 1);
+  assert.deepEqual([trades[0].side, trades[0].usdc, trades[0].bps, trades[0].fee, trades[0].byFund], ["sell", 70, 0, 0, true]);
+});
 
 test("cashing in marks the purchase it came from", () => {
   const events = [bought("t1", 10, 1), bought("t2", 20, 2), event("t3", "redeemed", { holder: "me", shares: u(20), usdc: u(20) }, 3)];

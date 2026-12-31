@@ -23,6 +23,8 @@ export type Trade = {
   createdAt: number;
   tx: string;
   redeemed?: { at: number; tx: string };
+  /** No buyer took these shares, so the fund itself paid for them. */
+  byFund?: boolean;
 };
 
 export function readEvent(from: ContractName, e: rpc.Api.EventResponse): EbbEvent | null {
@@ -74,6 +76,10 @@ export function toTrades(events: EbbEvent[], account: string, nameOf: (address: 
     if (e.name === "filled" && e.data.buyer === account) {
       const fill = fillOf(e, e.data.seller as string);
       add(e, { side: "buy", fund: codeOf(e.data.fund), shares: amount(e, "shares"), usdc: amount(e, "usdc"), bps: fill.bps, fee: 0, fills: [fill] });
+    }
+    if (e.name === "cashed_in" && e.data.owner === account) {
+      const usdc = amount(e, "usdc");
+      add(e, { side: "sell", fund: codeOf(e.data.fund), shares: amount(e, "shares"), usdc, bps: 0, fee: 0, fills: [{ who: "The fund itself", usdc, bps: 0 }], byFund: true });
     }
     if (e.name === "redeemed" && e.data.holder === account) {
       // The issuer does not know which purchase the shares came from, so the amount decides.

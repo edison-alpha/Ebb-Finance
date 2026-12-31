@@ -1,4 +1,4 @@
-import { Account, Address, BASE_FEE, contract, Keypair, nativeToScVal, Operation, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import { Account, Address, contract, Keypair, nativeToScVal, Operation, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
 import { EbbError, explain, RefusedLate } from "./errors.ts";
 import specs from "./specs.json" with { type: "json" };
 
@@ -27,7 +27,8 @@ export const spec = (name: ContractName) => interfaces[name];
 
 /** An account that only has to exist on paper, for reads. */
 const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
-const PRIORITY_FEE = String(Number(BASE_FEE) * 100);
+/** The most we offer for a place in the next ledger: 0.05 XLM. The network only takes what the others pay, usually far less. */
+const PRIORITY_FEE = "500000";
 const VALID_SECONDS = 90;
 const TRIES = 5;
 

@@ -91,7 +91,7 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
 }
 
 export function TradePill({ trade }: { trade: Trade }) {
-  const [label, tone] = trade.redeemed ? ["Redeemed", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
+  const [label, tone] = trade.redeemed ? ["Redeemed", "bg-mint-soft text-[#06734f]"] : trade.byFund ? ["Paid by the fund", "bg-mint-soft text-[#06734f]"] : trade.side === "sell" ? ["Sold", "bg-brand/8 text-brand"] : ["Bought", "bg-[#e2f7fb] text-[#0b5c6b]"];
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ${tone}`}>{label}</span>;
 }
 
@@ -140,7 +140,8 @@ export function Dialog({ open, onClose, title, cover, children }: { open: boolea
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      // A window can open another one inside it. Closing that one must leave this one open.
+      onClose={(e) => e.target === ref.current && onClose()}
       onClick={(e) => e.target === ref.current && onClose()}
       data-lenis-prevent
       className="surface m-auto w-[min(440px,calc(100vw-24px))] rounded-[28px] bg-white p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm"

@@ -1,10 +1,11 @@
 "use client";
 
+import { type NetworkId, networks } from "@ebb/sdk/networks";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CloseIcon } from "@moebicon/pro/icons/close";
 import { PlayIcon } from "@moebicon/pro/icons/play";
 import { type PointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { ChainIcon } from "@/components/icons/brand";
+import { type Chain, ChainIcon } from "@/components/icons/brand";
 import { bidBps, pctText } from "@/lib/app/model";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { usd } from "@/lib/site";
@@ -180,11 +181,16 @@ export function Compliance() {
 // What 10,000 shares bring at the example bid, right after Friday's close.
 const AMOUNT = 10_000 - bidBps({ base: 1, rate: 300 }, 88 / 24);
 
-/** USDC travelling to where it was asked for: burned and minted for Base,
+const awayTo = Object.keys(networks) as NetworkId[];
+
+/** USDC travelling to where it was asked for: burned and minted for another network,
  *  or settled straight away on Stellar. */
 export function Route() {
   const ref = useRef<HTMLDivElement>(null);
-  const [dest, setDest] = useState<"base" | "stellar">("base");
+  const [dest, setDest] = useState<Chain>("base");
+  /** Stays on the right while the money stays on Stellar. */
+  const [last, setLast] = useState<NetworkId>("base");
+  const away = dest !== "stellar";
   const amount = useRef<HTMLSpanElement>(null);
 
   useGSAP(
@@ -202,7 +208,7 @@ export function Route() {
           scrollTrigger: { trigger: route, start: "top bottom", end: "bottom top", toggleActions: "play pause resume pause" },
         });
         tl.set(count, { n: 0, onComplete: write }).set("[data-token]", { x: 32, opacity: 0, scale: 0.4 });
-        if (dest === "base") {
+        if (away) {
           tl.to("[data-token]", { x: () => span() / 2, opacity: 1, scale: 1, duration: 0.8, stagger: 0.12, ease: "power2.in" })
             .to("[data-token]", { opacity: 0, scale: 0.2, duration: 0.15, stagger: 0.12 }, ">-0.2")
             .to("[data-gate]", { scale: 1.16, backgroundColor: "#1900a7", duration: 0.18, yoyo: true, repeat: 3 }, "<")
@@ -211,7 +217,7 @@ export function Route() {
         } else {
           tl.to("[data-token]", { x: 32, opacity: 1, scale: 1.25, duration: 0.3, ease: "back.out(2)", stagger: 0.12 }).to("[data-token]", { x: 0, duration: 0.5, stagger: 0.12 });
         }
-        const end = dest === "base" ? "[data-stop='base']" : "[data-stop='stellar']";
+        const end = away ? "[data-stop='there']" : "[data-stop='stellar']";
         tl.to("[data-token]", { scale: 0.3, opacity: 0, duration: 0.2, stagger: 0.08 }, ">-0.1")
           .to(end, { scale: 1.12, duration: 0.2, yoyo: true, repeat: 1 }, "<")
           .to(count, { n: AMOUNT, duration: 0.9, onUpdate: write }, "<");
@@ -220,10 +226,11 @@ export function Route() {
     { scope: ref, dependencies: [dest], revertOnUpdate: true },
   );
 
-  const stop = (name: "stellar" | "base", label: string) => (
+  const label = away ? networks[dest].name : "Stellar";
+  const stop = (name: Chain, label: string) => (
     <button
       type="button"
-      data-stop={name}
+      data-stop={name === "stellar" ? name : "there"}
       aria-pressed={dest === name}
       aria-label={`Pay out on ${label}`}
       onClick={() => setDest(name)}
@@ -249,16 +256,31 @@ export function Route() {
           {[0, 1].map((i) => (
             <span key={i} data-spark aria-hidden className="absolute inset-0 rounded-full border-2 border-brand opacity-0" />
           ))}
-          <span data-gate className={`relative block rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white transition-opacity ${dest === "base" ? "" : "opacity-30"}`}>
+          <span data-gate className={`relative block rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white transition-opacity ${away ? "" : "opacity-30"}`}>
             CCTP
           </span>
         </span>
-        {stop("base", "Base")}
+        {stop(last, networks[last].name)}
+      </div>
+      <div role="group" aria-label="Pay out on" className="flex flex-wrap justify-center gap-1">
+        {awayTo.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={dest === name}
+            aria-label={networks[name].name}
+            title={networks[name].name}
+            onClick={() => { setLast(name); setDest(name); }}
+            className={`grid size-11 place-items-center rounded-[13px] border-2 transition-colors ${dest === name ? "border-brand" : "border-transparent hover:border-brand/40"}`}
+          >
+            <ChainIcon name={name} size={26} />
+          </button>
+        ))}
       </div>
       <p className="tabular text-center text-[24px] font-light tracking-[-0.03em]">
         <span ref={amount}>{usd(AMOUNT)}</span> <span className="text-[14px] text-muted">USDC</span>
       </p>
-      <p className="text-center text-[13px] text-muted">{dest === "base" ? "Example: sold on Stellar, paid out on Base." : "Example: sold and paid out on Stellar."}</p>
+      <p className="text-center text-[13px] text-muted">{away ? `Example: sold on Stellar, paid out on ${label}.` : "Example: sold and paid out on Stellar."}</p>
     </div>
   );
 }

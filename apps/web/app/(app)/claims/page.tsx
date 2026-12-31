@@ -4,7 +4,8 @@ import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import Link from "next/link";
 import { useState } from "react";
 import { Orders } from "@/components/app/book";
-import { BaseDialog } from "@/components/app/send-to-base";
+import { networkOf, PayoutDialog } from "@/components/app/payout";
+import { chainName } from "@/components/app/token";
 import { Action, Badge, Figures, Page, Pair, Panel, Segmented, TradePill } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
 import { day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
@@ -15,7 +16,7 @@ const empty = {
   all: { text: "Nothing has moved yet. Your first sale or purchase shows up here.", href: "/exit", action: "Sell fund shares" },
   sell: { text: "You have not sold any shares yet.", href: "/exit", action: "Sell fund shares" },
   buy: { text: "You have not bought any shares yet.", href: "/earn", action: "Buy fund shares" },
-  sent: { text: "You have not sent any USDC to Base from this browser.", href: "/home", action: "Send it from Home" },
+  sent: { text: "You have not sent any USDC to another network from this browser.", href: "/home", action: "Send it from Home" },
 };
 
 /** How many trades show at first, and how many more each time. */
@@ -32,7 +33,7 @@ const TradeRow = ({ trade: t }: { trade: Trade }) => (
     <span className="tabular min-w-0 flex-1 text-[16px]">
       <span className="font-medium">{t.side === "sell" ? `+${money(t.usdc)} USDC` : `+${money(t.shares)} ${t.fund}`}</span>
       <span className="block text-[14px] text-muted">
-        {day(t.createdAt)}, {t.side === "sell" ? `${t.fund}, cost ${pctText(t.bps)}` : t.bps ? `${pctText(t.bps)} off` : "at full price"}
+        {day(t.createdAt)}, {t.side === "sell" ? `${t.fund}, ${t.byFund ? "at full price" : `cost ${pctText(t.bps)}`}` : t.bps ? `${pctText(t.bps)} off` : "at full price"}
       </span>
     </span>
     <TradePill trade={t} />
@@ -42,10 +43,10 @@ const TradeRow = ({ trade: t }: { trade: Trade }) => (
 
 const SentRow = ({ payout: p, onOpen }: { payout: Payout; onOpen: () => void }) => (
   <button type="button" onClick={onOpen} className={row}>
-    <span className="grid w-[52px] shrink-0 place-items-center"><ChainIcon name="base" size={32} /></span>
+    <span className="grid w-[52px] shrink-0 place-items-center"><ChainIcon name={networkOf(p)} size={32} /></span>
     <span className="tabular min-w-0 flex-1 text-[16px]">
       <span className="font-medium">-{money(p.amount)} USDC</span>
-      <span className="block text-[14px] text-muted">{day(p.at)}, to Base</span>
+      <span className="block text-[14px] text-muted">{day(p.at)}, to {chainName(networkOf(p))}</span>
     </span>
     {p.arrived ? <Badge tone="good">Arrived</Badge> : p.failed ? <Badge tone="warn">Not delivered</Badge> : <Badge tone="busy">On its way</Badge>}
     {arrow}
@@ -57,7 +58,7 @@ export default function ActivityPage() {
   const now = useNow();
   const [filter, setFilter] = useState<keyof typeof empty>("all");
   const [shown, setShown] = useState(STEP);
-  /** The payment to Base whose trip is open. */
+  /** The payment whose trip is open. */
   const [trip, setTrip] = useState<string | null>(null);
   const items = [
     ...ebb.trades.filter((t) => filter === "all" || t.side === filter).map((trade) => ({ at: trade.createdAt, trade, payout: null })),
@@ -95,7 +96,7 @@ export default function ActivityPage() {
         ) : (
           <ul>
             {items.slice(0, shown).map(({ trade, payout }) =>
-              trade ? <li key={trade.id}><TradeRow trade={trade} /></li> : <li key={payout.tx}><SentRow payout={payout} onOpen={() => setTrip(payout.tx)} /></li>,
+              trade ? <li key={trade.id}><TradeRow trade={trade} /></li> : <li key={`sent-${payout.tx}`}><SentRow payout={payout} onOpen={() => setTrip(payout.tx)} /></li>,
             )}
           </ul>
         )}
@@ -106,7 +107,7 @@ export default function ActivityPage() {
           </div>
         )}
       </Panel>
-      <BaseDialog tx={trip ?? undefined} open={!!trip} onClose={() => setTrip(null)} />
+      <PayoutDialog tx={trip ?? undefined} open={!!trip} onClose={() => setTrip(null)} />
     </Page>
   );
 }
