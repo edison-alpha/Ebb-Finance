@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { Ebb, Signer } from "@ebb/sdk";
 import { type NavKey, signBoth } from "./keys.ts";
 
@@ -33,6 +33,15 @@ export async function publishNav(ebb: Ebb, fund: string, price: bigint, asOf: bi
   const message = navMessage(ebb.at.network.passphrase, guard, fund, seq, asOf, price);
   const sigs = keys.map((k) => ({ signer: k.ed.rawPublicKey(), price, pq_key: k.pqPublic, ...signBoth(k, message) }));
   return ebb.act("guard", "submit_nav", { fund, report: { seq, as_of: asOf }, sigs }, courier);
+}
+
+export type LastNav = { price: bigint; seq: bigint; as_of: bigint };
+/** The last price the contract took, also when it is too old to trade on and `nav` no longer gives it. */
+export async function lastNav(ebb: Ebb): Promise<LastNav> {
+  const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Nav"), new Address(ebb.fund.token).toScVal()]);
+  const { val } = await ebb.chain.server.getContractData(ebb.at.contracts.guard, key, rpc.Durability.Persistent);
+  if (val.type !== "contractData") throw new Error("the price could not be read");
+  return scValToNative(val.value.val);
 }
 
 /** The contract refuses a price more than 2% from the last one, so a larger move takes several. */

@@ -9,7 +9,7 @@ export type DemoBid = { usdc: number; /** Basis points taken whatever the wait. 
 /** Who says what a share of the real fund is worth. Our server signs that price, and the contract keeps it. */
 export const priceSources: Record<string, { name: string; url: string; /** Has to agree with the first before a price is signed. */ check?: string }> = {
   BENJI: { name: "Fixed at $1 by the fund’s own rules", url: "https://www.franklintempleton.com/" },
-  USTBL: { name: "DefiLlama", url: "https://defillama.com/protocol/spiko" },
+  USTBL: { name: "Chainlink’s feed of the fund’s price", url: "https://etherscan.io/address/0x477e363c51Ab0C4D13B22CD6B57D56d4a3Cb7Abe", check: "DefiLlama" },
   USDY: { name: "Ondo’s price contract on Ethereum", url: "https://etherscan.io/address/0xA0219AA5B31e65Bc920B5b6DFb8EdF0988121De0", check: "DefiLlama" },
   USTRY: { name: "Etherfuse", url: "https://api.etherfuse.com/lookup/bonds/cost", check: "Reflector" },
   CETES: { name: "Etherfuse", url: "https://api.etherfuse.com/lookup/bonds/cost", check: "Reflector" },

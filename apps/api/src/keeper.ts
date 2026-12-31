@@ -1,6 +1,6 @@
 import { type BidRow, demoLines, type Ebb, EbbError, keySigner, MAIN_FUND, payoutReserve, toUnits } from "@ebb/sdk";
 import { navKeys, type Role, secretOf } from "./keys.ts";
-import { lastClose, movePrice } from "./nav.ts";
+import { lastClose, lastNav, movePrice } from "./nav.ts";
 import { LOW, refill } from "./reserve.ts";
 import { realPrice } from "./sources.ts";
 import type { Store } from "./store.ts";
@@ -53,16 +53,9 @@ export class Keeper {
 
   /** Publishes what the real fund is worth, once the office has closed or when that has moved. */
   private async price(ebb: Ebb) {
-    const { token } = ebb.fund;
     const due = BigInt(lastClose(Date.now() / 1000));
     const target = toUnits(await realPrice(ebb.fund.code));
-    // A price that went stale cannot be read. The real one is then tried as it is.
-    let last = { seq: 0n, as_of: 0n, price: target };
-    try {
-      last = await ebb.read("guard", "nav", { fund: token });
-    } catch (e) {
-      if (!(e instanceof EbbError && e.code === 200)) throw e;
-    }
+    const last = await lastNav(ebb);
     if (last.as_of >= due && Math.abs(Number(target) / Number(last.price) - 1) < MOVED) return;
     await movePrice(ebb, last, target, last.as_of > due ? last.as_of : due, navKeys(), this.signer("admin"), STEPS);
   }

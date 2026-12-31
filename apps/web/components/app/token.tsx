@@ -47,7 +47,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
   const picked = options.find((o) => o.value === value)!;
   const want = text.trim().toLowerCase();
   const found = options.filter((o) => `${o.code} ${o.name} ${o.also ?? ""}`.toLowerCase().includes(want));
-  const priced = (o: Option<T>, inside: ReactNode) => (hover ? <PriceHover code={o.code}>{inside}</PriceHover> : inside);
+  const priced = (o: Option<T>, inside: ReactNode, className?: string) => (hover ? <PriceHover code={o.code} className={className}>{inside}</PriceHover> : inside);
   return (
     <>
       {priced(picked, <button
@@ -59,7 +59,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
       >
         <Face icon={picked.icon(28)} code={picked.code} chain={picked.chain} />
         <ChevronDownIcon size={16} className="shrink-0 text-muted" />
-      </button>)}
+      </button>, "shrink-0")}
       <Dialog open={open} onClose={() => setOpen(false)} title={title}>
         {search && (
           <label className="flex min-h-12 items-center gap-3 rounded-[14px] bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-link">

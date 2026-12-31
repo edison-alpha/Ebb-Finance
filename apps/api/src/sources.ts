@@ -5,8 +5,13 @@ import { Account, Address, Asset, Contract, Keypair, rpc, scValToNative, Transac
 
 const ETHERFUSE = "https://api.etherfuse.com/lookup/bonds/cost";
 const ETHERFUSE_ISSUER = "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC";
+const ETHEREUM = "https://ethereum-rpc.publicnode.com";
 /** Ondo's own price contract for USDY, on Ethereum. */
-const ONDO = { rpc: "https://ethereum-rpc.publicnode.com", contract: "0xA0219AA5B31e65Bc920B5b6DFb8EdF0988121De0", getPrice: "0x98d5fdca" };
+const ONDO = { contract: "0xA0219AA5B31e65Bc920B5b6DFb8EdF0988121De0", getPrice: "0x98d5fdca" };
+/** Chainlink's feed of the official price of USTBL, on Ethereum. */
+const CHAINLINK = { contract: "0x477e363c51Ab0C4D13B22CD6B57D56d4a3Cb7Abe", latestRoundData: "0xfeaf968c", decimals: 6 };
+/** Funds publish on working days only, so a price may be as old as a long holiday weekend. */
+const OLDEST = 6 * 86_400;
 /** Reflector's feed of what trades on Stellar's main network. */
 const REFLECTOR = { rpc: "https://mainnet.sorobanrpc.com", contract: "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M", decimals: 14, passphrase: "Public Global Stellar Network ; September 2015" };
 const LLAMA = "https://coins.llama.fi/prices/current/coingecko:";
@@ -25,10 +30,19 @@ async function etherfuse(code: string) {
   return Number(Object.values(all).find((b) => b.bond_symbol === code)?.bond_cost_in_usd);
 }
 
-async function ondo() {
-  const call = { jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: ONDO.contract, data: ONDO.getPrice }, "latest"] };
-  const { result } = await json<{ result: string }>(ONDO.rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(call) });
-  return Number(BigInt(result)) / 1e18;
+/** The numbers a contract on Ethereum answers with. */
+async function ethereum(to: string, data: string): Promise<bigint[]> {
+  const call = { jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] };
+  const { result } = await json<{ result?: string }>(ETHEREUM, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(call) });
+  return (result?.slice(2).match(/.{64}/g) ?? []).map((word) => BigInt(`0x${word}`));
+}
+
+const ondo = async () => Number((await ethereum(ONDO.contract, ONDO.getPrice))[0]) / 1e18;
+
+async function chainlink() {
+  const [, answer, , updatedAt] = await ethereum(CHAINLINK.contract, CHAINLINK.latestRoundData);
+  if (!(Date.now() / 1000 - Number(updatedAt) < OLDEST)) throw new Error("Chainlink's price is too old");
+  return Number(answer) / 10 ** CHAINLINK.decimals;
 }
 
 async function llama(coin: string) {
@@ -52,19 +66,28 @@ type Read = () => Promise<number>;
 const sources: Record<string, { first: Read; second?: Read }> = {
   // The fund keeps a share at one dollar and pays its interest in new shares.
   BENJI: { first: async () => 1 },
-  USTBL: { first: () => llama("spiko-us-t-bills-money-market-fund") },
+  USTBL: { first: chainlink, second: () => llama("spiko-us-t-bills-money-market-fund") },
   USDY: { first: ondo, second: () => llama("ondo-us-dollar-yield") },
   USTRY: { first: () => etherfuse("USTRY"), second: () => reflector("USTRY") },
   CETES: { first: () => etherfuse("CETES"), second: () => reflector("CETES") },
   TESOURO: { first: () => etherfuse("TESOURO"), second: () => reflector("TESOURO") },
 };
 
-/** The first source's price, once the second does not contradict it. A second one that is silent does not stop it. */
+/** The first source's price, once the second does not contradict it. While one of them is silent, the other counts alone. */
 export async function agreed(first: Read, second?: Read): Promise<number> {
-  const [price, check] = await Promise.all([first(), second?.().catch((e) => void console.warn(new Date().toISOString(), "second source", String(e)))]);
-  if (!(price > 0) || !Number.isFinite(price)) throw new Error("the price source gave no price");
-  if (check && Math.abs(check / price - 1) > APART) throw new Error(`the sources disagree: ${price} and ${check}`);
-  return price;
+  const [price, check] = await Promise.all([first, second].map(async (read) => {
+    try {
+      const n = await read?.();
+      if (n === undefined || (n > 0 && Number.isFinite(n))) return n;
+      throw new Error(`not a price: ${n}`);
+    } catch (e) {
+      console.warn(new Date().toISOString(), "price source", String(e));
+    }
+  }));
+  if (price && check && Math.abs(check / price - 1) > APART) throw new Error(`the sources disagree: ${price} and ${check}`);
+  const real = price ?? check;
+  if (!real) throw new Error("no source gave a price");
+  return real;
 }
 
 const kept = new Map<string, { price: number; at: number }>();
