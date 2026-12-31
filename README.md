@@ -2,7 +2,7 @@
 
 <img width="1734" height="907" alt="fb6e367a-66a0-469e-9185-fee6ad42f803 (2)" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
 
-
+[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
 **Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** What no buyer takes, the fund itself pays for when it opens.
 
 Funds only pay you back in office hours. On Ebb you sell on a Friday night, in one signature, and get USDC on Stellar or on six other networks. *No pool, no loan, nothing to repay.*
@@ -10,7 +10,7 @@ Funds only pay you back in office hours. On Ebb you sell on a Friday night, in o
 [**Open the app**](https://ebb-finance-six.vercel.app) · [**Break a sale yourself**](https://ebb-finance-six.vercel.app/proof) (no wallet needed) · [**Real orders on mainnet**](https://ebb-finance-six.vercel.app/live) · [**See the proof**](#proof) · [**Read the code**](contracts/)
 ![Ebb: your fund is closed, get paid anyway. A white wave with coins on it.](docs/images/banner.png)
 
-[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
+
 
 | [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) |
 | --- | --- | --- | --- | --- |
