@@ -7,9 +7,8 @@ import { useState } from "react";
 import { Fills } from "@/components/app/book";
 import { PayoutDialog, PayoutRow } from "@/components/app/payout";
 import { Action, Hash, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
-import { money, pctText, receiptName, when } from "@/lib/app/model";
+import { money, pctText, receiptName, when, worthThen } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
-import { NAV } from "@/lib/site";
 
 export default function ReceiptPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,7 +29,9 @@ export default function ReceiptPage() {
   const sale = trade.side === "sell";
   const { fund } = trade;
   const gone = trade.shares > ebb.sharesOf(fund);
-  const gain = trade.shares * NAV - trade.usdc;
+  const worth = worthThen(trade);
+  // The fund's price may have moved between the purchase and the redemption.
+  const gain = worth - trade.usdc;
   const moves = trade.byFund
     ? [[`${fund}, you to the fund`, `${money(trade.shares)} ${fund}`], ["USDC, the fund to you", `${money(trade.usdc)} USDC`]]
     : sale
@@ -68,14 +69,14 @@ export default function ReceiptPage() {
         {trade.byFund ? (
           <dl>
             <Row label="Paid by">The fund itself</Row>
-            <Row label="Worth at full price">{money(trade.shares * NAV)} USDC</Row>
+            <Row label="Worth at full price">{money(worth)} USDC</Row>
             <Row label="Ebb’s fee">None</Row>
           </dl>
-        ) : sale ? <Fills fills={trade.fills} fee={trade.fee} filled={trade.shares * NAV} /> : (
+        ) : sale ? <Fills fills={trade.fills} fee={trade.fee} filled={worth} /> : (
           <dl>
             <Row label="Seller">{trade.fills[0].who}</Row>
-            <Row label="Worth at full price">{money(trade.shares * NAV)} USDC</Row>
-            <Row label={trade.redeemed ? "You earned" : "You saved"} strong>{money(gain)} USDC</Row>
+            <Row label="Worth at full price">{money(worth)} USDC</Row>
+            <Row label="You saved" strong>{money(gain)} USDC</Row>
             {trade.redeemed && <Row label="Redeemed"><Hash value={trade.redeemed.tx} /></Row>}
           </dl>
         )}

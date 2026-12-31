@@ -269,7 +269,7 @@ function Waterline() {
           <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once and at any hour. A real one takes about a business day, and it would have to let Ebb hand shares back.</Piece>
           <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other five funds.</Piece>
           <Piece name="The six funds">
-            Our own copies of real funds, at a fixed price of 1 USDC. The real issuers have no part in them:
+            Our own copies of real funds, at the real price of a share. The real issuers have no part in them:
             <span className="flex flex-wrap gap-x-4 pt-1">
               {funds.map((f) => (
                 <a key={f.code} href={client.contractUrl(f.token)} target="_blank" rel="noreferrer" aria-label={`Open ${f.code} on the public explorer`} className="inline-flex min-h-11 items-center font-mono text-[13px] text-link underline underline-offset-3">{f.code}</a>

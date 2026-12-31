@@ -72,7 +72,7 @@ export function Fills({ fills, fee, filled }: { fills: Fill[]; fee: number; fill
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tones[i]}`} />
             <span className="min-w-0 flex-1">
               {f.who}
-              <span className="block text-[13px] text-muted">{money(f.usdc)} shares, {f.bps ? `${pctText(f.bps)} off` : "at full price"}</span>
+              <span className="block text-[13px] text-muted">{money(f.usdc)} USDC worth, {f.bps ? `${pctText(f.bps)} off` : "at full price"}</span>
             </span>
             <span>{f.bps ? `-${money((f.usdc * f.bps) / 10_000)}` : "0.00"}</span>
           </li>

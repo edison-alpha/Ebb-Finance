@@ -20,7 +20,6 @@ import { TideRim } from "@/components/motion/tide-edge";
 import { money } from "@/lib/app/model";
 import { client, useEbb } from "@/lib/app/store";
 import { connectors, shortAddress } from "@/lib/app/wallets";
-import { NAV } from "@/lib/site";
 
 const act = "btn flex min-h-11 items-center justify-center gap-2 rounded-[13px] px-3 py-1.5 text-[14px] font-medium leading-tight transition-colors";
 
@@ -48,7 +47,7 @@ function Menu({ onSend, onTrip, onLeave, onClose }: { onSend: () => void; onTrip
   const [{ name, address }] = useState({ name: ebb.wallet?.name, address: ebb.address! });
   const logo = connectors.find((c) => c.name === name)?.logo;
   const filled = asked && !ebb.opening && !ebb.problem;
-  const [whole, cents] = money(ebb.allShares * NAV + ebb.usdc).split(".");
+  const [whole, cents] = money(ebb.worth + ebb.usdc).split(".");
   const refill = () => {
     setAsked(true);
     void ebb.fill();

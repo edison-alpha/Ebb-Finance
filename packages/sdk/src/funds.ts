@@ -1,10 +1,20 @@
-/** A fund people can trade on Ebb. Each is our own testnet version of a real one, with its ticker, and a share of each is set at 1 USDC. */
+/** A fund people can trade on Ebb. Each is our own testnet version of a real one, with its ticker and its price. */
 export type Fund = { code: string; /** Who runs the real one. */ name: string; /** Its token contract. */ token: string };
 
 /** The fund the app opens with. `mock_issuer` runs it, `mock_funds` runs the others. */
 export const MAIN_FUND = "BENJI";
 
 export type DemoBid = { usdc: number; /** Basis points taken whatever the wait. */ base: number; /** Basis points per year of waiting. */ rate: number };
+
+/** Who says what a share of the real fund is worth. Our server signs that price, and the contract keeps it. */
+export const priceSources: Record<string, { name: string; url: string; /** Has to agree with the first before a price is signed. */ check?: string }> = {
+  BENJI: { name: "Fixed at $1 by the fund’s own rules", url: "https://www.franklintempleton.com/" },
+  USTBL: { name: "DefiLlama", url: "https://defillama.com/protocol/spiko" },
+  USDY: { name: "Ondo’s price contract on Ethereum", url: "https://etherscan.io/address/0xA0219AA5B31e65Bc920B5b6DFb8EdF0988121De0", check: "DefiLlama" },
+  USTRY: { name: "Etherfuse", url: "https://api.etherfuse.com/lookup/bonds/cost", check: "Reflector" },
+  CETES: { name: "Etherfuse", url: "https://api.etherfuse.com/lookup/bonds/cost", check: "Reflector" },
+  TESOURO: { name: "Etherfuse", url: "https://api.etherfuse.com/lookup/bonds/cost", check: "Reflector" },
+};
 
 /** In this fund no test buyer pays the full price, so a visitor can watch the fund itself pay for a whole order. */
 export const QUIET_FUND = "USTRY";

@@ -1,4 +1,5 @@
-/** What the real funds are worth on the main network. Only read, never used to trade: on Ebb's testnet a share is set at 1 USDC. */
+/** What the real funds trade at on the main network, and what is known about them. For charts and details:
+ *  the full price Ebb trades at comes from the funds themselves, through `nav_guard`. */
 
 const DAY = 86_400_000;
 const HORIZON = "https://horizon.stellar.org";
@@ -10,9 +11,9 @@ const MIN_VOLUME = 10;
 const ODD = 0.03;
 
 /** `issuer`: the real token on Stellar. Many copies carry the same ticker, so it is written out here. */
-const funds: Record<string, { issuer?: string; from: "trades" | "llama" | "fixed" }> = {
+const funds: Record<string, { issuer?: string; /** Its contract, where the token is not a classic asset. */ contract?: string; from: "trades" | "llama" | "fixed" }> = {
   BENJI: { issuer: "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5", from: "fixed" },
-  USTBL: { from: "llama" },
+  USTBL: { contract: "CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO", from: "llama" },
   USDY: { issuer: "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6", from: "trades" },
   USTRY: { issuer: ETHERFUSE, from: "trades" },
   CETES: { issuer: ETHERFUSE, from: "trades" },
@@ -30,7 +31,7 @@ export type RealPrice = {
   /** Accounts on Stellar that hold the token, and how much there is. */
   holders?: number;
   supply?: number;
-  /** What the fund pays a year, in basis points, as its issuer says. */
+  /** What the fund earns its holders a year, in basis points. */
   yieldBps?: number;
   /** Its token on Stellar's explorer. */
   token?: string;
@@ -82,23 +83,29 @@ async function held(code: string, issuer: string) {
   return { holders: a.accounts.authorized, supply };
 }
 
-async function yields() {
-  const all = await get<Record<string, { bond_symbol: string; current_basis_points: number }>>("https://api.etherfuse.com/lookup/bonds/cost");
-  return new Map(Object.values(all).map((b) => [b.bond_symbol, b.current_basis_points]));
+/** DefiLlama's numbers for BENJI and USDY on Stellar. */
+const POOLS: Record<string, string> = { BENJI: "1b368a53-6534-5635-9a44-c53bf1a295df", USDY: "a66e2d12-188b-407d-aaec-d95640e08ef7" };
+
+async function yieldOf(code: string, bonds: Promise<Record<string, { bond_symbol: string; current_basis_points: number }>>) {
+  if (POOLS[code]) return (await get<{ data: { apy: number }[] }>(`https://yields.llama.fi/chart/${POOLS[code]}`)).data.at(-1)!.apy * 100;
+  if (code === "USTBL") return Number((await get<{ monthlyYield: string }>("https://public-api.spiko.io/v0/share-classes/USTBL/yield")).monthlyYield) * 10_000;
+  return Object.values(await bonds).find((b) => b.bond_symbol === code)?.current_basis_points;
 }
 
 export async function readPrices(now = Date.now()): Promise<RealPrices> {
-  const rates = yields().catch(() => null);
-  const read = await Promise.all(Object.entries(funds).map(async ([code, { issuer, from }]): Promise<[string, RealPrice | null]> => {
+  const bonds = get<Record<string, { bond_symbol: string; current_basis_points: number }>>("https://api.etherfuse.com/lookup/bonds/cost");
+  // Whoever needs it hears of a failure.
+  bonds.catch(() => {});
+  const read = await Promise.all(Object.entries(funds).map(async ([code, { issuer, contract, from }]): Promise<[string, RealPrice | null]> => {
     try {
       const [price, token, rate] = await Promise.all([
         from === "trades" ? trades(code, issuer!, now) : from === "llama" ? llama(now) : { points: [[now - 365 * DAY, 1], [now, 1]] as Point[] },
         // The price is worth showing without these.
         issuer ? held(code, issuer).catch(() => null) : null,
-        issuer === ETHERFUSE ? rates : null,
+        yieldOf(code, bonds).catch(() => undefined),
       ]);
       if (price.points.length < 2) throw new Error("no prices");
-      return [code, { from, ...price, ...token, yieldBps: rate?.get(code), token: issuer && `https://stellar.expert/explorer/public/asset/${code}-${issuer}` }];
+      return [code, { from, ...price, ...token, yieldBps: rate, token: issuer ? `https://stellar.expert/explorer/public/asset/${code}-${issuer}` : contract && `https://stellar.expert/explorer/public/contract/${contract}` }];
     } catch (e) {
       console.error("price of", code, e);
       return [code, null];

@@ -6,13 +6,12 @@ import { Book, Orders } from "@/components/app/book";
 import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
 import { FundPicker, UsdcOn } from "@/components/app/token";
-import { Flip, mainButton, OpenFor, OutBox, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
+import { Flip, mainButton, OpenFor, OutBox, PriceOf, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
 import { Action, AmountField, More, Notice, Panel, Segmented } from "@/components/app/ui";
 import { day, MIN_ORDER, money, openButton, pctText, type Trade, waitDays } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { toast } from "@/lib/app/toast";
 import { useNow } from "@/lib/app/use-now";
-import { NAV } from "@/lib/site";
 
 /** Shares of this fund the visitor bought and still holds: one total, since every share is the same. */
 function Bought({ trades }: { trades: Trade[] }) {
@@ -23,7 +22,7 @@ function Bought({ trades }: { trades: Trade[] }) {
   const open = trades.filter((t) => !t.redeemed);
   const shares = open.reduce((n, t) => n + t.shares, 0);
   const paid = open.reduce((n, t) => n + t.usdc, 0);
-  const more = shares * NAV - paid;
+  const more = shares * ebb.nav - paid;
   const several = open.length > 1;
   const gone = (amount: number) => amount > ebb.shares + 1e-6;
   const button = (id: string, amount: number, label: string) => (
@@ -46,7 +45,7 @@ function Bought({ trades }: { trades: Trade[] }) {
               <span className="block text-[28px] leading-tight tracking-[-0.03em]">{money(shares)} {code}</span>
               <span className="text-[14px] text-muted">
                 Paid {money(paid)} USDC{several ? `, in ${open.length} purchases` : ` on ${day(open[0].createdAt)}`}
-                {more >= 0.01 && `, worth ${money(more)} more at full price`}
+                {more >= 0.01 && `, worth ${money(more)} USDC more at today’s full price`}
               </span>
             </p>
             {button("all", shares, several ? "Redeem all" : "Redeem at the fund")}
@@ -93,7 +92,7 @@ export function Buy({ t }: { t: Trading }) {
   const bps = mode === "nav" ? 0 : Number(base);
   const amount = Number(text) || 0;
   const error = !trading || !ebb.counted ? null : amount > ebb.usdc ? `You hold ${money(ebb.usdc)} USDC. Enter that or less.` : amount > 0 && amount < MIN_ORDER ? `The smallest order is ${MIN_ORDER} USDC.` : null;
-  const gets = amount > 0 && !error ? money(amount / NAV / (1 - bps / 10_000)) : "0";
+  const gets = !ebb.loaded ? null : amount > 0 && !error ? money(amount / ebb.nav / (1 - bps / 10_000)) : "0";
   const bought = ebb.connected ? ebb.trades.filter((t) => t.side === "buy" && t.fund === code) : [];
 
   const change = (raw: string) => {
@@ -119,7 +118,7 @@ export function Buy({ t }: { t: Trading }) {
     >
         <Swapped t={t} from="below"><AmountField id="usdc" label="You spend" value={text} onChange={change} invalid={!!error} token={<UsdcOn chain="stellar" />} balance={ebb.counted ? ebb.usdc : undefined} worth={`$${money(amount)}`} /></Swapped>
         <Flip t={t} />
-        <Swapped t={t} from="above"><OutBox label="You get once someone sells" amount={gets} worth={gets === "0" ? "$0.00" : `$${money(amount / (1 - bps / 10_000))}`} dim={gets === "0"} token={<FundPicker />} /></Swapped>
+        <Swapped t={t} from="above"><OutBox label="You get once someone sells" amount={gets} worth={gets === null ? null : gets === "0" ? "$0.00" : `$${money(amount / (1 - bps / 10_000))}`} dim={gets === "0"} token={<FundPicker />} /></Swapped>
 
       <Reveal show={!!error} gap={4}><Notice tone="bad">{error}</Notice></Reveal>
 
@@ -141,6 +140,7 @@ export function Buy({ t }: { t: Trading }) {
           {trading ? <>Your order <OpenFor t={t} />. You pay only when someone sells.</> : ebb.empty ? "Test money, free. You approve it once." : "No wallet? Pick Instant account in the next window."}
         </p>
       <div className="px-2">
+        <PriceOf />
         <More label={`Who is buying ${code}`}>
           <p className="pb-4 text-[14px] text-muted">The next seller sells to the top of this list first. Your order joins it.</p>
           <Book wait={wait} />

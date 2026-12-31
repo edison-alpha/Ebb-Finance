@@ -13,10 +13,9 @@ import { Week } from "@/components/app/week";
 import { quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
-import { usePrices } from "@/lib/use-prices";
 
-/** What every price on this page is for. */
-const SHARES = 10_000;
+/** What every price on this page is for, in USDC. */
+const VALUE = 10_000;
 const card = "rounded-card border border-line bg-card";
 const title = "text-[19px] font-medium leading-snug tracking-[-0.02em]";
 const button = "btn flex min-h-12 items-center justify-center rounded-[14px] px-3 text-[15px] font-medium";
@@ -24,32 +23,32 @@ const button = "btn flex min-h-12 items-center justify-center rounded-[14px] px-
 export default function HomePage() {
   const ebb = useEbb();
   const now = useNow();
-  const real = usePrices();
   const recent = useActivity().slice(0, 4);
   const [trip, setTrip] = useState<string | null>(null);
   const { code } = ebb.fund;
-  const q = now === null || !ebb.loaded ? null : quote(SHARES, ebb.bids, now);
+  const shares = Math.round(VALUE / ebb.nav);
+  const q = now === null || !ebb.loaded ? null : quote(shares, ebb.bids, now, ebb.nav);
 
   return (
     <>
-      <Banner shares={SHARES} q={q} now={now} />
+      <Banner shares={shares} q={q} now={now} />
 
-      <FundCards shares={SHARES} now={now} real={real.prices} />
+      <FundCards value={VALUE} now={now} />
 
       {/* The picked fund: its week, who buys it, and both sides of the trade. */}
       <section aria-label={`${code} now`} className={`${card} grid *:min-w-0 lg:grid-cols-[minmax(0,1fr)_360px]`}>
-        <Week shares={SHARES} />
+        <Week shares={shares} />
         <div className="flex flex-col border-line max-lg:border-t lg:border-l">
           <h2 className={`${title} px-5 pt-5 sm:px-6`}>Who is buying {code}</h2>
           <div className="flex-1 px-5 py-4 sm:px-6"><Book wait={q?.waitDays ?? 1} /></div>
           <div className="grid grid-cols-2 gap-2 p-4 pt-1 sm:px-6 sm:pb-6">
-            <Link href={`/exit?amount=${SHARES}`} className={`${button} btn-brand bg-brand text-white hover:bg-brand-hover`}>Sell {code}</Link>
+            <Link href={`/exit?amount=${shares}`} className={`${button} btn-brand bg-brand text-white hover:bg-brand-hover`}>Sell {code}</Link>
             <Link href="/earn" className={`${button} btn-raised bg-raised hover:bg-[#404040]`}>Buy {code}</Link>
           </div>
         </div>
       </section>
 
-      <RealPriceCard code={code} name={ebb.fund.name} prices={real} />
+      <RealPriceCard />
 
       <LiveStrip />
 

@@ -34,3 +34,22 @@ export async function publishNav(ebb: Ebb, fund: string, price: bigint, asOf: bi
   const sigs = keys.map((k) => ({ signer: k.ed.rawPublicKey(), price, pq_key: k.pqPublic, ...signBoth(k, message) }));
   return ebb.act("guard", "submit_nav", { fund, report: { seq, as_of: asOf }, sigs }, courier);
 }
+
+/** The contract refuses a price more than 2% from the last one, so a larger move takes several. */
+export function nextStep(last: bigint, target: bigint): bigint {
+  const most = last / 50n;
+  return target > last + most ? last + most : target < last - most ? last - most : target;
+}
+
+/** Brings a fund's price to `target`, in at most `steps` publications. Returns where it stands then. */
+export async function movePrice(ebb: Ebb, last: { price: bigint; seq: bigint }, target: bigint, asOf: bigint, keys: NavKey[], courier: Signer, steps: number): Promise<bigint> {
+  let { price, seq } = last;
+  for (let i = 0; i < steps && (i === 0 || price !== target); i++) {
+    price = nextStep(price, target);
+    // Seconds always rise, also when the last number could not be read.
+    const now = BigInt(Math.floor(Date.now() / 1000));
+    seq = now > seq ? now : seq + 1n;
+    await publishNav(ebb, ebb.fund.token, price, asOf, seq, keys, courier);
+  }
+  return price;
+}

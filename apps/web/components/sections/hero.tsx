@@ -7,11 +7,11 @@ import { Button, Dot } from "@/components/ui/primitives";
 import { DESKTOP, gsap, introDelay, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useIssuerClock } from "@/lib/issuer-clock";
 import { quoteAt } from "@/lib/app/model";
-import { demoBids, links, usd } from "@/lib/site";
+import { demoBids, links, NAV, usd } from "@/lib/site";
 
 const COINS_PER_EXIT = 8;
 // What 10,000 shares bring on a Friday evening, with the demo's bids.
-const RECEIVED = quoteAt(10_000, demoBids, 88 / 24).out;
+const RECEIVED = quoteAt(10_000, demoBids, 88 / 24, NAV).out;
 
 function StoryTag({ dot, children }: { dot: string; children: ReactNode }) {
   return (

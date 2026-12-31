@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import type { RealPrices } from "@/lib/prices";
 
 const EVERY = 600_000;
 
-/** The real funds' prices, read again every ten minutes. A failed read never hides an older answer. */
-export function usePrices() {
+type Read = { prices: RealPrices | null; failed: boolean; retry: () => void };
+const Ctx = createContext<Read>({ prices: null, failed: false, retry: () => {} });
+export const usePrices = () => useContext(Ctx);
+
+/** The real funds' prices, read once for the whole app and again every ten minutes. A failed read never hides an older answer. */
+export function PricesProvider({ children }: { children: ReactNode }) {
   const [prices, setPrices] = useState<RealPrices | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -31,5 +35,5 @@ export function usePrices() {
     };
   }, [load]);
 
-  return { prices, failed, retry: () => void load() };
+  return <Ctx.Provider value={{ prices, failed, retry: () => void load() }}>{children}</Ctx.Provider>;
 }

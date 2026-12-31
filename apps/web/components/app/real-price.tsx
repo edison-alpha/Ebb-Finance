@@ -1,18 +1,18 @@
 "use client";
 
 import { demoLines } from "@ebb/sdk/funds";
+import Link from "next/link";
 import { type PointerEvent, type ReactNode, useState } from "react";
 import { Action, Segmented, Skeleton } from "@/components/app/ui";
-import { money } from "@/lib/app/model";
+import { money, pctText, priceText as usd } from "@/lib/app/model";
+import { useEbb } from "@/lib/app/store";
 import type { Point, RealPrice } from "@/lib/prices";
-import type { usePrices } from "@/lib/use-prices";
+import { usePrices } from "@/lib/use-prices";
 
 const DAY = 86_400_000;
 const ranges = { "30": "1 month", "90": "3 months", "365": "1 year" };
 type Range = keyof typeof ranges;
 
-/** Four digits: some of these shares are worth a few cents, and others move by a hundredth of one a day. */
-export const usd = (n: number) => `$${money(n, 4)}`;
 const short = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 const date = (at: number, year = false) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: year ? "numeric" : undefined, timeZone: "UTC" }).format(at);
 
@@ -22,9 +22,11 @@ const sources = {
   fixed: "The fund keeps a share at $1 and pays its interest as new shares, so the price does not move.",
 };
 
-function Chart({ points }: { points: Point[] }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
+/** How far the price moved from the first point to the last, in percent. */
+export const change = (points: Point[]) => (points.at(-1)![1] / points[0][1] - 1) * 100;
+
+/** Points as a line in a box of 100 by 100. */
+export function linePath(points: Point[]) {
   const [from, to] = [points[0][0], points.at(-1)![0]];
   const prices = points.map((p) => p[1]);
   const [low, high] = [Math.min(...prices), Math.max(...prices)];
@@ -32,7 +34,13 @@ function Chart({ points }: { points: Point[] }) {
   const air = (high - low) * 0.12 || high * 0.01;
   const x = (at: number) => ((at - from) / (to - from)) * 100;
   const y = (p: number) => 100 - ((p - low + air) / (high - low + 2 * air)) * 100;
-  const line = points.map(([at, p], i) => `${i ? "L" : "M"}${x(at).toFixed(2)} ${y(p).toFixed(2)}`).join("");
+  return { from, to, low, high, x, y, line: points.map(([at, p], i) => `${i ? "L" : "M"}${x(at).toFixed(2)} ${y(p).toFixed(2)}`).join("") };
+}
+
+function Chart({ points }: { points: Point[] }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const { from, to, low, high, x, y, line } = linePath(points);
   const index = Math.min(points.length - 1, hover ?? picked ?? points.length - 1);
   const [at, price] = points[index];
   const left = x(at);
@@ -86,7 +94,7 @@ function Chart({ points }: { points: Point[] }) {
   );
 }
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+export function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line py-3 last:border-0">
       <dt className="shrink-0 text-[14px] text-muted">{label}</dt>
@@ -95,17 +103,17 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Prices({ price }: { price: RealPrice }) {
+export function Prices({ price }: { price: RealPrice }) {
   const [range, setRange] = useState<Range>("365");
   const [last, now] = price.points.at(-1)!;
   const points = price.from === "fixed" ? price.points : price.points.filter(([at]) => at >= last - Number(range) * DAY);
-  const change = (now / points[0][1] - 1) * 100;
+  const moved = change(points);
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-2">
         <p className="tabular flex items-baseline gap-3">
           <span className="text-[34px] leading-none tracking-[-0.035em]">{usd(now)}</span>
-          {price.from !== "fixed" && <span className="text-[14px] text-muted">{change >= 0 ? "Up" : "Down"} {Math.abs(change).toFixed(2)}% in {ranges[range]}</span>}
+          {price.from !== "fixed" && <span className="text-[14px] text-muted">{moved >= 0 ? "Up" : "Down"} {Math.abs(moved).toFixed(2)}% in {ranges[range]}</span>}
         </p>
         {price.from !== "fixed" && (
           <div className="w-full sm:w-[290px]"><Segmented<Range> label="How far back" value={range} onChange={setRange} options={(Object.keys(ranges) as Range[]).map((value) => ({ value, label: ranges[value] }))} /></div>
@@ -118,40 +126,63 @@ function Prices({ price }: { price: RealPrice }) {
   );
 }
 
-/** What the real fund behind the picked one is worth, and what is known about it. */
-export function RealPriceCard({ code, name, prices: { prices, failed, retry } }: { code: string; name: string; prices: ReturnType<typeof usePrices> }) {
+/** The chart with its heading, or what stands there until it can be read. */
+export function PriceChart({ code }: { code: string }) {
+  const { prices, failed, retry } = usePrices();
   const price = prices?.funds[code];
-  const missing = prices ? !price : failed;
+  return (
+    <div className="flex min-h-[400px] flex-col px-5 pb-5 pt-5 sm:px-6">
+      <h2 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">Market price of the real {code}</h2>
+      {price ? (
+        <Prices key={code} price={price} />
+      ) : (prices ? !price : failed) ? (
+        <div role="status" className="flex flex-1 flex-col items-center justify-center gap-4 text-center text-[15px] text-muted">
+          <p>We can’t read the real price of {code} at the moment.</p>
+          <Action tone="paper" onClick={retry}>Try again</Action>
+        </div>
+      ) : (
+        <>
+          <Skeleton className="mt-3 h-8 w-40" />
+          <Skeleton className="mt-9 min-h-0 w-full flex-1" />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What is known about the real fund. A figure nobody publishes is left out. */
+export function Facts({ code, name, all }: { code: string; name: string; /** Also the ones most people can skip. */ all?: boolean }) {
+  const price = usePrices().prices?.funds[code];
+  const year = price && price.from !== "fixed" ? price.points.map((p) => p[1]) : null;
+  const last = price?.points.at(-1)?.[1];
+  return (
+    <>
+      <dl className="pt-2">
+        <Detail label="Run by">{name}</Detail>
+        <Detail label="Owns">{demoLines[code].owns}</Detail>
+        {price?.yieldBps !== undefined && <Detail label="Pays a year">{pctText(Math.round(price.yieldBps))}</Detail>}
+        {price?.supply !== undefined && last !== undefined && <Detail label="Value on Stellar">${short(price.supply * last)}</Detail>}
+        {price?.holders !== undefined && <Detail label="Accounts on Stellar">{money(price.holders, 0)}</Detail>}
+        {price?.volume !== undefined && <Detail label="Traded for USDC, 30 days">${short(price.volume)}</Detail>}
+        {all && price?.supply !== undefined && <Detail label="Shares on Stellar">{short(price.supply)}</Detail>}
+        {all && year && <Detail label="Lowest in a year">{usd(Math.min(...year))}</Detail>}
+        {all && year && <Detail label="Highest in a year">{usd(Math.max(...year))}</Detail>}
+      </dl>
+      {all && price?.token && <a href={price.token} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[14px] font-medium text-link hover:underline">See the real token on Stellar</a>}
+    </>
+  );
+}
+
+/** The real fund behind the picked one, on Home. Its own page has the rest. */
+export function RealPriceCard() {
+  const { code, name } = useEbb().fund;
   return (
     <section aria-label={`The real ${code}`} className="grid rounded-card border border-line bg-card *:min-w-0 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="flex min-h-[400px] flex-col px-5 pb-5 pt-5 sm:px-6">
-        <h2 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">Price of the real {code}</h2>
-        {price ? (
-          <Prices key={code} price={price} />
-        ) : missing ? (
-          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-4 text-center text-[15px] text-muted">
-            <p>We can’t read the real price of {code} at the moment.</p>
-            <Action tone="paper" onClick={retry}>Try again</Action>
-          </div>
-        ) : (
-          <>
-            <Skeleton className="mt-3 h-8 w-40" />
-            <Skeleton className="mt-9 min-h-0 w-full flex-1" />
-          </>
-        )}
-      </div>
+      <PriceChart code={code} />
       <div className="flex flex-col border-line px-5 pb-5 pt-5 max-lg:border-t sm:px-6 lg:border-l">
-        <h2 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">About the real {code}</h2>
-        <dl className="pt-2">
-          <Detail label="Run by">{name}</Detail>
-          <Detail label="Owns">{demoLines[code].owns}</Detail>
-          {price?.yieldBps !== undefined && <Detail label="Pays a year">{(price.yieldBps / 100).toFixed(2)}%</Detail>}
-          {price?.holders !== undefined && <Detail label="Accounts on Stellar">{money(price.holders, 0)}</Detail>}
-          {price?.supply !== undefined && <Detail label="Shares on Stellar">{short(price.supply)}</Detail>}
-          {price?.volume !== undefined && <Detail label="Traded for USDC, 30 days">${short(price.volume)}</Detail>}
-        </dl>
-        {price?.token && <a href={price.token} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[14px] font-medium text-link hover:underline">See its token on Stellar</a>}
-        <p className="mt-auto pt-3 text-[13px] text-muted">For information. In this testnet app every share is set at 1 USDC, so a sale here pays about 1 USDC a share.</p>
+        <h2 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">About {code}</h2>
+        <Facts code={code} name={name} />
+        <Link href={`/fund/${code}`} className="btn btn-raised mt-auto flex min-h-12 items-center justify-center rounded-[14px] bg-raised px-3 text-[15px] font-medium hover:bg-[#404040]">All about {code}</Link>
       </div>
     </section>
   );

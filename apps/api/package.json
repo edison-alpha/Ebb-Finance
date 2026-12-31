@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=.env src/server.ts",
     "deploy": "node --env-file-if-exists=.env scripts/deploy.ts",
     "book": "node --env-file=.env scripts/book.ts",
+    "prices": "node --env-file=.env scripts/prices.ts",
     "payout": "node --env-file=.env scripts/payout.ts",
     "check:payouts": "node scripts/check-payouts.ts",
     "story": "node --env-file=.env scripts/story.ts",

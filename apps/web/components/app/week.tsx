@@ -25,7 +25,7 @@ const stepFor = (most: number) => [0.5, 1, 2, 5, 10, 20].find((s) => most / s <=
 /** What selling costs at every hour of one week. The discount follows the wait, so it swells
  *  over the weekend and runs out again before the issuer opens. */
 export function Week({ shares }: { shares: number }) {
-  const { bids, loaded, fund } = useEbb();
+  const { bids, loaded, fund, nav } = useEbb();
   const now = useNow();
   const [picked, setPicked] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -33,10 +33,10 @@ export function Week({ shares }: { shares: number }) {
   const start = weekStart(now ?? 0);
   const chosen = hover ?? picked;
   const slot = chosen ?? Math.floor(((now ?? 0) - start) / SLOT);
-  const q = quote(shares, bids, chosen === null ? (now ?? 0) : start + slot * SLOT);
+  const q = quote(shares, bids, chosen === null ? (now ?? 0) : start + slot * SLOT, nav);
   // One point every half hour; x counts slots, so the pointer and the line agree.
   // Only the drawing is softened: the figures shown are the exact ones.
-  const exact = Array.from({ length: SLOTS + 1 }, (_, i) => quote(shares, bids, start + i * SLOT).bps);
+  const exact = Array.from({ length: SLOTS + 1 }, (_, i) => quote(shares, bids, start + i * SLOT, nav).bps);
   const curve = soften(soften(exact, 5), 5);
   const most = Math.max(...exact);
   const least = Math.min(...exact);
