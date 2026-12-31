@@ -13,13 +13,13 @@ import { client, useEbb } from "@/lib/app/store";
 import { shortAddress } from "@/lib/app/wallets";
 
 export const chainName = (chain: Chain) => (chain === "stellar" ? "Stellar" : networks[chain].name);
-const everyNetwork = Object.keys(networks) as NetworkId[];
+export const everyNetwork = Object.keys(networks) as NetworkId[];
 
 /** A token's icon with the network it is on in the corner. */
 const Badged = ({ icon, chain, large }: { icon: ReactNode; chain: Chain; large?: boolean }) => (
   <span aria-hidden className="relative shrink-0">
     {icon}
-    <span className={`absolute -bottom-1 -right-1 bg-white p-0.5 ${large ? "rounded-[6px]" : "rounded-[5px]"}`}><ChainIcon name={chain} size={large ? 14 : 12} /></span>
+    <span className="absolute -bottom-1 -right-1 rounded-full bg-card p-0.5"><ChainIcon name={chain} size={large ? 14 : 12} /></span>
   </span>
 );
 
@@ -53,14 +53,14 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
         aria-label={label}
         aria-haspopup="dialog"
         onClick={() => { setText(""); setOpen(true); }}
-        className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white py-1.5 pl-2 pr-3 text-[15px] font-medium transition-shadow hover:shadow-[0_1px_4px_#0b0a1f26] in-[[data-out]]:bg-paper"
+        className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-transparent bg-raised py-1.5 pl-2 pr-3 text-[15px] font-medium transition-[background-color,scale] hover:bg-[#404040] active:scale-[0.97] in-[[data-outlined]]:border-line in-[[data-outlined]]:bg-ink in-[[data-outlined]]:hover:bg-paper"
       >
         <Face icon={picked.icon(28)} code={picked.code} chain={picked.chain} />
         <ChevronDownIcon size={16} className="shrink-0 text-muted" />
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={title}>
         {search && (
-          <label className="flex min-h-12 items-center gap-3 rounded-[14px] bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-brand">
+          <label className="flex min-h-12 items-center gap-3 rounded-[14px] bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-link">
             <SearchIcon size={18} className="shrink-0 text-muted" />
             <span className="sr-only">{search}</span>
             <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={search} autoComplete="off" spellCheck={false} className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
@@ -73,7 +73,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
                 type="button"
                 aria-pressed={o.value === value}
                 onClick={() => { onPick(o.value); setOpen(false); }}
-                className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[16px] px-3 py-2 text-left transition-colors ${o.value === value ? "bg-brand/8" : "hover:bg-paper"}`}
+                className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[16px] px-3 py-2 text-left transition-colors ${o.value === value ? "bg-link/14" : "hover:bg-paper"}`}
               >
                 <Badged icon={o.icon(36)} chain={o.chain} large />
                 <span className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
                   <span className="block text-[13px] text-muted">{o.name}</span>
                 </span>
                 {o.note && <span className="tabular shrink-0 text-right text-[14px]">{o.note}</span>}
-                <span className="w-[18px] shrink-0">{o.value === value && <CheckIcon size={18} className="text-brand" />}</span>
+                <span className="w-[18px] shrink-0">{o.value === value && <CheckIcon size={18} className="text-link" />}</span>
               </button>
             </li>
           ))}
@@ -115,20 +115,19 @@ export function FundPicker() {
   );
 }
 
-/** The network money should end up on. `away` leaves out Stellar, where it already is. */
-export function NetworkPicker<T extends Chain>({ to, onPick, away }: { to: T; onPick: (to: T) => void; away?: boolean }) {
+/** The network the money of a sale should end up on. */
+export function NetworkPicker({ to, onPick }: { to: Chain; onPick: (to: Chain) => void }) {
   if (!client.at.payout) return <UsdcOn chain="stellar" />;
   const icon = (size: number) => <ChainIcon name="usdc" size={size} />;
-  const chains = (away ? everyNetwork : ["stellar", ...everyNetwork]) as T[];
+  const chains: Chain[] = ["stellar", ...everyNetwork];
   return (
-    <TokenPicker<T>
-      label={`${away ? "Send" : "Receive"} USDC on ${chainName(to)}. Change it`}
-      title={away ? "Send USDC to" : "Receive USDC on"}
+    <TokenPicker
+      label={`Receive USDC on ${chainName(to)}. Change it`}
+      title="Receive USDC on"
       value={to}
       onPick={onPick}
       options={chains.map((chain) => ({
         value: chain, icon, chain, code: "USDC", title: chainName(chain), name: chain === "stellar" ? "In your wallet, with the sale" : "Any address, with the sale",
-        ...(away && { name: "Any address" }),
       }))}
     />
   );

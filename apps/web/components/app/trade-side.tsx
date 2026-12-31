@@ -3,9 +3,12 @@
 import { ORDER_DAYS, type OrderDays } from "@ebb/sdk";
 import { SettingsIcon } from "@moebicon/pro/icons/settings";
 import { SwapVerticalIcon } from "@moebicon/pro/icons/swap-vertical";
+import { motion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { orderDays } from "@/components/app/book";
-import { Action, amountSize, Dialog, Segmented } from "@/components/app/ui";
+import { Drop, ease, Fresh, Pill } from "@/components/app/moves";
+import { amountSize, Segmented } from "@/components/app/ui";
+import { useDismiss } from "@/components/app/use-dismiss";
 
 export type Side = "sell" | "buy";
 export type Control = "tabs" | "flip";
@@ -53,8 +56,9 @@ function SideTabs({ t }: { t: Trading }) {
             type="button"
             aria-pressed={on}
             onClick={() => !on && t.turn(side, "tabs")}
-            className={`min-h-11 rounded-[14px] px-5 text-[16px] font-medium transition-colors ${on ? "bg-brand text-white" : "text-muted hover:bg-white hover:text-text"}`}
+            className={`relative isolate min-h-11 rounded-full px-4.5 text-[16px] font-medium transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
           >
+            {on && <Pill id="side" radius={22} className="bg-raised" />}
             {side === "sell" ? "Sell" : "Buy"}
           </button>
         );
@@ -63,40 +67,56 @@ function SideTabs({ t }: { t: Trading }) {
   );
 }
 
-function Settings({ t }: { t: Trading }) {
+function Setting({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
-    <>
-      <button type="button" aria-label="Trade settings" title="Trade settings" aria-haspopup="dialog" onClick={() => t.setSettings(true)} className="grid size-11 place-items-center rounded-[14px] text-muted transition-colors hover:bg-white hover:text-text">
-        <SettingsIcon size={22} />
-      </button>
-      <Dialog open={t.settings} onClose={() => t.setSettings(false)} title="Trade settings">
-        <div className="flex flex-col gap-2">
-          <h3 className="text-[15px] font-medium">Order stays open for</h3>
-          <p className="text-[14px] text-muted">For orders that wait. After that they end by themselves, and you can cancel at any time.</p>
-          <Segmented label="Order stays open for" value={String(t.days)} onChange={(v) => t.setDays(Number(v) as OrderDays)} options={ORDER_DAYS.map((d) => ({ value: String(d), label: orderDays(d) }))} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <h3 className="text-[15px] font-medium">Price protection</h3>
-          <p className="text-[14px] text-muted">For selling now. The sale is cancelled if the payout falls by more than this before it settles.</p>
-          <Segmented label="Price protection" value={t.slip} onChange={t.setSlip} options={[{ value: "0.05", label: "0.05%" }, { value: "0.1", label: "0.1%" }, { value: "0.5", label: "0.5%" }]} />
-        </div>
-        <Action onClick={() => t.setSettings(false)}>Done</Action>
-      </Dialog>
-    </>
+    <div className="flex flex-col gap-2">
+      <h3 className="text-[15px] font-medium leading-tight">{title}</h3>
+      {children}
+      <p className="text-[13px] leading-snug text-muted">{body}</p>
+    </div>
   );
 }
 
-/** One card in the middle of the page, with the two sides and the settings above it. */
+/** Drops down under the gear. Every choice counts at once, so there is nothing to confirm. */
+function Settings({ t }: { t: Trading }) {
+  const box = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useDismiss(box, t.settings, () => t.setSettings(false));
+  // It can also be opened from the bottom of the card, so go to it.
+  useEffect(() => {
+    if (t.settings) panel.current?.focus();
+  }, [t.settings]);
+  return (
+    <div ref={box} className="relative">
+      <button type="button" aria-label="Trade settings" title="Trade settings" aria-expanded={t.settings} aria-controls={t.settings ? "trade-settings" : undefined} onClick={() => t.setSettings(!t.settings)} className={`grid size-11 place-items-center rounded-full transition-colors hover:bg-raised hover:text-text ${t.settings ? "bg-raised text-text" : "text-muted"}`}>
+        <motion.span animate={{ rotate: t.settings ? 90 : 0 }} transition={{ duration: 0.35, ease }}><SettingsIcon size={22} /></motion.span>
+      </button>
+      <Drop open={t.settings} from="right" ref={panel} id="trade-settings" role="group" aria-label="Trade settings" tabIndex={-1} className="z-20 flex w-[min(340px,calc(100vw-32px))] flex-col gap-5 p-4 !outline-none">
+          <Setting title="Price protection" body="A sale is cancelled if the payout falls by more than this before it settles.">
+            <Segmented label="Price protection" value={t.slip} onChange={t.setSlip} options={[{ value: "0.05", label: "0.05%" }, { value: "0.1", label: "0.1%" }, { value: "0.5", label: "0.5%" }]} />
+          </Setting>
+          <Setting title="Order stays open for" body="An order that waits ends by itself after this. You can cancel it at any time.">
+            <Segmented label="Order stays open for" value={String(t.days)} onChange={(v) => t.setDays(Number(v) as OrderDays)} options={ORDER_DAYS.map((d) => ({ value: String(d), label: orderDays(d) }))} />
+          </Setting>
+      </Drop>
+    </div>
+  );
+}
+
+/** The one thing to press, as wide and as round as the boxes above it. */
+export const mainButton = "!min-h-[58px] !rounded-[20px] !text-[17px]";
+
+/** The trade in the middle of the page: loose boxes, with the two sides and the settings above them. */
 export function TradeCard({ t, children, below }: { t: Trading; children: ReactNode; below?: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-[520px] flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5">
       <h1 className="sr-only">{t.side === "sell" ? "Sell fund shares" : "Buy fund shares"}</h1>
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <SideTabs t={t} />
           <Settings t={t} />
         </div>
-        <section aria-label="Trade" className="flex flex-col gap-3 rounded-card border border-line bg-white p-3 sm:p-4">{children}</section>
+        <section aria-label="Trade" className="flex flex-col gap-1">{children}</section>
       </div>
       {below}
     </div>
@@ -115,26 +135,33 @@ export function Flip({ t }: { t: Trading }) {
       aria-label={label}
       title={label}
       onClick={() => t.turn(other, "flip")}
-      className="relative z-10 -my-6 grid size-12 place-items-center self-center rounded-[16px] border-4 border-white bg-brand text-white transition-colors hover:bg-ultra"
+      className="relative z-10 -my-[26px] grid size-12 place-items-center self-center rounded-[16px] border-4 border-ink bg-paper text-text transition-[background-color,scale] hover:bg-raised active:scale-90"
     >
-      <SwapVerticalIcon size={20} strokeWidth={2.2} />
+      <motion.span initial={t.pressed === "flip" ? { rotate: -180 } : false} animate={{ rotate: 0 }} transition={{ duration: 0.45, ease }}><SwapVerticalIcon size={20} strokeWidth={2.2} /></motion.span>
     </button>
   );
 }
 
-/** What comes out of the trade. Outlined, so it does not look like a box to type in. */
-export function OutBox({ label, corner, amount, dim, token, children }: { label: string; corner?: ReactNode; amount: string; dim: boolean; token: ReactNode; children?: ReactNode }) {
+/** The two boxes trade places when the form turns: each comes in from where the other stood. */
+export const Swapped = ({ t, from, children }: { t: Trading; from: "above" | "below"; children: ReactNode }) => (
+  <motion.div initial={t.pressed ? { y: from === "below" ? 56 : -56, opacity: 0.2 } : false} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4, ease }}>
+    {children}
+  </motion.div>
+);
+
+/** What comes out of the trade. Filled, where the box to type in is outlined. */
+export function OutBox({ label, corner, amount, worth, dim, token }: { label: string; corner?: ReactNode; amount: string; worth: string; dim: boolean; token: ReactNode }) {
   return (
-    <div data-out className="rounded-[20px] border border-line p-4 sm:px-5">
-      <div className="tabular flex min-h-6 items-center justify-between gap-3 text-[14px] text-muted">
-        <span>{label}</span>
-        {corner && <span>{corner}</span>}
-      </div>
+    <div className="rounded-[20px] bg-paper p-4 sm:p-5">
+      <p className="min-h-6 text-[14px] text-muted">{label}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-        <span aria-live="polite" className={`tabular min-w-0 truncate ${amountSize(amount)} tracking-[-0.035em] ${dim ? "text-muted/50" : ""}`}>{amount}</span>
+        <span aria-live="polite" className={`tabular min-w-0 truncate ${amountSize(amount)} tracking-[-0.035em] ${dim ? "text-muted/50" : ""}`}><Fresh text={amount} className="truncate" /></span>
         {token}
       </div>
-      {children}
+      <div className="tabular mt-1 flex min-h-6 items-center justify-between gap-3 text-[14px] text-muted">
+        <span>{worth}</span>
+        {corner && <span>{corner}</span>}
+      </div>
     </div>
   );
 }
@@ -142,8 +169,9 @@ export function OutBox({ label, corner, amount, dim, token, children }: { label:
 /** One of two ways to trade, side by side. */
 export function Way({ name, checked, onPick, title, body }: { name: string; checked: boolean; onPick: () => void; title: string; body: ReactNode }) {
   return (
-    <label className="tabular flex min-h-[62px] cursor-pointer flex-col justify-center gap-0.5 rounded-[16px] border border-line px-4 py-2.5 transition-colors hover:bg-paper has-checked:border-brand has-checked:bg-brand/8 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+    <label className="tabular relative isolate flex min-h-[64px] cursor-pointer flex-col justify-center gap-0.5 rounded-[20px] border border-line px-4 py-2.5 transition-colors hover:bg-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link">
       <input type="radio" name={name} checked={checked} onChange={onPick} className="sr-only" />
+      {checked && <Pill id={name} radius={20} className="-inset-px border border-link bg-link/14" />}
       <span className="text-[15px] font-medium leading-tight">{title}</span>
       <span className="text-[13px] leading-tight text-muted">{body}</span>
     </label>
@@ -152,7 +180,7 @@ export function Way({ name, checked, onPick, title, body }: { name: string; chec
 
 /** Says how long an order lasts, and is the way to change it. */
 export const OpenFor = ({ t }: { t: Trading }) => (
-  <button type="button" onClick={() => t.setSettings(true)} className="relative text-text underline underline-offset-3 after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:text-brand">
+  <button type="button" onClick={() => t.setSettings(true)} className="relative text-text underline underline-offset-3 after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:text-link">
     stays open for {orderDays(t.days)}
   </button>
 );

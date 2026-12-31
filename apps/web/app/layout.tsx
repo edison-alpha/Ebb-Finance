@@ -18,8 +18,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#07061a" };
 
 // Hides reveal targets only while scripts are able to show them again, and shows
-// the splash once per visit. Without storage it is skipped rather than repeated.
-const motionGate = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.classList.add("motion");try{if(!sessionStorage.getItem("ebb-intro")){sessionStorage.setItem("ebb-intro","1");d.classList.add("splash")}}catch(e){}setTimeout(function(){window.__ebbReady||d.classList.remove("motion","splash")},5000)}`;
+// the splash once per visit, on the landing page only: whoever opens the app wants to
+// get to work. Without storage it is skipped rather than repeated.
+const motionGate = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.classList.add("motion");try{if(location.pathname=="/"&&!sessionStorage.getItem("ebb-intro")){sessionStorage.setItem("ebb-intro","1");d.classList.add("splash")}}catch(e){}setTimeout(function(){window.__ebbReady||d.classList.remove("motion","splash")},5000)}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

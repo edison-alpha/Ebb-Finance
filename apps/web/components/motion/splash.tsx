@@ -10,7 +10,7 @@ const Crest = () => (
   </svg>
 );
 
-/** Each visit opens once under high tide: the three currents meet to
+/** Each visit to the landing page opens once under high tide: the three currents meet to
  *  form the mark, then the water drains and leaves the page. The head script in
  *  the root layout decides whether it shows; pressing it hurries it along. */
 export function Splash() {

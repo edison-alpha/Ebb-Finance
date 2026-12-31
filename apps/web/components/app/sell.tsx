@@ -4,14 +4,17 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Book, Ebbing, Fills, orderDays, Orders } from "@/components/app/book";
+import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
 import { AddressField, PayoutDialog, PayoutRow, shortTo, useDelivery } from "@/components/app/payout";
 import { chainName, FundPicker, NetworkPicker, UsdcOn } from "@/components/app/token";
-import { Flip, OpenFor, OutBox, TradeCard, type Trading, Way } from "@/components/app/trade-side";
+import { Flip, mainButton, OpenFor, OutBox, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
 import { Action, AmountField, Dialog, Hash, More, Notice, Row, Segmented } from "@/components/app/ui";
 import type { Chain } from "@/components/icons/brand";
 import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, payoutLimit } from "@ebb/sdk";
 import { day, discountBps, FEE_BPS, fundTakes, MIN_ORDER, moment, money, openButton, pctText, quote, quoteAt, QUOTE_SECONDS, type Trade } from "@/lib/app/model";
+import { NAV } from "@/lib/site";
+import { toast } from "@/lib/app/toast";
 import { client, useAct, useEbb, waitingFor } from "@/lib/app/store";
 
 /** The contract stops a quote after 60 seconds. Settling takes a few of them. */
@@ -111,6 +114,13 @@ export function Sell({ t }: { t: Trading }) {
       setText("");
     });
 
+  // With a window open the message stands in that window.
+  useEffect(() => {
+    if (act.error && !review && !receipt) toast("bad", act.error);
+    // Only when something fails, not when a window closes later.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [act.error]);
+
   const buyers =
     q && valid && q.fills.length > 0 ? (
       <More label="Who buys your shares" value={`${q.fills.length} ${q.fills.length === 1 ? "buyer" : "buyers"}`}>
@@ -135,8 +145,7 @@ export function Sell({ t }: { t: Trading }) {
 
   return (
     <TradeCard t={t} below={<Orders wait={q?.waitDays ?? 1} />}>
-      <div className="flex flex-col gap-1.5">
-        <AmountField
+        <Swapped t={t} from="below"><AmountField
           id="amount"
           label="You sell"
           value={text}
@@ -145,28 +154,29 @@ export function Sell({ t }: { t: Trading }) {
           token={<FundPicker />}
           balance={ebb.connected ? ebb.shares : undefined}
           digits={0}
-        />
+          worth={`$${money(shares * NAV)}`}
+        /></Swapped>
         <Flip t={t} />
-        <OutBox
+        <Swapped t={t} from="above"><OutBox
           label={blocked ? `You receive for the first ${money(depth, 0)} ${code}` : mode === "now" ? (away ? "You receive, at least" : "You receive") : paidBy ? `You receive, the last of it ${paidBy}` : "You receive once a buyer comes"}
           corner={q && valid && !short ? `Costs ${money(mode === "now" ? q.gross - net : shares - queued)} USDC` : undefined}
           amount={receiveText}
+          worth={q && valid ? `$${money(mode === "now" ? net : queued)}` : "$0.00"}
           dim={!valid}
-          token={mode === "now" ? <NetworkPicker<Chain> to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
-        />
-        {away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}
-      </div>
+          token={mode === "now" ? <NetworkPicker to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
+        /></Swapped>
+        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}</Reveal>
 
-      {error && <Notice tone="bad">{error}</Notice>}
+      <Reveal show={!!error} gap={4}><Notice tone="bad">{error}</Notice></Reveal>
 
-      <fieldset className="grid grid-cols-2 gap-2">
+      <fieldset className="grid grid-cols-2 gap-1">
         <legend className="sr-only">How to sell</legend>
         <Way name="mode" checked={mode === "now"} onPick={() => { setMode("now"); act.clear(); }} title="Sell now" body={q && valid ? (short ? "Not enough buyers" : `Costs ${pctText(q.bps)}`) : "Paid right away"} />
         <Way name="mode" checked={mode === "queue"} onPick={() => { setMode("queue"); act.clear(); }} title="Full price" body={rest === "nobody" ? "When a buyer comes" : rest === "soon" ? "Paid in 2 minutes" : takes ? `Paid by ${moment(takes)}` : "Buyers first, then the fund"} />
       </fieldset>
 
-      {mode === "queue" && (
-        <div className="flex flex-col gap-2 px-1">
+      <Reveal show={mode === "queue"} gap={4}>
+        <div className="flex flex-col gap-2 px-1 py-2">
           <h2 className="text-[14px] text-muted">If no buyer comes, the fund pays</h2>
           <Segmented<Rest>
             label="If no buyer comes, the fund pays"
@@ -176,10 +186,10 @@ export function Sell({ t }: { t: Trading }) {
           />
           {rest === "soon" && <p className="text-[13px] text-muted">For trying it out. Our test fund takes shares at any hour, a real one only while it is open.</p>}
         </div>
-      )}
+      </Reveal>
 
-      {blocked && (
-        <div className="flex flex-col gap-3 rounded-[16px] bg-[#fff4e5] p-4 text-[15px] text-[#6d3b06]">
+      <Reveal show={blocked} gap={4}>
+        <div className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-[15px] text-warn">
           <p>
             <span className="font-medium">Buyers want {money(depth, 0)} {code} right now.</span> Sell that much now, or get full price for all of it{takes ? ` by ${moment(takes)}` : " when the fund opens"}.
           </p>
@@ -188,32 +198,30 @@ export function Sell({ t }: { t: Trading }) {
             <Action tone="paper" onClick={() => setMode("queue")}>Get full price</Action>
           </div>
         </div>
-      )}
+      </Reveal>
 
-      <div className="px-1">{buyers}</div>
-
-      {act.error && !review && !receipt && <Notice tone="bad">{act.error}</Notice>}
       {trading ? (
         <Action
-          className="!min-h-[54px] !text-[16px]"
+          className={mainButton}
           aria-busy={act.busy}
           disabled={act.busy || !q || !valid || blocked || (!!away && !evmAddress(to))}
           onClick={() => (mode === "now" ? askPrice(shares) : setReview({ mode, shares }))}
         >
-          {act.busy ? "Asking for the price…" : !shares ? "Enter an amount" : away && !to ? `Enter your ${chainName(away)} address` : mode === "now" ? "Review sale" : "Review order"}
+          <Fresh text={act.busy ? "Asking for the price…" : !shares ? "Enter an amount" : away && !to ? `Enter your ${chainName(away)} address` : mode === "now" ? "Review sale" : "Review order"} />
         </Action>
       ) : (
-        <OpenAccount to=" to sell" className={openButton} />
+        <OpenAccount className={`${openButton} ${mainButton}`} />
       )}
-      <p className="pb-1 text-center text-[13px] text-muted">
+      <p className="px-2 pt-2 text-center text-[13px] text-muted">
         {!trading ? (
-          "Opens in a few seconds, no wallet needed."
+          ebb.empty ? "Test money, free. You approve it once." : "No wallet? Pick Instant account in the next window."
         ) : mode === "now" ? (
           "Someone else buys your shares, even while the fund is closed."
         ) : (
           paidBy ? "The shares stay in your wallet until a buyer or the fund pays for them." : <>Your order <OpenFor t={t} />. The shares stay in your wallet.</>
         )}
       </p>
+      <div className="px-2">{buyers}</div>
 
       <Dialog open={!!review} onClose={() => setReview(null)} title={review?.mode === "queue" ? "Review order" : "Review sale"}>
         {review?.mode === "now" && (
@@ -281,7 +289,7 @@ export function Sell({ t }: { t: Trading }) {
             <Action className="!min-h-[54px] !text-[16px]" onClick={() => setReceipt(null)}>Done</Action>
             {receipt.trade && (
               <div className="flex items-center justify-between gap-4 text-[14px]">
-                <Link href={`/claims/${receipt.trade.id}`} className="inline-flex min-h-11 items-center text-brand underline">See the receipt</Link>
+                <Link href={`/claims/${receipt.trade.id}`} className="inline-flex min-h-11 items-center text-link underline">See the receipt</Link>
                 <Hash value={receipt.trade.tx} />
               </div>
             )}

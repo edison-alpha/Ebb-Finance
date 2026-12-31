@@ -251,13 +251,13 @@ export function GlassTabBar({
 
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-full bg-white/88 shadow-[inset_0_0_0_1px_#1900a71a,inset_0_1px_1px_#ffffffcc,0_14px_34px_-12px_#07061a73]"
+        className="pointer-events-none absolute inset-0 rounded-full bg-[#212121]/88 shadow-[inset_0_0_0_1px_#ffffff1f,inset_0_1px_1px_#ffffff2e,0_14px_34px_-12px_#000000b3]"
         style={{ backdropFilter: barFilter, WebkitBackdropFilter: barFilter }}
       />
       {lens ? (
         <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1 left-1 rounded-full bg-brand/12"
+          className="pointer-events-none absolute top-1 left-1 rounded-full bg-white/14"
           style={{ x, width: lens.w, height: lens.h, opacity: tint }}
         />
       ) : null}
@@ -273,8 +273,8 @@ export function GlassTabBar({
           draggable: false,
           className: [
             "relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[0.6875rem] font-medium leading-4 outline-none transition-colors duration-150",
-            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
-            lit ? "text-brand" : "text-text/75 hover:text-text",
+            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link",
+            lit ? "text-text" : "text-muted hover:text-text",
           ].join(" "),
         };
         const content = (

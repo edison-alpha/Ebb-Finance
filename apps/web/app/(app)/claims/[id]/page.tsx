@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Fills } from "@/components/app/book";
 import { PayoutDialog, PayoutRow } from "@/components/app/payout";
-import { Action, Hash, Notice, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
+import { Action, Hash, Page, Pair, Panel, Row, TradePill } from "@/components/app/ui";
 import { money, pctText, receiptName, when } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { NAV } from "@/lib/site";
@@ -15,11 +15,11 @@ export default function ReceiptPage() {
   const { id } = useParams<{ id: string }>();
   const ebb = useEbb();
   const trade = ebb.trades.find((t) => t.id === id);
-  const act = useAct();
+  const act = useAct({ toasts: true });
   const [sending, setSending] = useState(false);
 
   const back = (
-    <Link href="/claims" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-brand">
+    <Link href="/claims" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-link">
       <ArrowLeftIcon size={17} /> All activity
     </Link>
   );
@@ -84,7 +84,6 @@ export default function ReceiptPage() {
             {act.busy ? waitingFor(ebb.wallet) : gone ? "You have sold these shares" : "Redeem at the fund"}
           </Action>
         )}
-        {act.error && <Notice tone="bad">{act.error}</Notice>}
       </Panel>
       </div>
       <p className="text-center text-[13px] text-muted">Settled on Stellar testnet. Open the transaction to check it yourself.</p>

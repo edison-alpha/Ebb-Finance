@@ -31,8 +31,7 @@ export type Chain = "stellar" | NetworkId;
 
 /** Networks are square and tokens are round, so the two are never confused. */
 export function ChainIcon({ name, size = 22 }: { name: Chain | "usdc"; size?: number }) {
-  const square = name !== "usdc" && name !== "stellar";
-  return <img src={`/icons/${name === "stellar" ? "xlm" : name}.svg`} alt="" width={size} height={size} className={`shrink-0 ${square ? "rounded-[22%]" : ""}`} style={{ width: size, height: size }} />;
+  return <img src={`/icons/${name === "stellar" ? "xlm" : name}.svg`} alt="" width={size} height={size} className="shrink-0 rounded-full" style={{ width: size, height: size }} />;
 }
 
 /** The issuers' own logos, from their sites and token files. Each stands for our testnet version of that fund. */

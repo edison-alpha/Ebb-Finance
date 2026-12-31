@@ -24,26 +24,27 @@ const layers = [
   { ...swell(720, 62, 18), period: 720, seconds: 9, reverse: false, opacity: 1 },
 ];
 
-/** The same tide as a small still edge. It only runs while something is under way. */
-export function TideRim({ running, className = "" }: { running: boolean; className?: string }) {
+/** The same tide as a small edge. It runs while something is under way, or always and slower when `calm`. */
+export function TideRim({ running, calm, color = "var(--color-card)", className = "" }: { running?: boolean; calm?: boolean; color?: string; className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 720 90" preserveAspectRatio="none" className={`pointer-events-none absolute inset-x-0 -bottom-px w-full ${className}`}>
       {layers.map((layer, i) => (
-        <path
+        <g
           key={i}
-          d={layer.fill}
-          fill="#fff"
-          fillOpacity={layer.opacity}
-          className="tide"
+          className="tide motion-reduce:![animation-play-state:paused]"
           style={
             {
               "--period": `-${layer.period}px`,
-              animationDuration: `${layer.seconds / 2}s`,
+              animationDuration: `${calm ? layer.seconds : layer.seconds / 2}s`,
               animationDirection: layer.reverse ? "reverse" : "normal",
-              animationPlayState: running ? "running" : "paused",
+              animationPlayState: running || calm ? "running" : "paused",
             } as CSSProperties
           }
-        />
+        >
+          <path d={layer.fill} fill={color} fillOpacity={layer.opacity} />
+          {/* Light on the water, or grey on grey would hide that it moves. */}
+          {calm && <path d={layer.crest} fill="none" stroke="var(--color-link)" strokeOpacity={[0.18, 0.32, 0.75][i]} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
+        </g>
       ))}
     </svg>
   );

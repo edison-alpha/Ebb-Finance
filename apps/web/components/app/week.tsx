@@ -58,13 +58,13 @@ export function Week({ shares }: { shares: number }) {
   };
 
   return (
-    <section className={`flex min-w-0 flex-col rounded-card border border-line bg-white transition-opacity duration-500 ${now === null || !loaded ? "opacity-0" : ""}`}>
+    <section className={`flex min-w-0 flex-col transition-opacity duration-500 ${now === null || !loaded ? "opacity-0" : ""}`}>
       <div className="flex min-h-11 items-center justify-between gap-4 px-5 pt-4 sm:px-6">
         <h2 className="tabular text-[19px] font-medium leading-snug tracking-[-0.02em]">What selling {money(shares, 0)} {fund.code} costs this week</h2>
         {picked === null ? (
           <span className="tabular shrink-0 text-[13px] text-muted">{chosen === null ? `Now, ${time}` : time}</span>
         ) : (
-          <button type="button" onClick={() => setPicked(null)} className="min-h-11 shrink-0 text-[13px] font-medium text-brand hover:underline">Back to now</button>
+          <button type="button" onClick={() => setPicked(null)} className="min-h-11 shrink-0 text-[13px] font-medium text-link hover:underline">Back to now</button>
         )}
       </div>
 
@@ -83,13 +83,13 @@ export function Week({ shares }: { shares: number }) {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12px] text-muted">
           <p>Cost as a share of the full price, fee included</p>
           <ul className="flex flex-wrap gap-x-3 gap-y-1">
-            {[["bg-[#14b8d4]/25", "Fund open"], ["bg-[#f08a24]/35", "Weekend"]].map(([tone, label]) => (
+            {[["bg-white/25", "Fund open"], ["bg-[#f08a24]/35", "Weekend"]].map(([tone, label]) => (
               <li key={label} className="flex items-center gap-1.5"><span aria-hidden className={`h-2 w-3 rounded-full ${tone}`} />{label}</li>
             ))}
           </ul>
         </div>
 
-        <div className="relative mt-9 min-h-[150px] flex-1 rounded-[8px] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-brand">
+        <div className="relative mt-9 min-h-[150px] flex-1 rounded-[8px] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-link">
           {ticks.map((t) => (
             <span key={t} aria-hidden className="absolute inset-x-0 flex -translate-y-1/2 items-center gap-2" style={{ top: `${y(t)}%` }}>
               <span className="flex-1 border-t border-dashed border-line" />
@@ -98,22 +98,22 @@ export function Week({ shares }: { shares: number }) {
           ))}
           <div className="absolute inset-y-0 left-0 right-12">
             {[0, 1, 2, 3, 4].map((d) => (
-              <span key={d} aria-hidden className="absolute inset-y-0 rounded-[4px] bg-[#14b8d4]/8" style={{ left: `${((d * 24 + 9) / 168) * 100}%`, width: `${(8 / 168) * 100}%` }} />
+              <span key={d} aria-hidden className="absolute inset-y-0 rounded-[4px] bg-white/6" style={{ left: `${((d * 24 + 9) / 168) * 100}%`, width: `${(8 / 168) * 100}%` }} />
             ))}
             <span aria-hidden className="absolute inset-y-0 right-0 rounded-[8px] bg-[#f08a24]/8" style={{ left: `${((4 * 24 + 17) / 168) * 100}%` }} />
             <svg aria-hidden viewBox={`0 0 ${SLOTS} 100`} preserveAspectRatio="none" className="week-tide absolute inset-0 size-full overflow-visible">
               <defs>
                 {/* Teal at the week's cheapest, orange at its dearest. */}
                 <linearGradient id="cost-line" x1="0" y1={y(least)} x2="0" y2={y(Math.max(most, least + 1))} gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#14b8d4" />
-                  <stop offset="0.25" stopColor="#3b5bff" />
-                  <stop offset="0.6" stopColor="#7c3aed" />
+                  <stop offset="0" stopColor="#7d70ff" />
+                  <stop offset="0.25" stopColor="#7d70ff" />
+                  <stop offset="0.6" stopColor="#b58ae0" />
                   <stop offset="1" stopColor="#f08a24" />
                 </linearGradient>
                 <linearGradient id="cost-fill" x1="0" y1={y(least)} x2="0" y2={y(Math.max(most, least + 1))} gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#14b8d4" stopOpacity="0.08" />
-                  <stop offset="0.25" stopColor="#3b5bff" stopOpacity="0.14" />
-                  <stop offset="0.6" stopColor="#7c3aed" stopOpacity="0.22" />
+                  <stop offset="0" stopColor="#7d70ff" stopOpacity="0.05" />
+                  <stop offset="0.25" stopColor="#7d70ff" stopOpacity="0.12" />
+                  <stop offset="0.6" stopColor="#b58ae0" stopOpacity="0.2" />
                   <stop offset="1" stopColor="#f08a24" stopOpacity="0.34" />
                 </linearGradient>
               </defs>
@@ -122,13 +122,13 @@ export function Week({ shares }: { shares: number }) {
             </svg>
             {swells && Math.abs(slot - peak) > 80 && (
               <span aria-hidden className="pointer-events-none absolute w-0" style={{ left: `${(peak / SLOTS) * 100}%`, top: `${y(curve[peak])}%` }}>
-                <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#f08a24]" />
-                <span className="tabular absolute left-0 top-[-32px] -translate-x-1/3 whitespace-nowrap rounded-full bg-[#fff4e5] px-2 py-0.5 text-[11px] font-medium text-[#8a4b08]">Highest {pctText(most)}</span>
+                <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-[#f08a24]" />
+                <span className="tabular absolute left-0 top-[-32px] -translate-x-1/3 whitespace-nowrap rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-medium text-warn">Highest {pctText(most)}</span>
               </span>
             )}
             <span aria-hidden className="pointer-events-none absolute inset-y-0 w-0" style={{ left }}>
-              <span className="absolute bottom-0 border-l border-dashed border-brand/50" style={{ top: height }} />
-              <span className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-brand shadow-[0_0_0_4px_#1900a71f]" style={{ top: height }} />
+              <span className="absolute bottom-0 border-l border-dashed border-link/50" style={{ top: height }} />
+              <span className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-brand shadow-[0_0_0_4px_#7d70ff47]" style={{ top: height }} />
               <span className={`tabular absolute whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1 text-[12px] font-medium text-white ${side}`} style={{ top: `calc(${height} - 38px)` }}>
                 {time}, {pctText(q.bps)}
               </span>
@@ -149,7 +149,7 @@ export function Week({ shares }: { shares: number }) {
         </div>
         <div aria-hidden className="mr-12 grid grid-cols-7 border-t border-line pt-2 text-center text-[12px] text-muted">
           {days.map((d, i) => (
-            <span key={d} className={`mx-auto rounded-full px-1.5 py-0.5 sm:px-2 ${today === i ? "bg-brand/8 font-medium text-brand" : ""}`}>{d}</span>
+            <span key={d} className={`mx-auto rounded-full px-1.5 py-0.5 sm:px-2 ${today === i ? "bg-link/14 font-medium text-link" : ""}`}>{d}</span>
           ))}
         </div>
       </div>
