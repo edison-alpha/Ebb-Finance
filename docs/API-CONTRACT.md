@@ -1,18 +1,37 @@
 # How the app talks to the contracts
 
-For the web app, the contracts, the SDK and the API. If the code and this page disagree, one of them is wrong and has to be fixed.
+**Which screen calls what, every function and type, and every error.** For work on the web app, the contracts, the SDK and the server.
+
+If the code and this page disagree, one of them is wrong and has to be fixed.
+
+[**Main README**](../README.md) · [**Contracts**](../contracts/README.md) · [**SDK**](../packages/sdk/README.md) · [**Server**](../apps/api/README.md)
+
+## Contents
+
+1. [The whole picture](#1-the-whole-picture)
+2. [Units](#2-units)
+3. [Screens and actions](#3-screens-and-actions)
+4. [Contracts](#4-contracts)
+5. [Errors](#5-errors)
+6. [Server](#6-server)
 
 ## 1. The whole picture
 
-```text
-apps/web  ->  packages/sdk (@ebb/sdk)  ->  Stellar RPC  ->  ebb_book, nav_guard, mock_issuer, mock_funds, payout_desk
-                       |
-                       +->  apps/api (@ebb/api): history, daily price, demo counterparties, payout reserve
+```mermaid
+flowchart LR
+  WEB["apps/web"] --> SDK["packages/sdk"]
+  SDK --> RPC["Stellar RPC"]
+  RPC --> EBB["ebb_book, nav_guard, payout_desk"]
+  RPC --> MOCK["mock_issuer, mock_funds"]
+  WEB -.->|"history, test buyer or seller"| API["apps/api"]
+  API --> SDK
 ```
 
+*Figure 1. Solid lines are needed for a trade, the dotted one is not.*
+
 - **The web app never calls the RPC itself.** Everything goes through `@ebb/sdk`.
-- **Money never passes through the API.** The user signs every movement and a contract carries it out.
-- **The API may be down.** Selling, buying, cancelling and redeeming still work. What is missing then: history older than 7 days, the "Fill with a test account" button, new daily prices and refills of the payout reserve.
+- **Money never passes through the server.** The user signs every movement and a contract carries it out.
+- **The server may be down.** Selling, buying, cancelling and redeeming still work. What is missing then: history older than 7 days, the "Fill with a test account" button, new prices and refills of the payout reserve.
 
 ## 2. Units
 
@@ -106,7 +125,8 @@ fn __constructor(admin: Address);
 fn add_fund(fund: Address, signers: Vec<NavSigner>, hours: Hours);    // admin only, also replaces keys
 fn submit_nav(fund: Address, report: NavReport, sigs: Vec<NavSig>);   // anyone, with 2 of 3 valid signers
 fn nav(fund: Address) -> NavReading;                                  // fails when the price is stale
-fn payout_wait(fund: Address) -> u64;
+fn payout_wait(fund: Address) -> u64;                                 // seconds until the fund would pay
+fn fund(fund: Address) -> FundInfo;                                   // its signers and hours
 ```
 
 Each price source signs the XDR of `(network_id, nav_guard address, fund, seq, as_of, price)`. It signs the same message twice: with Ed25519 and with ML-DSA-65, which is made to withstand quantum computers (context `ebb-nav-v1`). Both have to be valid. The contract keeps only the sha256 of the ML-DSA key (`pq_hash`); the key travels with the price.
@@ -156,6 +176,7 @@ struct Quote   { id: u64, shares: i128, gross: i128, crossed: i128, fee: i128, o
 struct Bid     { id: u64, owner: Address, left: i128, base_bps: u32, rate_bps: u32, expires_at: u64 }
 struct Ask     { id: u64, owner: Address, left: i128, expires_at: u64, to_fund: bool }
 struct Book    { bids: Vec<BidView>, asks: Vec<AskView> }             // View = the order + usable
+struct FundInfo { signers: Vec<NavSigner>, hours: Hours }
 struct Hours   { open: u32, close: u32, offset: i32, days: u32, settle: u64 }
 struct NavReport  { seq: u64, as_of: u64 }
 struct NavSigner  { key: BytesN<32>, pq_hash: BytesN<32> }
@@ -211,14 +232,12 @@ The words on screen are in [`packages/sdk/src/errors.ts`](../packages/sdk/src/er
 
 **About 204:** signers that are unknown or listed twice give code 204. A known signer with a wrong signature is stopped by the Stellar host before the contract can answer, so the transaction is refused without that number.
 
-## 6. API (`apps/api`)
+## 6. Server
+
+Its jobs, settings and commands are in [`apps/api`](../apps/api/README.md).
 
 | Endpoint | What for |
 | --- | --- |
 | `GET /health` | `ok`, the last round of jobs, open problems, the contract it follows, and `reserve`: Circle's USDC left for payouts, with `low` below 100,000 |
 | `GET /trades?account=G...` | One account's history, in the same form as `Trade` in the app |
-| `POST /demo/meet` `{ side, id, fund }` (`fund` may be left out and then means BENJI) | A demo account takes the other side of one order |
-
-Every 45 seconds it cashes in `to_fund` orders that have ended, publishes the price after closing time, keeps the demo bids in place, and matches orders that got their money back. Every 2 minutes it looks at the payout reserve and fills it up to 500,000 from new testnet accounts.
-
-One fund, USTRY, gets no demo buyer at full price, so that a visitor can watch the fund itself pay for a whole order.
+| `POST /demo/meet` `{ side, id, fund }` | A demo account takes the other side of one order. Without `fund` it means BENJI |
