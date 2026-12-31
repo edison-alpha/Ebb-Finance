@@ -14,10 +14,10 @@ const { passphrase } = client.at.network;
 const API = process.env.NEXT_PUBLIC_EBB_API ?? "https://api.ebb.eaco1.xyz";
 const SESSION = "ebb-session-v1";
 /** What the last visit saw, shown until the network answers. A new deployment starts empty. */
-const SEEN = `ebb-seen-v3-${client.at.contracts.book.slice(0, 12)}`;
+const SEEN = `ebb-seen-v4-${client.at.contracts.book.slice(0, 12)}`;
 const EVERY = 10_000;
 /** The picked fund is read every time, all the others once in this many times. */
-const ALL_EVERY = 3;
+const ALL_EVERY = 6;
 const TRACK_EVERY = 4_000;
 
 /** USDC on its way from Stellar to another network, or there already. */
@@ -121,7 +121,7 @@ async function history(who: string): Promise<Trade[]> {
 type Store = {
   /** The saved session has been read, so the page knows who is here. */
   ready: boolean;
-  /** The lines of buyers are known. */
+  /** The lines of buyers and the price of the picked fund are known. Another fund's price can still be missing, see `priceOf`. */
   loaded: boolean;
   connected: boolean;
   /** This account's own figures are known, so a zero is a real zero. */
@@ -321,7 +321,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const sharesOf = (code: string) => held[code] ?? 0;
   const allShares = funds.reduce((sum, f) => sum + sharesOf(f.code), 0);
   const navOf = (code: string) => seen.prices[code]?.nav ?? 1;
-  const worth = funds.reduce((sum, f) => sum + sharesOf(f.code) * navOf(f.code), 0);
+  const worth = funds.reduce((sum, f) => sum + sharesOf(f.code) * (seen.prices[f.code]?.nav ?? 0), 0);
   const lineOf = (code: string): Line => seen.lines?.[code] ?? { bids: [], asks: [] };
   const bidsOf = (code: string) => lineOf(code).bids.filter((b) => b.owner !== address && b.usdc >= 0.01);
   const orders: Order[] = funds.flatMap(({ code }) => [
@@ -347,10 +347,12 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     const before = figure();
     return async () => {
       for (let tries = 1; ; tries++) {
-        await refresh(address);
-        if (figure() !== before || tries === 6) return;
+        await refresh(address, true);
+        if (figure() !== before || tries === 6) break;
         await new Promise((r) => setTimeout(r, 1_000));
       }
+      // The order may have been in another fund.
+      await refresh(address);
     };
   };
 
@@ -367,7 +369,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     ready: here,
-    loaded: seen.lines !== null && funds.every((f) => seen.prices[f.code]),
+    loaded: seen.lines !== null && !!seen.prices[fund.code],
     connected: !!address,
     counted: !!address && seen.address === address,
     wallet: session?.on ? session.wallet : undefined,

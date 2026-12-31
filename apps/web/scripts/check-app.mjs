@@ -34,6 +34,9 @@ async function visit(job) {
   }
 }
 const long = { timeout: 45_000 };
+/** The shares of a new account, in all funds together. */
+const { funds } = JSON.parse(readFileSync(new URL("../../../packages/sdk/src/deployment.json", import.meta.url), "utf8"));
+const everything = (250_000 * funds.length).toLocaleString("en-US");
 
 /** Opens an account without a wallet. */
 async function instant(page, button) {
@@ -129,7 +132,7 @@ async function trade({ page, shot, button, go }) {
   await instant(page, button);
   await page.getByText("Setting up your account").first().waitFor();
   await shot("1-opening");
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   say("account opened");
 
   // The account menu closes with Escape, copies, and can add money again.
@@ -209,7 +212,7 @@ async function trade({ page, shot, button, go }) {
 async function turning({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   // The amount survives a turn to the other side and back, and so does the keyboard's place.
   await go("/exit?amount=1234");
   await button("Switch to buying").click(long);
@@ -241,7 +244,7 @@ async function turning({ page, shot, button, go }) {
 async function toTheFund({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   await go("/exit?amount=100000");
   await page.getByText("Full price", { exact: true }).click(long);
   await button("In 2 minutes").click(long);
@@ -267,7 +270,7 @@ async function toTheFund({ page, shot, button, go }) {
 async function otherFund({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   await page.getByRole("region", { name: "Funds" }).getByRole("button", { name: /^CETES/ }).click();
   await page.getByText("Who is buying CETES").waitFor(long);
   await shot("7-home-crf");
@@ -355,7 +358,7 @@ async function lagging({ page, button, go }) {
   });
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   await go("/exit?amount=6000");
   await button("Review sale").click(long);
   await button("Confirm sale").waitFor(long);

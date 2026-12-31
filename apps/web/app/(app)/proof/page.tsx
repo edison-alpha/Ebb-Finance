@@ -267,8 +267,8 @@ function Waterline() {
         <h2 className="display pb-6 text-[clamp(28px,3vw,38px)]">Under it, we made it up</h2>
         <ul className={`${list} lg:grid-cols-3`}>
           <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once and at any hour. A real one takes about a business day, and it would have to let Ebb hand shares back.</Piece>
-          <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other five funds.</Piece>
-          <Piece name="The six funds">
+          <Piece name="mock_funds" id={at.funds} hash={hash(at.funds)}>Plays the companies behind the other {funds.length - 1} funds.</Piece>
+          <Piece name={`The ${funds.length} funds`}>
             Our own copies of real funds, at the real price of a share. The real issuers have no part in them:
             <span className="flex flex-wrap gap-x-4 pt-1">
               {funds.map((f) => (

@@ -35,10 +35,10 @@ export function ChainIcon({ name, size = 22 }: { name: Chain | "usdc"; size?: nu
 }
 
 /** The issuers' own logos, from their sites and token files. Each stands for our testnet version of that fund. */
-const fundLogos: Record<string, string> = { BENJI: "benji.svg", USTBL: "ustbl.svg", USDY: "usdy.webp", USTRY: "ustry.webp", CETES: "cetes.webp", TESOURO: "tesouro.webp" };
+const fundLogo = (code: string) => `/icons/funds/${code.toLowerCase()}.${code === "BENJI" || code === "USTBL" ? "svg" : "webp"}`;
 
 export function FundToken({ code, size = 24 }: { code: string; size?: number }) {
-  return <img src={`/icons/funds/${fundLogos[code]}`} alt="" width={size} height={size} className="shrink-0 rounded-full" style={{ width: size, height: size }} />;
+  return <img src={fundLogo(code)} alt="" width={size} height={size} className="shrink-0 rounded-full" style={{ width: size, height: size }} />;
 }
 
 export const MainToken = ({ size }: { size?: number }) => <FundToken code={MAIN_FUND} size={size} />;

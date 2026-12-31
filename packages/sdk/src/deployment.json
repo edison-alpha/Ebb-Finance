@@ -46,6 +46,31 @@
       "code": "TESOURO",
       "name": "Etherfuse",
       "token": "CDVTSMCGCGNRCNKP5JUXONUXE2GKQHGULSCEFNF7SXV7JLW7FI7V3G5T"
+    },
+    {
+      "code": "WTGX",
+      "name": "WisdomTree",
+      "token": "CC6LWWSSIMLH3UEMSMQU7BORFQH7ZPTHOFDS7R22YHZOYZQM5TMGJS26"
+    },
+    {
+      "code": "SAFO",
+      "name": "Spiko and Amundi",
+      "token": "CDDST6P3TE2O777WCAVRMQADBGSBJEHPJMFYCRWY334TTL2M24QAXELC"
+    },
+    {
+      "code": "SPKCC",
+      "name": "Spiko",
+      "token": "CDQTHZJ6TBKLQGZO6AIY5TR3LIJRJWUHPAWGMUXQF72Z6AAUEP6AJV6M"
+    },
+    {
+      "code": "EUTBL",
+      "name": "Spiko",
+      "token": "CDXAQHOK2XIZQD4IZXHQRK6J2LJQNNEUU3UYVP5VZRJCCZDFGMOGJ7EU"
+    },
+    {
+      "code": "UKTBL",
+      "name": "Spiko",
+      "token": "CD3JZLHOLS4LIABOLOOVE3XVWP3CVVMGTBXY6YXYFDKKHY573XTF4CTQ"
     }
   ],
   "people": {

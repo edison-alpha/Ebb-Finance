@@ -112,7 +112,7 @@ export function FundPicker() {
         chain: "stellar" as const,
         name: `${name}, ${shortAddress(token)}`,
         also: `${token} ${demoLines[code].owns}`,
-        note: <>{ebb.loaded ? priceText(ebb.navOf(code)) : <Skeleton className="h-3 w-[56px]" />}{ebb.counted && <span className="block text-[12px] text-muted">{money(ebb.sharesOf(code), 0)} held</span>}</>,
+        note: <>{ebb.priceOf(code) ? priceText(ebb.navOf(code)) : <Skeleton className="h-3 w-[56px]" />}{ebb.counted && <span className="block text-[12px] text-muted">{money(ebb.sharesOf(code), 0)} held</span>}</>,
       }))}
     />
   );

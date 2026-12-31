@@ -19,6 +19,19 @@ const funds: Record<string, { issuer?: string; /** Its contract, where the token
   USTRY: { issuer: ETHERFUSE, from: "trades" },
   CETES: { issuer: ETHERFUSE, from: "trades" },
   TESOURO: { issuer: ETHERFUSE, from: "trades" },
+  WTGX: { issuer: "GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6", from: "fixed" },
+  SAFO: { contract: "CDGSC6BA4TCAOVSFQCUEHDMOIIHYYVNYBT6YEARS4MX3ITAHUINVGQHX", from: "llama", coin: "safo" },
+  SPKCC: { contract: "CDS2GCAQTNQINSCJUJIVBJXILKBWP5PU7LOBGHMP3X47QCQBFKPMTCNT", from: "llama", coin: "spiko-digital-assets-cash-carry-fund" },
+  EUTBL: { contract: "CBGV2QFQBBGEQRUKUMCPO3SZOHDDYO6SCP5CH6TW7EALKVHCXTMWDDOF", from: "llama", coin: "eutbl" },
+  UKTBL: { contract: "CDT3KU6TQZNOHKNOHNAFFDQZDURVC3MSTL4ML7TUTZGNOPBZCLABP4FR", from: "llama", coin: "spiko-uk-t-bills-money-market-fund" },
+  eurSAFO: { contract: "CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP", from: "llama", coin: "spiko-amundi-overnight-swap-fund-eur" },
+  gbpSAFO: { contract: "CAGYRRKPFSWKM6SJOE4QAAVYMOSHMDS5WOQ4T5A2E6XNCU7LZZKUNQKP", from: "llama", coin: "spiko-amundi-overnight-swap-fund-gbp" },
+  chfSAFO: { contract: "CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4", from: "llama", coin: "spiko-amundi-overnight-swap-fund-chf" },
+  eurSPKCC: { contract: "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A", from: "llama", coin: "spiko-digital-assets-cash-carry-fund-euro-share-class" },
+  GILTS: { issuer: ETHERFUSE, from: "llama", coin: "etherfuse-gilts" },
+  EUROB: { issuer: ETHERFUSE, from: "llama", coin: "etherfuse-eurob" },
+  deJTRSY: { contract: "CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV", from: "llama", coin: "jtrsy-derwa" },
+  deJAAA: { contract: "CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL", from: "llama", coin: "defi-janus-henderson-anemoy-aaa-clo-fund" },
 };
 
 export type Point = [at: number, usd: number];
@@ -87,9 +100,12 @@ async function held(code: string, issuer: string) {
 /** DefiLlama's numbers for BENJI and USDY on Stellar. */
 const POOLS: Record<string, string> = { BENJI: "1b368a53-6534-5635-9a44-c53bf1a295df", USDY: "a66e2d12-188b-407d-aaec-d95640e08ef7" };
 
+/** Spiko publishes what its own funds earn, each in its own currency. */
+const SPIKO = ["USTBL", "SAFO", "SPKCC", "EUTBL", "UKTBL", "eurSAFO", "gbpSAFO", "chfSAFO", "eurSPKCC"];
+
 async function yieldOf(code: string, bonds: Promise<Record<string, { bond_symbol: string; current_basis_points: number }>>) {
   if (POOLS[code]) return (await get<{ data: { apy: number }[] }>(`https://yields.llama.fi/chart/${POOLS[code]}`)).data.at(-1)!.apy * 100;
-  if (code === "USTBL") return Number((await get<{ monthlyYield: string }>("https://public-api.spiko.io/v0/share-classes/USTBL/yield")).monthlyYield) * 10_000;
+  if (SPIKO.includes(code)) return Number((await get<{ monthlyYield: string }>(`https://public-api.spiko.io/v0/share-classes/${code}/yield`)).monthlyYield) * 10_000;
   return Object.values(await bonds).find((b) => b.bond_symbol === code)?.current_basis_points;
 }
 

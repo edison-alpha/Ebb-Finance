@@ -11,7 +11,7 @@ import { links } from "@/lib/site";
 const questions = [
   {
     q: "Which assets can I sell on Ebb?",
-    a: "Tokens that are shares of a fund. The app has six: BENJI, USTBL, USDY, USTRY, CETES and TESOURO. They are our own testnet versions of real funds and bonds on Stellar, with the same names. Their issuers are not involved. To trade the real BENJI, Franklin Templeton would first have to approve Ebb.",
+    a: "Tokens that are shares of a fund. The app has 19, from Franklin Templeton, Ondo, Spiko, Amundi, WisdomTree, Janus Henderson and Etherfuse. Most of them hold government debt, from the US and Europe to Mexico and Brazil. They are our own testnet versions of real funds and bonds on Stellar, with the same names. Their issuers are not involved. To trade the real BENJI, Franklin Templeton would first have to approve Ebb.",
   },
   {
     q: "What are fund shares, USDC and the full price?",
