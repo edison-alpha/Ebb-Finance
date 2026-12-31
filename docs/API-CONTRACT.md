@@ -37,7 +37,7 @@ Rounding never makes a buyer pay more than the bid: discounts round up, payments
 | All | fund balances, `usdc` | `balance` on each token |
 | `/home`, `/exit`, the week chart | other people's `bids` | `ebb_book.book(fund)`, using `usable`, not `left` |
 | `/exit` | `Quote` | `ebb_book.quote(fund, shares, seller)` |
-| `/exit`, to another network | the most one payment can be | `payoutLimit`: Circle's USDC held by `payout_desk`, at most 10,000. Read as soon as a network is picked |
+| `/exit`, to another network | the most one payment can be | `payoutReserve`: Circle's USDC held by `payout_desk`. Read as soon as a network is picked |
 | `/earn`, `/claims` | `orders` | `ebb_book.book(fund)`, filtered by owner |
 | `/earn`, `/claims`, receipts | `trades` | the events `sold`, `filled` and `cashed_in` |
 | Fund clock, "wait until" | `waitDays` | `nav_guard.payout_wait(fund)`, worked out again in the app for the countdown |
@@ -143,7 +143,7 @@ struct Paid   { sale: Map<Symbol, Val>, sent: i128 }                       // sa
 
 `domain` is Circle's number for a network: Ethereum 0, Avalanche 1, Optimism 2, Arbitrum 3, Base 6, Polygon 7.
 
-The SDK refuses payments above 10,000 USDC (`MAX_PAYOUT`). The contract has no such limit. It only refuses what its reserve cannot cover.
+A payment has no limit of its own. The contract only refuses what its reserve cannot cover.
 
 ### Types
 

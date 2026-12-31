@@ -1,6 +1,6 @@
 "use client";
 
-import { arrivalUrl, deliveryFee, evmAddress, feeCap, MAX_PAYOUT, type NetworkId, payoutLimit } from "@ebb/sdk";
+import { arrivalUrl, deliveryFee, evmAddress, feeCap, type NetworkId, payoutReserve } from "@ebb/sdk";
 import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -36,14 +36,14 @@ export function useDelivery(network: NetworkId | null) {
   return { cap: known && known.network === network ? known.cap : null };
 }
 
-/** The most one payment to another network can be right now: asked as soon as one is picked, then twice a minute. */
+/** What the reserve can send to another network right now: asked as soon as one is picked, then twice a minute. */
 export function usePayoutLimit(on: boolean) {
   const [limit, setLimit] = useState<number | null>(null);
   useEffect(() => {
     if (!on) return;
     let gone = false;
     // Without an answer there is no limit to show. It is asked for again before anything is signed.
-    const ask = () => void payoutLimit(client).then((most) => !gone && setLimit(most), () => {});
+    const ask = () => void payoutReserve(client).then((most) => !gone && setLimit(most), () => {});
     ask();
     const id = setInterval(ask, 30_000);
     return () => {
@@ -225,7 +225,7 @@ function Form({ trade, onSent }: { trade?: Trade; onSent: (tx: string) => void }
   const wanted = useRef(network);
   const ask = () =>
     act.run(async () => {
-      const [fee, limit] = await Promise.all([deliveryFee(network), payoutLimit(client)]);
+      const [fee, limit] = await Promise.all([deliveryFee(network), payoutReserve(client)]);
       if (wanted.current === network) setTerms({ network, fee, limit });
     });
   useEffect(() => {
@@ -253,7 +253,7 @@ function Form({ trade, onSent }: { trade?: Trade; onSent: (tx: string) => void }
   const text = typed ?? (trade ? String(Math.min(most, Math.floor(trade.usdc * 100) / 100)) : "");
   const amount = Number(text) || 0;
   const gets = money(Math.max(0, amount - cap));
-  const badAmount = amount > most ? (ebb.usdc <= terms.limit ? `You have ${money(most)}` : terms.limit < MAX_PAYOUT ? `Our test reserve has ${money(most)} left` : `At most ${money(MAX_PAYOUT, 0)} at a time`) : amount > 0 && amount <= cap ? `More than the ${money(cap)} fee` : null;
+  const badAmount = amount > most ? (ebb.usdc <= terms.limit ? `You have ${money(most)}` : `Our test reserve has ${money(most)} left`) : amount > 0 && amount <= cap ? `More than the ${money(cap)} fee` : null;
   // Until the answer for this network is in, the fee is still the last one's.
   const known = terms.network === network;
   const ready = !!evmAddress(to) && !badAmount && amount > 0 && known;

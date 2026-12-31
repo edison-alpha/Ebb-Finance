@@ -59,21 +59,10 @@ function deskOf({ at }: Ebb) {
   return at.payout;
 }
 
-/** The most one payment may take, so that one visitor cannot empty the reserve for the others.
- *  It exists because testnet needs a reserve, and it is kept here: the contract itself only checks what the reserve holds. */
-export const MAX_PAYOUT = 10_000;
-
-/** What the desk still holds of Circle's USDC. */
+/** What the desk still holds of Circle's USDC. There is no limit on a payment besides that. */
 export async function payoutReserve(ebb: Ebb): Promise<number> {
   const { desk, usdc } = deskOf(ebb);
   return fromUnits(await ebb.chain.balance(usdc, desk));
-}
-
-/** The most one payment can be right now. */
-export const payoutLimit = async (ebb: Ebb) => Math.min(MAX_PAYOUT, await payoutReserve(ebb));
-
-function checkSize(usdc: number) {
-  if (usdc > MAX_PAYOUT) throw new EbbError(`One payment to another network can be at most ${MAX_PAYOUT.toLocaleString("en-US")} USDC on testnet.`, "too large");
 }
 
 /** Gas prices move, so the signer allows a fifth more than Circle's price. Circle may keep all of it. */
@@ -90,7 +79,6 @@ function payoutOf({ network, to, fee }: Destination) {
 
 /** Sends USDC from the wallet to another network. The value is what left it. */
 export async function sendAway(ebb: Ebb, signer: Signer, amount: number, going: Destination): Promise<Sent<number>> {
-  checkSize(amount);
   const args = { from: signer.address, amount: toUnits(amount), payout: payoutOf(going) };
   const sent = await ebb.actOn<bigint>("desk", deskOf(ebb).desk, "send", args, signer);
   return { ...sent, value: fromUnits(sent.value) };
@@ -99,7 +87,6 @@ export async function sendAway(ebb: Ebb, signer: Signer, amount: number, going: 
 /** Sells into a quote and sends everything it pays to another network. One signature, one transaction:
  *  if either half is refused, neither happens. */
 export async function sellAndSend(ebb: Ebb, signer: Signer, quote: Pick<LiveQuote, "shares" | "expiresAt">, minUsdc: number, going: Destination): Promise<Sent<{ sale: LiveQuote; sent: number }>> {
-  checkSize(minUsdc);
   const args = { ...ebb.saleTerms(signer, quote, minUsdc), payout: payoutOf(going) };
   const done = await ebb.actOn<{ sale: [string, unknown][]; sent: bigint }>("desk", deskOf(ebb).desk, "sell_and_send", args, signer);
   // The desk passes the book's answer on without knowing its type, so it arrives as names and values.

@@ -4,11 +4,16 @@ import { ORDER_DAYS, type OrderDays } from "@ebb/sdk";
 import { SettingsIcon } from "@moebicon/pro/icons/settings";
 import { SwapVerticalIcon } from "@moebicon/pro/icons/swap-vertical";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef } from "react";
 import { orderDays } from "@/components/app/book";
 import { Drop, ease, Fresh, Pill } from "@/components/app/moves";
-import { amountSize, Segmented, Skeleton } from "@/components/app/ui";
+import { Prices } from "@/components/app/real-price";
+import { amountSize, More, Segmented, Skeleton } from "@/components/app/ui";
 import { useDismiss } from "@/components/app/use-dismiss";
+import { priceText } from "@/lib/app/model";
+import { useEbb } from "@/lib/app/store";
+import { usePrices } from "@/lib/use-prices";
 
 export type Side = "sell" | "buy";
 export type Control = "tabs" | "flip";
@@ -100,6 +105,19 @@ function Settings({ t }: { t: Trading }) {
           </Setting>
       </Drop>
     </div>
+  );
+}
+
+/** What one share costs at full price, with the real fund's chart one tap away. */
+export function PriceOf() {
+  const ebb = useEbb();
+  const { code } = ebb.fund;
+  const price = usePrices().prices?.funds[code];
+  return (
+    <More label={`1 ${code}, full price`} value={ebb.loaded ? priceText(ebb.nav) : <Skeleton className="h-3.5 w-16" />}>
+      {price && <Prices key={code} price={price} />}
+      <Link href={`/fund/${code}`} className="flex min-h-11 items-center text-[14px] font-medium text-link hover:underline">All about {code}</Link>
+    </More>
   );
 }
 

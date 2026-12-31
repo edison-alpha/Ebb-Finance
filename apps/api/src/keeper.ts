@@ -1,12 +1,17 @@
 import { type BidRow, demoLines, type Ebb, EbbError, keySigner, MAIN_FUND, payoutReserve, toUnits } from "@ebb/sdk";
 import { navKeys, type Role, secretOf } from "./keys.ts";
-import { lastClose, publishNav } from "./nav.ts";
+import { lastClose, movePrice } from "./nav.ts";
 import { LOW, refill } from "./reserve.ts";
+import { realPrice } from "./sources.ts";
 import type { Store } from "./store.ts";
 
 /** The demo's own buyers, so a visitor always finds somebody in line. */
 const buyers = ["investor", "firm_a", "firm_b"] as const;
 const DAY = 86_400_000;
+/** Between two closings, a price is only published again once the real one has moved this far. */
+const MOVED = 0.005;
+/** At most this many publications per fund and round, so that visitors do not wait for them. */
+const STEPS = 4;
 
 export class Keeper {
   /** The same Ebb, once for every fund. */
@@ -46,20 +51,20 @@ export class Keeper {
     this.store.add(book, events, cursor);
   }
 
-  /** Publishes a fund's price once the office has closed. Every demo fund stays at 1, so all figures are easy to check. */
+  /** Publishes what the real fund is worth, once the office has closed or when that has moved. */
   private async price(ebb: Ebb) {
     const { token } = ebb.fund;
     const due = BigInt(lastClose(Date.now() / 1000));
-    let last = { seq: 0n, as_of: 0n };
+    const target = toUnits(await realPrice(ebb.fund.code));
+    // A price that went stale cannot be read. The real one is then tried as it is.
+    let last = { seq: 0n, as_of: 0n, price: target };
     try {
       last = await ebb.read("guard", "nav", { fund: token });
     } catch (e) {
       if (!(e instanceof EbbError && e.code === 200)) throw e;
     }
-    if (last.as_of >= due) return;
-    // Seconds always rise, also when the last number cannot be read because its price went stale.
-    const seq = BigInt(Math.floor(Date.now() / 1000));
-    await publishNav(ebb, token, toUnits(1), due, seq, navKeys(), this.signer("admin"));
+    if (last.as_of >= due && Math.abs(Number(target) / Number(last.price) - 1) < MOVED) return;
+    await movePrice(ebb, last, target, last.as_of > due ? last.as_of : due, navKeys(), this.signer("admin"), STEPS);
   }
 
   private async bids(ebb: Ebb) {
@@ -163,10 +168,11 @@ export class Keeper {
         if (!ask) throw new EbbError("This order was already filled or cancelled.", "NotFound", 102);
         if (ask.shares < 0.01) throw new EbbError("The wallet no longer holds the shares for this order.", "NotFunded", 302);
         const buyer = this.signer("buyer");
-        await this.stock(ebb, "buyer", 0, Math.max(ask.shares * 1.01, 10));
+        const { nav } = await ebb.price();
+        await this.stock(ebb, "buyer", 0, Math.max(ask.shares * nav * 1.01, 10));
         // Orders ahead of this one are served first, so the bid has to reach past them.
         const ahead = line.asks.slice(0, line.asks.indexOf(ask) + 1).reduce((sum, a) => sum + a.shares, 0);
-        const sent = await ebb.placeBid(buyer, Math.max(ahead, 10), 0, 0);
+        const sent = await ebb.placeBid(buyer, Math.max(ahead * nav, 10), 0, 0);
         if (sent.value.id) await ebb.cancelBid(buyer, sent.value.id);
         await this.index();
         return { tx: sent.hash };
@@ -176,12 +182,13 @@ export class Keeper {
       if (bid.usdc < 0.01) throw new EbbError("The wallet no longer holds the USDC for this order.", "NotFunded", 302);
       // A sale starts with the cheapest buyer, so it has to be large enough to reach this one.
       const seller = this.signer("seller");
-      const everything = await ebb.quote(line.bids.reduce((sum, b) => sum + b.usdc, 0) * 2, seller.address);
+      const { nav } = await ebb.price();
+      const everything = await ebb.quote((line.bids.reduce((sum, b) => sum + b.usdc, 0) * 2) / nav, seller.address);
       let shares = 0;
       let reached = false;
       const cheapest = [...line.bids].filter((b) => b.usdc >= 0.01).sort((a, b) => cost(a, everything.waitDays) - cost(b, everything.waitDays));
       for (const [i, b] of cheapest.entries()) {
-        shares += b.usdc / (1 - cost(b, everything.waitDays) / 10_000);
+        shares += b.usdc / nav / (1 - cost(b, everything.waitDays) / 10_000);
         if (b === bid) {
           reached = i < 4;
           break;

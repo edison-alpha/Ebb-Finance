@@ -1,7 +1,6 @@
 // The contract's pricing rules, repeated here so a price can follow every keystroke.
 // Before anything is signed, the contract is asked for its own figure.
 import { type IssuerClock, issuerClock } from "@/lib/issuer-clock";
-import { NAV } from "@/lib/site";
 
 export const FEE_BPS = 1;
 export const QUOTE_SECONDS = 60;
@@ -60,8 +59,9 @@ export const atNav = (bid: Pick<Bid, "base" | "rate">) => bid.base === 0 && bid.
 /** Cheapest first. Equal bids keep the order they came in. */
 export const ranked = (bids: Bid[], wait: number) => [...bids].sort((a, b) => bidBps(a, wait) - bidBps(b, wait));
 
-export function quoteAt(shares: number, bids: Bid[], wait: number): Quote {
-  const gross = shares * NAV;
+/** `nav` is the full price of one share. Everything in a quote but `shares` is in USDC. */
+export function quoteAt(shares: number, bids: Bid[], wait: number, nav: number): Quote {
+  const gross = shares * nav;
   let left = gross;
   const fills: Fill[] = [];
   for (const bid of ranked(bids, wait)) {
@@ -89,12 +89,12 @@ export function quoteAt(shares: number, bids: Bid[], wait: number): Quote {
   };
 }
 
-export const quote = (shares: number, bids: Bid[], now: number) => quoteAt(shares, bids, waitDays(now));
+export const quote = (shares: number, bids: Bid[], now: number, nav: number) => quoteAt(shares, bids, waitDays(now), nav);
 
 /** Shares to sell for a wanted payout. The discount is small, so a few rounds settle it. */
-export function sharesFor(usdc: number, bids: Bid[], wait: number) {
-  let shares = usdc;
-  for (let i = 0; i < 12; i++) shares += usdc - quoteAt(shares, bids, wait).out;
+export function sharesFor(usdc: number, bids: Bid[], wait: number, nav: number) {
+  let shares = usdc / nav;
+  for (let i = 0; i < 12; i++) shares += (usdc - quoteAt(shares, bids, wait, nav).out) / nav;
   return shares;
 }
 
@@ -103,10 +103,13 @@ export const saleCost = (q: Pick<Quote, "gross" | "short" | "out">, delivery = 0
 
 /** What a full-price order costs: Ebb's fee on what a buyer takes. For what the fund pays there is none.
  *  `metNow` is the part that sells at once. With a fund behind the order, only that part is sure to go to a buyer. */
-export const orderCost = (shares: number, metNow: number, toFund: boolean) => ((toFund ? Math.min(shares, metNow) : shares) * NAV * FEE_BPS) / 10_000;
+export const orderCost = (shares: number, metNow: number, toFund: boolean, nav: number) => ((toFund ? Math.min(shares, metNow) : shares) * nav * FEE_BPS) / 10_000;
+
+/** What the shares of a finished trade were worth at that moment. Prices move, so today's says nothing about it. */
+export const worthThen = (t: { usdc: number; bps: number }) => t.usdc / (1 - t.bps / 10_000);
 
 /** What a finished sale cost. */
-export const tradeCost = (t: { side: "sell" | "buy"; shares: number; usdc: number }) => (t.side === "sell" ? Math.max(0, t.shares * NAV - t.usdc) : 0);
+export const tradeCost = (t: { side: "sell" | "buy"; usdc: number; bps: number }) => (t.side === "sell" ? Math.max(0, worthThen(t) - t.usdc) : 0);
 
 /** Something the visitor left standing. The money or shares stay in their wallet. */
 export type Order = {
@@ -130,6 +133,8 @@ export type { Trade } from "@ebb/sdk";
 /** A receipt is named after its transaction. One transaction can hold more than one trade. */
 export const receiptName = (id: string) => `#${id.slice(0, 6)}${id.slice(64)}`;
 
+/** The price of one share. Some are worth a few cents, and others move by a hundredth of one a day. */
+export const priceText = (n: number) => `$${money(n, 4)}`;
 export const money = (n: number, digits = 2) => n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 /** Basis points as a percentage: 7.7 becomes "0.077%". */
 export const pctText = (bps: number) => `${(bps / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 })}%`;

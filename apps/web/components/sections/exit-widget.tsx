@@ -11,7 +11,7 @@ import { Dot } from "@/components/ui/primitives";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useIssuerClock } from "@/lib/issuer-clock";
 import { bidBps, clockWait, pctText, quoteAt, sharesFor } from "@/lib/app/model";
-import { demoBids, usd } from "@/lib/site";
+import { demoBids, NAV, usd } from "@/lib/site";
 
 const BALANCE = 25_000;
 const action = ["Find buyers", "Review sale", "Confirm sale", "Start over"];
@@ -49,11 +49,11 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
   const wait = Math.round(clockWait(clock) * 24) / 24;
   const sides: Record<Side, { label: string; token: ReactNode; max: number }> = {
     sell: { label: "You sell", token: <><MainToken size={22} /> BENJI</>, max: BALANCE },
-    receive: { label: "You receive", token: <><ChainIcon name="usdc" size={22} /> USDC</>, max: Math.floor(quoteAt(BALANCE, demoBids, wait).out) },
+    receive: { label: "You receive", token: <><ChainIcon name="usdc" size={22} /> USDC</>, max: Math.floor(quoteAt(BALANCE, demoBids, wait, NAV).out) },
   };
   const other: Side = typed === "sell" ? "receive" : "sell";
   const quoted = step >= 1 && amount > 0;
-  const quote = quoteAt(typed === "sell" ? amount : sharesFor(amount, demoBids, wait), demoBids, wait);
+  const quote = quoteAt(typed === "sell" ? amount : sharesFor(amount, demoBids, wait, NAV), demoBids, wait, NAV);
   const receive = quote.out;
   const result = typed === "sell" ? receive : quote.shares;
 

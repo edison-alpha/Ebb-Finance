@@ -11,7 +11,6 @@ import { Figures, Skeleton } from "@/components/app/ui";
 import { ChainIcon, FundToken } from "@/components/icons/brand";
 import { fundTakes, moment, money, type Quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
-import { NAV } from "@/lib/site";
 
 const button = "btn inline-flex min-h-12 items-center justify-center rounded-[14px] px-5 text-[15px] font-medium text-white";
 const go = `${button} btn-brand bg-brand hover:bg-brand-hover`;
@@ -21,7 +20,7 @@ const quiet = `${button} btn-glass bg-white/12 hover:bg-white/20`;
 function Idea({ shares, q, now }: { shares: number; q: Quote | null; now: number | null }) {
   const { code } = useEbb().fund;
   const parts = [
-    { icon: <FundToken code={code} size={44} />, title: "You own part of a fund", body: "The fund lends to governments and earns interest. Your part is called shares. Here one share is worth one dollar." },
+    { icon: <FundToken code={code} size={44} />, title: "You own part of a fund", body: "The fund lends to governments and earns interest. Your part is called shares, and each has a price that follows the fund." },
     { icon: <ChainIcon name="usdc" size={44} />, title: "A buyer pays you now", body: q && !q.short ? `Sell ${money(shares, 0)} ${code} and get $${money(q.out)} within seconds, day or night. You get it in USDC, a digital dollar.` : "You get USDC, a digital dollar, within seconds, day or night." },
     { icon: <span className="grid size-11 place-items-center rounded-full bg-mint-soft text-good"><BankIcon size={22} variant="solid" /></span>, title: "No buyer? The fund pays", body: `Ask for the full price, and the fund pays for whatever nobody bought${now === null ? "" : `, by ${moment(fundTakes(now))}`}.` },
   ];
@@ -86,9 +85,9 @@ export function Banner({ shares, q, now }: { shares: number; q: Quote | null; no
             <>
               <header>
                 <h1 className="text-[16px] text-muted">Your account</h1>
-                <p className="tabular pt-1.5 text-[clamp(50px,7vw,88px)] font-light leading-none tracking-[-0.05em]">{ebb.counted ? money(ebb.allShares * NAV + ebb.usdc, 0) : <Skeleton className="h-[0.7em] w-[4.2em]" />}</p>
+                <p className="tabular pt-1.5 text-[clamp(50px,7vw,88px)] font-light leading-none tracking-[-0.05em]">{ebb.counted && ebb.loaded ? money(ebb.worth + ebb.usdc, 0) : <Skeleton className="h-[0.7em] w-[4.2em]" />}</p>
               </header>
-              <Figures items={[["Shares in all funds", ebb.counted ? money(ebb.allShares, 0) : <Skeleton key="shares" />], ["Digital dollars", ebb.counted ? `${money(ebb.usdc, 0)} USDC` : <Skeleton key="usdc" />], ["Orders waiting", ebb.counted && ebb.loaded ? String(ebb.orders.length) : <Skeleton key="orders" className="h-[0.8em] w-[1.5em]" />]]} />
+              <Figures items={[["Shares in all funds", ebb.counted && ebb.loaded ? `$${money(ebb.worth, 0)}` : <Skeleton key="shares" />], ["Digital dollars", ebb.counted ? `${money(ebb.usdc, 0)} USDC` : <Skeleton key="usdc" />], ["Orders waiting", ebb.counted && ebb.loaded ? String(ebb.orders.length) : <Skeleton key="orders" className="h-[0.8em] w-[1.5em]" />]]} />
             </>
           )}
           <div className="flex flex-wrap gap-2.5">

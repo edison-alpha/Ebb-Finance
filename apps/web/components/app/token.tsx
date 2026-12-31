@@ -6,9 +6,10 @@ import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
 import { SearchIcon } from "@moebicon/pro/icons/search";
 import { type ReactNode, useState } from "react";
+import { PriceHover } from "@/components/app/price-hover";
 import { Dialog, Skeleton, TokenTag } from "@/components/app/ui";
 import { type Chain, ChainIcon, FundToken } from "@/components/icons/brand";
-import { money } from "@/lib/app/model";
+import { money, priceText } from "@/lib/app/model";
 import { client, useEbb } from "@/lib/app/store";
 import { shortAddress } from "@/lib/app/wallets";
 
@@ -40,15 +41,16 @@ export const UsdcOn = ({ chain }: { chain: Chain }) => (
 type Option<T> = { value: T; icon: (size: number) => ReactNode; code: string; /** Its name in the window, when the code is not enough. */ title?: string; chain: Chain; name: string; /** What a search can also find it by. */ also?: string; note?: ReactNode };
 
 /** The token inside an amount box. It opens a window with everything that can stand there. */
-function TokenPicker<T extends string>({ label, title, value, options, onPick, search }: { label: string; title: string; value: T; options: Option<T>[]; onPick: (value: T) => void; search?: string }) {
+function TokenPicker<T extends string>({ label, title, value, options, onPick, search, hover }: { label: string; title: string; value: T; options: Option<T>[]; onPick: (value: T) => void; search?: string; /** Shows a fund's price while the mouse is on it. */ hover?: boolean }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const picked = options.find((o) => o.value === value)!;
   const want = text.trim().toLowerCase();
   const found = options.filter((o) => `${o.code} ${o.name} ${o.also ?? ""}`.toLowerCase().includes(want));
+  const priced = (o: Option<T>, inside: ReactNode) => (hover ? <PriceHover code={o.code}>{inside}</PriceHover> : inside);
   return (
     <>
-      <button
+      {priced(picked, <button
         type="button"
         aria-label={label}
         aria-haspopup="dialog"
@@ -57,7 +59,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
       >
         <Face icon={picked.icon(28)} code={picked.code} chain={picked.chain} />
         <ChevronDownIcon size={16} className="shrink-0 text-muted" />
-      </button>
+      </button>)}
       <Dialog open={open} onClose={() => setOpen(false)} title={title}>
         {search && (
           <label className="flex min-h-12 items-center gap-3 rounded-[14px] bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-link">
@@ -69,7 +71,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
         <ul className={`-mx-3 -mb-2 flex flex-col gap-0.5 ${search ? "min-h-[330px]" : ""}`}>
           {found.map((o) => (
             <li key={o.value}>
-              <button
+              {priced(o, <button
                 type="button"
                 aria-pressed={o.value === value}
                 onClick={() => { onPick(o.value); setOpen(false); }}
@@ -82,7 +84,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
                 </span>
                 {o.note && <span className="tabular shrink-0 text-right text-[14px]">{o.note}</span>}
                 <span className="w-[18px] shrink-0">{o.value === value && <CheckIcon size={18} className="text-link" />}</span>
-              </button>
+              </button>)}
             </li>
           ))}
           {!found.length && <li role="status" className="px-3 py-6 text-center text-[14px] text-muted">No fund here is called “{text.trim()}”. Try BENJI or Ondo.</li>}
@@ -99,6 +101,7 @@ export function FundPicker() {
     <TokenPicker
       label={`Fund: ${ebb.fund.code}, ${ebb.fund.name}. Change it`}
       title="Choose a fund"
+      hover
       search="Search by name or address"
       value={ebb.fund.code}
       onPick={ebb.pick}
@@ -109,7 +112,7 @@ export function FundPicker() {
         chain: "stellar" as const,
         name: `${name}, ${shortAddress(token)}`,
         also: `${token} ${demoLines[code].owns}`,
-        note: ebb.connected ? <>{ebb.counted ? money(ebb.sharesOf(code), 0) : <Skeleton className="h-3 w-[56px]" />}<span className="block text-[12px] text-muted">you hold</span></> : undefined,
+        note: <>{ebb.loaded ? priceText(ebb.navOf(code)) : <Skeleton className="h-3 w-[56px]" />}{ebb.counted && <span className="block text-[12px] text-muted">{money(ebb.sharesOf(code), 0)} held</span>}</>,
       }))}
     />
   );

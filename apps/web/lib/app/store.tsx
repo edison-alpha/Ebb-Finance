@@ -1,9 +1,9 @@
 "use client";
 
-import { delivery, type Deployment, type Destination, Ebb, EbbError, type EbbEvent, type Fund, type Holdings, keySigner, type Line, type LiveQuote, type NetworkId, newSecret, type OrderDays, type Placed, sellAndSend, sendAway, type Sent, type Signer } from "@ebb/sdk";
+import { delivery, type Deployment, type Destination, Ebb, EbbError, type EbbEvent, type Fund, type Holdings, keySigner, type Line, type LiveQuote, type NetworkId, newSecret, type OrderDays, type Placed, type Price, sellAndSend, sendAway, type Sent, type Signer } from "@ebb/sdk";
 import deployment from "@ebb/sdk/deployment.json";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { Bid, Order, Trade } from "./model";
+import { type Bid, FEE_BPS, type Order, type Trade, worthThen } from "./model";
 import { clearToast, toast } from "./toast";
 import { letGo, type Wallet, walletSigner } from "./wallets";
 
@@ -14,7 +14,7 @@ const { passphrase } = client.at.network;
 const API = process.env.NEXT_PUBLIC_EBB_API ?? "https://api.ebb.eaco1.xyz";
 const SESSION = "ebb-session-v1";
 /** What the last visit saw, shown until the network answers. A new deployment starts empty. */
-const SEEN = `ebb-seen-v2-${client.at.contracts.book.slice(0, 12)}`;
+const SEEN = `ebb-seen-v3-${client.at.contracts.book.slice(0, 12)}`;
 const EVERY = 10_000;
 /** The picked fund is read every time, all the others once in this many times. */
 const ALL_EVERY = 3;
@@ -32,14 +32,23 @@ type Session = {
   fund?: string;
   payouts?: Payout[];
 };
-type Seen = Holdings & { address: string | null; /** The line of every fund. */ lines: Record<string, Line> | null; trades: Trade[] };
+type Seen = Holdings & { address: string | null; /** The line of every fund. */ lines: Record<string, Line> | null; /** The full price of a share in every fund, as the contract has it. */ prices: Record<string, Price>; trades: Trade[] };
 
 const nobody: Session = { on: false };
-const nothing: Seen = { address: null, shares: {}, usdc: 0, lines: null, trades: [] };
+const nothing: Seen = { address: null, shares: {}, usdc: 0, lines: null, prices: {}, trades: [] };
 const { funds } = client.at;
 
 const everyFund = funds.map((f) => f.code);
 const linesOf = async (codes: string[]) => Object.fromEntries(await Promise.all(codes.map(async (code) => [code, await client.in(code).line()] as const)));
+
+/** A price that is out of date cannot be read. The one from before then stays on the page. */
+const pricesOf = async (codes: string[]) => {
+  const read = await Promise.all(codes.map((code) => client.in(code).price().then((price) => [code, price] as const, (e) => {
+    if (e instanceof EbbError && e.code === 200) return null;
+    throw e;
+  })));
+  return Object.fromEntries(read.filter((r) => r !== null));
+};
 
 const load = <T,>(key: string, or: T): T => {
   try {
@@ -128,8 +137,14 @@ type Store = {
   /** Shares held in that fund. */
   shares: number;
   sharesOf: (code: string) => number;
-  /** Shares in all funds together. */
+  /** The full price of one share in that fund, in USDC. The contract's own figure, so check `loaded` first. */
+  nav: number;
+  navOf: (code: string) => number;
+  /** When that price was set and until when it counts. */
+  priceOf: (code: string) => Price | undefined;
+  /** Shares in all funds together, and what they are worth. */
   allShares: number;
+  worth: number;
   usdc: number;
   /** Other people's bids in that fund. The visitor's own are in `orders`. */
   bids: Bid[];
@@ -240,23 +255,16 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     const old = latest.current;
     const part = onlyPicked && old.lines !== null && old.address === who;
     const codes = part ? [at.fund.code] : everyFund;
-    const stale = at.price().then(
-      () => false,
-      (e) => {
-        if (e instanceof EbbError && e.code === 200) return true;
-        throw e;
-      },
-    );
     try {
-      const [lines, has, trades, outdated] = await Promise.all([linesOf(codes), who ? client.holdings(who, codes) : { shares: {}, usdc: 0 }, who ? history(who) : [], stale]);
+      const [lines, prices, has, trades] = await Promise.all([linesOf(codes), pricesOf(codes), who ? client.holdings(who, codes) : { shares: {}, usdc: 0 }, who ? history(who) : []]);
       // A newer reading has started, and it knows more than this one.
       if (mine !== turn.current) return;
-      const next: Seen = { address: who, usdc: has.usdc, shares: part ? { ...old.shares, ...has.shares } : has.shares, lines: part ? { ...old.lines, ...lines } : lines, trades };
+      const next: Seen = { address: who, usdc: has.usdc, shares: part ? { ...old.shares, ...has.shares } : has.shares, lines: part ? { ...old.lines, ...lines } : lines, prices: { ...old.prices, ...prices }, trades };
       latest.current = next;
       setSeen(next);
       setKnown(who);
       save(SEEN, next);
-      setOffline(outdated ? "The fund’s price is out of date, so sales are paused until a new one arrives." : null);
+      setOffline(!prices[at.fund.code] ? "The fund’s price is out of date, so sales are paused until a new one arrives." : null);
     } catch {
       if (mine === turn.current) setOffline("The Stellar test network does not answer right now. We keep trying. Until then, the figures may be old.");
     }
@@ -312,6 +320,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   const { shares: held, usdc, trades } = seen.address === address ? seen : nothing;
   const sharesOf = (code: string) => held[code] ?? 0;
   const allShares = funds.reduce((sum, f) => sum + sharesOf(f.code), 0);
+  const navOf = (code: string) => seen.prices[code]?.nav ?? 1;
+  const worth = funds.reduce((sum, f) => sum + sharesOf(f.code) * navOf(f.code), 0);
   const lineOf = (code: string): Line => seen.lines?.[code] ?? { bids: [], asks: [] };
   const bidsOf = (code: string) => lineOf(code).bids.filter((b) => b.owner !== address && b.usdc >= 0.01);
   const orders: Order[] = funds.flatMap(({ code }) => [
@@ -357,7 +367,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     ready: here,
-    loaded: seen.lines !== null,
+    loaded: seen.lines !== null && funds.every((f) => seen.prices[f.code]),
     connected: !!address,
     counted: !!address && seen.address === address,
     wallet: session?.on ? session.wallet : undefined,
@@ -368,7 +378,11 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     pick: (code) => patch({ fund: code }),
     shares: sharesOf(fund.code),
     sharesOf,
+    nav: navOf(fund.code),
+    navOf,
+    priceOf: (code) => seen.prices[code],
     allShares,
+    worth,
     usdc,
     bids: bidsOf(fund.code),
     bidsOf,
@@ -429,9 +443,10 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       const sent = await at.placeAsk(need(), shares, days, toFund);
       const { shares: sold, usdc: paid, waiting } = sent.value;
       await (sold > 0 ? settled() : refresh(address));
-      const fee = sold - paid;
-      const fills = [{ who: "Full-price buyers", usdc: sold, bps: 0 }];
-      return { trade: sold > 0 ? soldAs(sent, { shares: sold, usdc: paid, bps: (fee / sold) * 10_000, fee, fills }) : null, waiting };
+      // They pay the full price, and Ebb's fee is all that comes off.
+      const gross = worthThen({ usdc: paid, bps: FEE_BPS });
+      const fills = [{ who: "Full-price buyers", usdc: gross, bps: 0 }];
+      return { trade: sold > 0 ? soldAs(sent, { shares: sold, usdc: paid, bps: FEE_BPS, fee: gross - paid, fills }) : null, waiting };
     },
     placeBid: async (amount, base, rate, days) => {
       const { value } = await at.placeBid(need(), amount, base, rate, days);

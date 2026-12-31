@@ -8,12 +8,11 @@ import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
 import { AddressField, PayoutDialog, PayoutRow, shortTo, useDelivery, usePayoutLimit } from "@/components/app/payout";
 import { chainName, FundPicker, NetworkPicker, UsdcOn } from "@/components/app/token";
-import { Flip, mainButton, OpenFor, OutBox, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
+import { Flip, mainButton, OpenFor, OutBox, PriceOf, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
 import { Action, AmountField, Dialog, Hash, More, Notice, Row, Segmented } from "@/components/app/ui";
 import type { Chain } from "@/components/icons/brand";
-import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, MAX_PAYOUT, payoutLimit, QUIET_FUND } from "@ebb/sdk";
+import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, payoutReserve, QUIET_FUND } from "@ebb/sdk";
 import { atNav, day, discountBps, FEE_BPS, fundTakes, MIN_ORDER, moment, money, openButton, orderCost, pctText, quote, quoteAt, QUOTE_SECONDS, saleCost, sharesFor, type Trade } from "@/lib/app/model";
-import { NAV } from "@/lib/site";
 import { toast } from "@/lib/app/toast";
 import { client, useAct, useEbb, waitingFor } from "@/lib/app/store";
 
@@ -30,14 +29,13 @@ type Receipt = { trade: Trade | null; waiting: number; /** When the fund pays fo
 const tooLarge = (limit: number) =>
   limit < 1
     ? "Our reserve of test USDC for other networks is empty right now. It fills up again within minutes. Receive it on Stellar instead."
-    : limit < MAX_PAYOUT
-      ? `Our reserve of test USDC can send ${money(limit, 0)} right now. Sell less, or receive it on Stellar.`
-      : `On testnet, one payment to another network can be at most ${money(limit, 0)} USDC. Sell less, or receive it on Stellar and send it on in parts.`;
+    : `Our reserve of test USDC can send ${money(limit, 0)} right now. Sell less, or receive it on Stellar.`;
 
 /** The selling side of the Trade page. */
 export function Sell({ t }: { t: Trading }) {
   const ebb = useEbb();
   const { code } = ebb.fund;
+  const { nav } = ebb;
   const { text, setText, slip, days } = t;
   const [mode, setMode] = useState<"now" | "queue">("now");
   const [now, setNow] = useState<number | null>(null);
@@ -72,8 +70,8 @@ export function Sell({ t }: { t: Trading }) {
   const shares = Number(text) || 0;
   const takes = now === null ? null : fundTakes(now);
   const paidBy = takes === null || rest === "nobody" ? null : rest === "soon" ? "in 2 minutes" : `on ${moment(takes)}`;
-  const q = now === null || !ebb.loaded ? null : quote(shares, ebb.bids, now);
-  const opening = q && quoteAt(shares, ebb.bids, 1);
+  const q = now === null || !ebb.loaded ? null : quote(shares, ebb.bids, now, nav);
+  const opening = q && quoteAt(shares, ebb.bids, 1, nav);
   const error = !trading || !ebb.counted
     ? null
     : shares > ebb.shares
@@ -84,16 +82,17 @@ export function Sell({ t }: { t: Trading }) {
         ? `The smallest order is ${MIN_ORDER} ${code}.`
         : null;
   const valid = shares > 0 && !error;
-  const depth = q ? Math.floor(q.gross - q.short) : 0;
+  /** The shares that find a buyer right now. */
+  const depth = q ? Math.floor((q.gross - q.short) / nav) : 0;
   const short = valid && !!q && q.short > 0;
   const blocked = short && mode === "now";
   const net = q ? Math.max(0, q.out - (away ? (cap ?? 0) : 0)) : 0;
-  /** Too much for one payment to another network. Said before the review, not in it. */
+  /** More than the reserve holds. Said before the review, not in it. */
   const tooMuch = valid && !blocked && !!q && limit !== null && q.out > limit;
-  const fits = tooMuch ? Math.floor(sharesFor(limit, ebb.bids, q.waitDays)) : 0;
-  const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc), 0)) : 0;
-  const cost = !q ? 0 : mode === "now" ? saleCost(q, away ? (cap ?? 0) : 0) : orderCost(shares, metNow, !!paidBy);
-  const queued = shares * NAV - cost;
+  const fits = tooMuch ? Math.floor(sharesFor(limit, ebb.bids, q.waitDays, nav)) : 0;
+  const metNow = q ? Math.min(shares, ebb.bids.reduce((sum, b) => sum + (b.base || b.rate ? 0 : b.usdc / nav), 0)) : 0;
+  const cost = !q ? 0 : mode === "now" ? saleCost(q, away ? (cap ?? 0) : 0) : orderCost(shares, metNow, !!paidBy, nav);
+  const queued = shares * nav - cost;
   const receiveText = !q ? null : valid ? money(mode === "now" ? net : queued) : "0";
   /** Nobody else pays the full price here, so the fund will. */
   const quiet = (code: string) => !ebb.bidsOf(code).some(atNav);
@@ -104,10 +103,10 @@ export function Sell({ t }: { t: Trading }) {
   /** From here on the figures are the contract's own, and Circle's. */
   const askPrice = (amount: number) =>
     act.run(async () => {
-      const [live, fee, reserve] = await Promise.all([ebb.quote(amount), away && deliveryFee(away), away && payoutLimit(client)]);
+      const [live, fee, reserve] = await Promise.all([ebb.quote(amount), away && deliveryFee(away), away && payoutReserve(client)]);
       if (live.short > 0) {
         setReview(null);
-        throw new EbbError(`Buyers want ${money(live.gross - live.short, 0)} ${code} right now. Sell that much, or ask for full price.`, "short", 303);
+        throw new EbbError(`Buyers want ${money(Math.floor((live.gross - live.short) / nav), 0)} ${code} right now. Sell that much, or ask for full price.`, "short", 303);
       }
       const going = away && fee ? { network: away, to, fee } : undefined;
       if (going && live.out <= feeCap(going.fee)) throw new EbbError(`This sale does not cover the delivery fee of ${money(feeCap(going.fee))} USDC. Sell more, or receive it on Stellar.`, "small");
@@ -145,7 +144,7 @@ export function Sell({ t }: { t: Trading }) {
           <span>{money(saleCost(q))} USDC ({pctText(q.bps)})</span>
         </div>
         <p className="tabular pb-3 text-[14px] text-muted">
-          Not in a hurry? The fund itself pays the full {money(shares)} USDC around {day(now! + q.waitDays * 86_400_000)}.
+          Not in a hurry? The fund itself pays the full {money(q.gross)} USDC around {day(now! + q.waitDays * 86_400_000)}.
           {!short && ` That is ${money(q.gross - q.out)} more than selling now.`}
         </p>
         <Ebbing now={discountBps(q)} atOpening={discountBps(opening!)} />
@@ -168,7 +167,7 @@ export function Sell({ t }: { t: Trading }) {
           token={<FundPicker />}
           balance={ebb.counted ? ebb.shares : undefined}
           digits={0}
-          worth={`$${money(shares * NAV)}`}
+          worth={ebb.loaded ? `$${money(shares * nav)}` : ""}
         /></Swapped>
         <Flip t={t} />
         <Swapped t={t} from="above"><OutBox
@@ -179,7 +178,7 @@ export function Sell({ t }: { t: Trading }) {
           dim={!valid}
           token={mode === "now" ? <NetworkPicker to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
         /></Swapped>
-        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={`${limit !== null && limit >= 1 ? `You can send up to ${money(limit, 0)} USDC at a time. ` : ""}${cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."}`} />}</Reveal>
+        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}</Reveal>
         <Reveal show={tooMuch} gap={4}>
           <div role="status" className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-[15px] text-warn">
             <p>{limit !== null && tooLarge(limit)}</p>
@@ -252,7 +251,7 @@ export function Sell({ t }: { t: Trading }) {
           paidBy ? "The shares stay in your wallet until a buyer or the fund pays for them." : <>Your order <OpenFor t={t} />. The shares stay in your wallet.</>
         )}
       </p>
-      <div className="px-2">{buyers}</div>
+      <div className="px-2"><PriceOf />{buyers}</div>
 
       <Dialog open={!!review} onClose={() => setReview(null)} title={review?.mode === "queue" ? "Review order" : "Review sale"}>
         {review?.mode === "now" && (
@@ -263,8 +262,8 @@ export function Sell({ t }: { t: Trading }) {
             </div>
             <dl>
               <Row label="You sell">{money(review.q.shares)} {code}</Row>
-              {review.q.crossed > 0 && <Row label="Sold at full price">{money(review.q.crossed)} {code}</Row>}
-              {review.q.gross > review.q.crossed && <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} {code}</Row>}
+              {review.q.crossed > 0 && <Row label="Sold at full price">{money(review.q.crossed)} USDC worth</Row>}
+              {review.q.gross > review.q.crossed && <Row label="Sold to trading firms">{money(review.q.gross - review.q.crossed)} USDC worth</Row>}
               <Row label={review.going ? "Cost of the sale" : "Total cost"}>{money(saleCost(review.q))} USDC ({pctText(review.q.bps)})</Row>
               {review.going && <Row label="Circle’s delivery, at most">{money(feeCap(review.going.fee))} USDC</Row>}
               {review.going && <Row label="Total cost, at most">{money(saleCost(review.q, feeCap(review.going.fee)))} USDC</Row>}
@@ -288,7 +287,7 @@ export function Sell({ t }: { t: Trading }) {
               <Row label="Sells right now" strong>{money(metNow)} {code}</Row>
               <Row label="Waits for a buyer">{money(review.shares - metNow)} {code}</Row>
               <Row label="Sold to a buyer">Full price, minus {pctText(FEE_BPS)} fee</Row>
-              <Row label={paidBy ? "Costs you now" : "Costs you in total"}>{money(orderCost(review.shares, metNow, !!paidBy))} USDC</Row>
+              <Row label={paidBy ? "Costs you now" : "Costs you in total"}>{money(orderCost(review.shares, metNow, !!paidBy, nav))} USDC</Row>
               {paidBy ? <Row label="What is left then">The fund pays {paidBy}, no fee</Row> : <Row label="Stays open for">{orderDays(days)}</Row>}
             </dl>
             <p className="text-[14px] text-muted">
