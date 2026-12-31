@@ -3,7 +3,7 @@
 import { demoLines } from "@ebb/sdk/funds";
 import { Pill } from "@/components/app/moves";
 import { FundToken } from "@/components/icons/brand";
-import { money, pctText, quote } from "@/lib/app/model";
+import { money, quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 
 /** Every fund with what a sale costs now. Picking one sets the rest of the page, and the fund to trade. */
@@ -14,7 +14,7 @@ export function FundCards({ shares, now }: { shares: number; now: number | null 
     <section aria-label="Funds" className="flex flex-col gap-4 pt-4">
       <div>
         <h2 className="text-[24px] leading-snug tracking-[-0.03em]">Pick a fund</h2>
-        <p className="tabular text-[14px] text-muted">What it costs to sell {money(shares, 0)} shares right now, all included.</p>
+        <p className="tabular text-[14px] text-muted">What it costs to turn ${money(shares, 0)} of shares into cash right now.</p>
       </div>
       <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
         {ebb.funds.map(({ code, name }) => {
@@ -41,7 +41,7 @@ export function FundCards({ shares, now }: { shares: number; now: number | null 
                   {q && q.short > 0 ? (
                     <span className="text-[15px]">Not enough buyers</span>
                   ) : (
-                    <span className="text-[26px] leading-none tracking-[-0.035em]">{q ? pctText(q.bps) : "…"}</span>
+                    <span className="text-[26px] leading-none tracking-[-0.035em]"><span className="pr-1.5 text-[13px] tracking-normal text-muted">Costs</span>{q ? `$${money(q.gross - q.out)}` : "…"}</span>
                   )}
                   <span className="text-[13px] leading-tight text-muted">{ebb.connected ? `You hold ${money(ebb.sharesOf(code), 0)}` : demoLines[code].owns}</span>
                 </span>

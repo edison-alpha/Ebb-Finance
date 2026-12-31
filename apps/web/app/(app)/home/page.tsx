@@ -25,11 +25,11 @@ export default function HomePage() {
   const recent = useActivity().slice(0, 4);
   const [trip, setTrip] = useState<string | null>(null);
   const { code } = ebb.fund;
-  const wait = now === null || !ebb.loaded ? 1 : quote(SHARES, ebb.bids, now).waitDays;
+  const q = now === null || !ebb.loaded ? null : quote(SHARES, ebb.bids, now);
 
   return (
     <>
-      <Banner />
+      <Banner shares={SHARES} q={q} now={now} />
 
       <FundCards shares={SHARES} now={now} />
 
@@ -38,7 +38,7 @@ export default function HomePage() {
         <Week shares={SHARES} />
         <div className="flex flex-col border-line max-lg:border-t lg:border-l">
           <h2 className={`${title} px-5 pt-5 sm:px-6`}>Who is buying {code}</h2>
-          <div className="flex-1 px-5 py-4 sm:px-6"><Book wait={wait} /></div>
+          <div className="flex-1 px-5 py-4 sm:px-6"><Book wait={q?.waitDays ?? 1} /></div>
           <div className="grid grid-cols-2 gap-2 p-4 pt-1 sm:px-6 sm:pb-6">
             <Link href={`/exit?amount=${SHARES}`} className={`${button} btn-brand bg-brand text-white hover:bg-brand-hover`}>Sell {code}</Link>
             <Link href="/earn" className={`${button} btn-raised bg-raised hover:bg-[#404040]`}>Buy {code}</Link>

@@ -171,7 +171,7 @@ export function Sell({ t }: { t: Trading }) {
 
       <fieldset className="grid grid-cols-2 gap-1">
         <legend className="sr-only">How to sell</legend>
-        <Way name="mode" checked={mode === "now"} onPick={() => { setMode("now"); act.clear(); }} title="Sell now" body={q && valid ? (short ? "Not enough buyers" : `Costs ${pctText(q.bps)}`) : "Paid right away"} />
+        <Way name="mode" checked={mode === "now"} onPick={() => { setMode("now"); act.clear(); }} title="Sell now" body={short ? "Not enough buyers" : "Paid right away"} />
         <Way name="mode" checked={mode === "queue"} onPick={() => { setMode("queue"); act.clear(); }} title="Full price" body={rest === "nobody" ? "When a buyer comes" : rest === "soon" ? "Paid in 2 minutes" : takes ? `Paid by ${moment(takes)}` : "Buyers first, then the fund"} />
       </fieldset>
 

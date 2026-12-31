@@ -1,12 +1,15 @@
 "use client";
 
+import { ArrowRightIcon } from "@moebicon/pro/icons/arrow-right";
+import { BankIcon } from "@moebicon/pro/icons/bank";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import Image from "next/image";
 import Link from "next/link";
 import { OpenAccount } from "@/components/app/open-account";
 import { SendButton } from "@/components/app/payout";
 import { Figures } from "@/components/app/ui";
-import { money } from "@/lib/app/model";
+import { ChainIcon, FundToken } from "@/components/icons/brand";
+import { fundTakes, moment, money, type Quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { NAV } from "@/lib/site";
 
@@ -14,9 +17,35 @@ const button = "btn inline-flex min-h-12 items-center justify-center rounded-[14
 const go = `${button} btn-brand bg-brand hover:bg-brand-hover`;
 const quiet = `${button} btn-glass bg-white/12 hover:bg-white/20`;
 
+/** The whole idea in three pictures, with today's own figures, for someone who has never held a fund. */
+function Idea({ shares, q, now }: { shares: number; q: Quote | null; now: number | null }) {
+  const { code } = useEbb().fund;
+  const parts = [
+    { icon: <FundToken code={code} size={44} />, title: "You own part of a fund", body: "The fund lends to governments and earns interest. Your part is called shares. Here one share is worth one dollar." },
+    { icon: <ChainIcon name="usdc" size={44} />, title: "A buyer pays you now", body: q && !q.short ? `Sell ${money(shares, 0)} ${code} and get $${money(q.out)} within seconds, day or night. You get it in USDC, a digital dollar.` : "You get USDC, a digital dollar, within seconds, day or night." },
+    { icon: <span className="grid size-11 place-items-center rounded-full bg-mint-soft text-good"><BankIcon size={22} variant="solid" /></span>, title: "No buyer? The fund pays", body: `Ask for the full price, and the fund pays for whatever nobody bought${now === null ? "" : `, by ${moment(fundTakes(now))}`}.` },
+  ];
+  return (
+    <section aria-label="How it works">
+      <ol className="grid gap-x-10 gap-y-5 pt-6 md:grid-cols-3">
+        {parts.map((p, i) => (
+          <li key={p.title} className="relative flex gap-3.5">
+            <span aria-hidden className="shrink-0">{p.icon}</span>
+            <span className="min-w-0">
+              <span className="block text-[17px] font-medium leading-snug tracking-[-0.01em]">{p.title}</span>
+              <span className="tabular block pt-1 text-[14px] leading-[1.5] text-muted">{p.body}</span>
+            </span>
+            {i < 2 && <ArrowRightIcon aria-hidden size={18} className="absolute -right-[29px] top-3.5 text-muted max-md:hidden" />}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** The first thing on Home, open on the page: what Ebb does or what you hold, then the one thing to do next.
- *  The three steps tick themselves off from what the visitor really did, and leave once all are done. */
-export function Banner() {
+ *  A visitor sees the idea under it. With an account, three steps tick themselves off and leave once all are done. */
+export function Banner({ shares, q, now }: { shares: number; q: Quote | null; now: number | null }) {
   const ebb = useEbb();
   const did = (side: "sell" | "buy") => ebb.orders.some((o) => o.side === side) || ebb.trades.some((t) => t.side === side);
   const steps = [
@@ -50,8 +79,8 @@ export function Banner() {
         <div className={`flex flex-col items-start gap-6 pb-[172px] pt-2 transition-opacity duration-300 sm:min-h-[400px] sm:justify-center sm:py-8 ${ebb.ready ? "" : "opacity-0"}`}>
           {start ? (
             <header>
-              <h1 className="display max-w-[12ch] text-[clamp(44px,6vw,76px)]">Sell fund shares, any day</h1>
-              <p className="max-w-[40ch] pt-4 text-[17px] leading-[1.5] text-white/85">People leave and join the same fund every day, and both wait for it to open. Here they swap with each other now.</p>
+              <h1 className="display max-w-[12ch] text-[clamp(44px,6vw,76px)]">Cash out your fund, any day</h1>
+              <p className="max-w-[40ch] pt-4 text-[17px] leading-[1.5] text-white/85">Funds only pay you back in office hours. Here a buyer pays you right away. If nobody buys, the fund still pays you when it opens.</p>
             </header>
           ) : (
             <>
@@ -67,6 +96,7 @@ export function Banner() {
               <>
                 <OpenAccount className={`${go} disabled:opacity-60`} />
                 <Link href="/proof" className={quiet}>See the proof</Link>
+                <p className="w-full pt-1 text-[14px] text-white/85">Free test money. No wallet? Pick Instant account.</p>
               </>
             ) : (
               <>
@@ -79,7 +109,8 @@ export function Banner() {
         </div>
       </div>
 
-      {next >= 0 && (
+      {ebb.ready && !ebb.connected && <Idea shares={shares} q={q} now={now} />}
+      {ebb.connected && next >= 0 && (
         <section aria-label="Try it in three steps" className={`transition-opacity duration-300 ${ebb.ready ? "" : "opacity-0"}`}>
           <ol className="grid gap-x-8 gap-y-3 pt-5 md:grid-cols-3">
             {steps.map((step, i) => (
