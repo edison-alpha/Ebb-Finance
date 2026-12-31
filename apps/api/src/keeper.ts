@@ -163,10 +163,11 @@ export class Keeper {
         if (ask.shares < 0.01) throw new EbbError("The wallet no longer holds the shares for this order.", "NotFunded", 302);
         const buyer = this.signer("buyer");
         const { nav } = await ebb.price();
-        await this.stock(ebb, "buyer", 0, Math.max(ask.shares * nav * 1.01, 10));
-        // Orders ahead of this one are served first, so the bid has to reach past them.
+        // Orders ahead of this one are served first, so the bid has to reach past them, and the buyer has to hold all of it.
         const ahead = line.asks.slice(0, line.asks.indexOf(ask) + 1).reduce((sum, a) => sum + a.shares, 0);
-        const sent = await ebb.placeBid(buyer, Math.max(ahead * nav, 10), 0, 0);
+        const pays = Math.max(ahead * nav, 10);
+        await this.stock(ebb, "buyer", 0, pays * 1.01);
+        const sent = await ebb.placeBid(buyer, pays, 0, 0);
         if (sent.value.id) await ebb.cancelBid(buyer, sent.value.id);
         await this.index();
         return { tx: sent.hash };

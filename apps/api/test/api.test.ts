@@ -79,3 +79,32 @@ test("our investor leaves the quiet fund, and stays in line everywhere else", as
   assert.deepEqual(await run(QUIET_FUND), ["cancel 1", firms(a), firms(b)]);
   assert.deepEqual(await run(MAIN_FUND), [firms(demoLines[MAIN_FUND].firm_a), firms(demoLines[MAIN_FUND].firm_b)]);
 });
+
+test("the test buyer holds enough for the orders ahead of the visitor's too", async () => {
+  for (const role of ["buyer", "admin"] as const) process.env[envName(role)] = Keypair.random().secret();
+  let usdc = 55_000;
+  let paid = 0;
+  const asks = [
+    { id: "134", owner: "somebody else", shares: 100_000 },
+    { id: "151", owner: "a visitor", shares: 9_000 },
+  ];
+  const ebb = {
+    at: { funds: [], network: { passphrase: "Test SDF Network ; September 2015" }, contracts: { book: "book" } },
+    fund: { code: MAIN_FUND, token: "token" },
+    in: () => ebb,
+    line: async () => ({ bids: [], asks }),
+    price: async () => ({ nav: 1 }),
+    holdings: async () => ({ usdc, shares: { [MAIN_FUND]: 0 } }),
+    balances: async () => ({ usdc, shares: 0 }),
+    act: async (_: string, __: string, args: { usdc: bigint }) => void (usdc += Number(args.usdc) / 1e7),
+    placeBid: async (_: unknown, amount: number) => {
+      assert.ok(usdc >= amount, `holds ${usdc}, needs ${amount}`);
+      paid = amount;
+      return { hash: "tx", value: {} };
+    },
+    events: async () => ({ events: [], cursor: "1" }),
+  };
+  const sent = await new Keeper(ebb as unknown as Ebb, new Store(":memory:")).meet("sell", "151", MAIN_FUND);
+  assert.equal(sent.tx, "tx");
+  assert.equal(paid, 109_000);
+});
