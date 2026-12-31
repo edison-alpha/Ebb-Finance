@@ -2,6 +2,9 @@
 
 **Your fund is closed. Get paid anyway.** Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, without waiting for the fund. What no buyer takes, the fund itself pays for when it opens. One signature sells the shares and pays the USDC out on Stellar or on six other networks. Built on Stellar for Stellar Hacks: Full Orbit.
 
+<img width="1920" height="800" alt="Opsi C · Dua sisi bertemu" src="https://github.com/user-attachments/assets/8417b55f-4d47-481d-9c6b-b17a3b2f7347" />
+
+
 **[Open the app](https://ebb-finance-six.vercel.app)** · [Live mainnet orders](https://ebb-finance-six.vercel.app/live) · [Break a sale yourself](https://ebb-finance-six.vercel.app/proof)
 
 ## For judges
