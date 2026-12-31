@@ -1,11 +1,13 @@
 "use client";
 
 import { arrivalUrl, deliveryFee, evmAddress, feeCap, type NetworkId, payoutLimit } from "@ebb/sdk";
+import { CheckIcon } from "@moebicon/pro/icons/check";
 import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Hose } from "@/components/app/hose";
-import { Fresh, Pill } from "@/components/app/moves";
+import { ease, Fresh, Pill } from "@/components/app/moves";
 import { Action, Dialog, Hash, Notice, Quick, Row, useAmount } from "@/components/app/ui";
 import { chainName, everyNetwork } from "@/components/app/token";
 import { ChainIcon } from "@/components/icons/brand";
@@ -74,6 +76,41 @@ export function AddressField({ network, value, onChange, says }: { network: Netw
   );
 }
 
+/** The far end of a payment: it turns while the money travels, then ticks itself off and shows the transaction. */
+function Arrival({ network, tx }: { network: NetworkId; tx?: string }) {
+  return (
+    // A payment that had arrived before the window opened stands there at once.
+    <AnimatePresence mode="wait" initial={false}>
+      {tx ? (
+        <span key="there" className="inline-flex items-center gap-2">
+          <motion.a
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, ease, delay: 0.25 }}
+            href={arrivalUrl(network, tx)}
+            target="_blank"
+            rel="noreferrer"
+            className="relative font-mono text-[12px] text-link underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3.5"
+          >
+            {tx.slice(0, 10)}…{tx.slice(-4)}
+          </motion.a>
+          <span aria-hidden className="relative grid size-5 place-items-center">
+            <motion.span initial={{ scale: 0.6, opacity: 0.9 }} animate={{ scale: 2.4, opacity: 0 }} transition={{ duration: 0.8, ease }} className="absolute inset-0 rounded-full bg-mint" />
+            <motion.span initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 15 }} className="relative grid size-5 place-items-center rounded-full bg-[#0b7a54] text-white">
+              <CheckIcon size={13} strokeWidth={3} />
+            </motion.span>
+          </span>
+        </span>
+      ) : (
+        <motion.span key="travels" exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: 0.16 }} className="inline-flex items-center gap-2 text-muted">
+          Arriving…
+          <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-link/25 border-t-link motion-reduce:animate-none" />
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+}
+
 /** A payment drawn as the trip it makes, followed until Circle has delivered it. */
 function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain?: () => void; onClose: () => void }) {
   const now = useNow();
@@ -104,9 +141,7 @@ function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain?: () => vo
         <Row label="Left Stellar"><Hash value={tx} /></Row>
         {!failed && (
           <Row label={`Reached ${there}`}>
-            {arrived ? <a href={arrivalUrl(network, arrived)} target="_blank" rel="noreferrer" className="relative font-mono text-[12px] text-link underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3.5">
-              {arrived.slice(0, 10)}…{arrived.slice(-4)}
-            </a> : <span className="text-muted">Not yet</span>}
+            <Arrival network={network} tx={arrived} />
           </Row>
         )}
       </dl>

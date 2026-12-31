@@ -7,7 +7,7 @@ import { Button, Dot } from "@/components/ui/primitives";
 import { DESKTOP, gsap, introDelay, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useIssuerClock } from "@/lib/issuer-clock";
 import { quoteAt } from "@/lib/app/model";
-import { demoBids, links, market, usd } from "@/lib/site";
+import { demoBids, links, usd } from "@/lib/site";
 
 const COINS_PER_EXIT = 8;
 // What 10,000 shares bring on a Friday evening, with the demo's bids.
@@ -107,16 +107,16 @@ export function Hero() {
         <h1 className="text-[clamp(32px,10vw,84px)] leading-none tracking-[-0.05em] lg:whitespace-nowrap lg:text-[calc(var(--w)*.05)]">
           <span data-closes className="block">
             <BlurText as="div" when="load" delay={0.35}>
-              You wait for the fund.
+              Your fund is closed.
             </BlurText>
           </span>
           <BlurText as="div" when="load" delay={0.75}>
-            So does your buyer.
+            Get paid anyway.
           </BlurText>
         </h1>
         <div data-rise className="mt-5 flex flex-col gap-5 lg:mt-[clamp(12px,2.2*var(--svh),24px)] lg:items-center lg:gap-[clamp(14px,2.2*var(--svh),22px)]">
           <p className="max-w-[42ch] text-balance text-[clamp(17px,1.35vw,20px)] font-light leading-[1.45] text-white/85 lg:max-w-[66ch]">
-            People leave and join the same fund every day, and both wait for it to open. Ebb lets them swap now, at full price. What no buyer takes, the fund pays for when it opens. In real BENJI orders, {market.overlapped} of {market.sellers} waiting sellers had a buyer waiting too.
+            Funds only pay you back in office hours. On Ebb, someone who wants your shares pays you right away. If nobody does, the fund still pays you when it opens.
           </p>
           <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1 max-sm:*:px-4">
             <Button href={links.testSale} arrow>
