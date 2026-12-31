@@ -9,3 +9,4 @@ dist/
 *.db-*
 *.tsbuildinfo
 test_snapshots/
+mutants.out*/

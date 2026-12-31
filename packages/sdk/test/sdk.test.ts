@@ -114,11 +114,12 @@ test("shares cashed in at one fund leave the same amount of another alone", () =
 });
 
 test("every listed fund has its own token and a line of demo buyers", async () => {
-  const { demoLines, Ebb } = await import("../src/index.ts");
+  const { demoLines, Ebb, QUIET_FUND } = await import("../src/index.ts");
   const { default: at } = await import("../src/deployment.json", { with: { type: "json" } });
   const { funds } = at as never as { funds: { code: string; token: string }[] };
   assert.deepEqual(funds.map((f) => f.code), Object.keys(demoLines));
   assert.equal(new Set(funds.map((f) => f.token)).size, funds.length);
+  assert.deepEqual(Object.keys(demoLines).filter((code) => !demoLines[code].investor), [QUIET_FUND], "one fund where only the fund pays the full price");
   for (const { code, token } of funds) {
     assert.equal(new Ebb(at as never, code).fund.token, token);
     assert.equal(new Ebb(at as never).codeOf(token), code);

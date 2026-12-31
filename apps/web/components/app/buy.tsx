@@ -92,7 +92,7 @@ export function Buy({ t }: { t: Trading }) {
   const wait = now === null ? 1 : waitDays(now);
   const bps = mode === "nav" ? 0 : Number(base);
   const amount = Number(text) || 0;
-  const error = !trading ? null : amount > ebb.usdc ? `You hold ${money(ebb.usdc)} USDC. Enter that or less.` : amount > 0 && amount < MIN_ORDER ? `The smallest order is ${MIN_ORDER} USDC.` : null;
+  const error = !trading || !ebb.counted ? null : amount > ebb.usdc ? `You hold ${money(ebb.usdc)} USDC. Enter that or less.` : amount > 0 && amount < MIN_ORDER ? `The smallest order is ${MIN_ORDER} USDC.` : null;
   const gets = amount > 0 && !error ? money(amount / NAV / (1 - bps / 10_000)) : "0";
   const bought = ebb.connected ? ebb.trades.filter((t) => t.side === "buy" && t.fund === code) : [];
 
@@ -117,7 +117,7 @@ export function Buy({ t }: { t: Trading }) {
         </>
       }
     >
-        <Swapped t={t} from="below"><AmountField id="usdc" label="You spend" value={text} onChange={change} invalid={!!error} token={<UsdcOn chain="stellar" />} balance={ebb.connected ? ebb.usdc : undefined} worth={`$${money(amount)}`} /></Swapped>
+        <Swapped t={t} from="below"><AmountField id="usdc" label="You spend" value={text} onChange={change} invalid={!!error} token={<UsdcOn chain="stellar" />} balance={ebb.counted ? ebb.usdc : undefined} worth={`$${money(amount)}`} /></Swapped>
         <Flip t={t} />
         <Swapped t={t} from="above"><OutBox label="You get once someone sells" amount={gets} worth={gets === "0" ? "$0.00" : `$${money(amount / (1 - bps / 10_000))}`} dim={gets === "0"} token={<FundPicker />} /></Swapped>
 
@@ -131,7 +131,7 @@ export function Buy({ t }: { t: Trading }) {
       <Reveal show={mode === "tide"} gap={4}><Segmented label="Discount you ask for" value={base} onChange={setBase} options={[{ value: "1", label: "0.01%" }, { value: "3", label: "0.03%" }, { value: "5", label: "0.05%" }]} /></Reveal>
 
       {trading ? (
-        <Action className={mainButton} aria-busy={act.busy} disabled={act.busy || !amount || !!error} onClick={submit}>
+        <Action className={mainButton} aria-busy={act.busy} disabled={act.busy || !ebb.counted || !amount || !!error} onClick={submit}>
           <Fresh text={act.busy ? waitingFor(ebb.wallet) : !amount ? "Enter an amount" : "Place buy order"} />
         </Action>
       ) : (

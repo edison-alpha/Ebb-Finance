@@ -1,5 +1,5 @@
 // Clicks through the whole app in a real browser, against testnet. Web and API have to be running.
-// Usage: node scripts/check-app.mjs [folder for screenshots]
+// Usage: node scripts/check-app.mjs [folder for screenshots]. EBB_ONLY=trade,live runs only those visitors.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
@@ -60,12 +60,33 @@ async function sellAway(page, button, shot, name) {
   await button("Review sale").click(long);
   await page.getByText("Circle’s delivery, at most").waitFor(long);
   await shot("2-review-away");
-  await button("Sell and send").click(long);
-  await page.getByText(`On its way to ${name}`).waitFor(long);
+  // The other visitors here take the same buyers. Whoever comes second is asked to look at the price again.
+  const travels = page.getByText(`On its way to ${name}`);
+  for (let tries = 0; tries < 4; tries++) {
+    await button("Sell and send").click(long);
+    await travels.or(button("Get a new price")).first().waitFor(long);
+    if (await travels.isVisible()) break;
+    await button("Get a new price").click();
+  }
+  await travels.waitFor(long);
   await shot("2-travels");
   await page.getByText(`Arrived on ${name}`, { exact: true }).waitFor({ timeout: 90_000 });
   await shot("2-arrived");
   say(`sold and paid out on ${name} with one signature`);
+}
+
+/** One payment to another network has a limit, and the form says so before the review. */
+async function tooMuch(page, button, shot, go) {
+  await go("/exit?amount=20000");
+  await button("Receive USDC on Stellar").click(long);
+  await page.getByRole("dialog").getByRole("button", { name: /^Base/ }).click();
+  await page.getByLabel("Your address on Base").fill(THERE);
+  await page.getByText(/one payment to another network can be at most/).waitFor(long);
+  if (await button("Review sale").isEnabled()) errors.push("a payment above the limit can be reviewed");
+  await shot("2-too-much-away");
+  await button(/^Sell [\d,]+ BENJI$/).click(long);
+  await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Review sale" && !b.disabled), null, long);
+  say("a payment above the limit is stopped before the review");
 }
 
 /** Sends 2 USDC on from a finished sale and waits until Circle has delivered it. */
@@ -128,7 +149,8 @@ async function trade({ page, shot, button, go }) {
   await menu.getByText("Refilled").waitFor(long);
   say("account menu copies and refills");
 
-  await go("/exit?amount=10000");
+  await tooMuch(page, button, shot, go);
+  await go("/exit?amount=9000");
   await sellAway(page, button, shot, "Arbitrum");
   await page.getByRole("link", { name: "See the receipt of the sale" }).click();
   await page.getByText(/USDC sent to Arbitrum, minus the fee/).waitFor(long);
@@ -138,7 +160,7 @@ async function trade({ page, shot, button, go }) {
   await button("Trade settings").click();
   await shot("2-settings");
   // A press anywhere else closes it too.
-  await page.getByText("You receive", { exact: true }).click();
+  await page.getByText("You receive", { exact: true }).click({ position: { x: 4, y: 4 } });
   await page.locator("#trade-settings").waitFor({ state: "detached" });
   await button("Review sale").click(long);
   await button("Confirm sale").click(long);
@@ -232,7 +254,7 @@ async function toTheFund({ page, shot, button, go }) {
   await button("Place sell order").click(long);
   await page.getByText("If nobody comes, the fund pays for it at").waitFor(long);
   await button("Done").click();
-  await page.getByText(/^Fund pays \w{3} \d\d:\d\d$/).last().waitFor(long);
+  await page.getByText(/^Fund pays in \d:\d\d$/).last().waitFor(long);
   await shot("9-waiting-fund");
   say("an order that ends at the fund is open");
   await go("/claims");
@@ -308,6 +330,7 @@ async function safety({ page, shot, button, go }) {
   await page.getByText("3 of 3 test keys signed").waitFor(long);
   await page.getByText(/^code [0-9a-f]{4}…[0-9a-f]{4}$/).first().waitFor(long);
   await page.getByText("Our server is up").waitFor(long);
+  await page.getByText(/Its reserve holds [\d,]+ USDC/).first().waitFor(long);
   await button("Copy the ebb_book address").click();
   await page.getByRole("button", { name: "ebb_book address copied" }).waitFor();
   await shot("6-proof");
@@ -368,12 +391,12 @@ async function live({ page, shot, button, go }) {
   await shot("8-live-empty");
   await page.unroute("**/api/orders");
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByText(/could (change hands|swap) this minute/).waitFor(long);
+  await page.getByText(/could (change hands|swap) this minute|had a buyer waiting too\.$/).first().waitFor(long);
   for (const size of ["Up to $1,000", "Any size", "Up to $10,000"]) await page.getByRole("button", { name: size, exact: true }).click();
   await page.getByText("Sold completely: 38").waitFor(long);
   await shot("8-live");
   await go("/home");
-  await page.getByText(/Right now .* waiting to leave BENJI/).waitFor(long);
+  await page.getByText(/(Right now .* waiting to leave|Nobody is waiting for the real) BENJI/).waitFor(long);
   await page.getByRole("link", { name: "See who is waiting" }).click();
   await page.waitForURL("**/live");
   say("the real BENJI line is read");
@@ -392,7 +415,8 @@ async function phone(page, shot, go, paths) {
   say(`phone widths checked: ${paths.join(" ")}`);
 }
 
-await Promise.all([visit(trade), visit(otherFund), visit(turning), visit(toTheFund), visit(lagging), visit(safety), visit(live)]);
+const only = process.env.EBB_ONLY?.split(",");
+await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live].filter((job) => !only || only.includes(job.name)).map(visit));
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

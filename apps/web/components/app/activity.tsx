@@ -10,7 +10,7 @@ import { ease } from "@/components/app/moves";
 import { networkOf, shortTo } from "@/components/app/payout";
 import { chainName } from "@/components/app/token";
 import { ChainIcon, FundToken } from "@/components/icons/brand";
-import { day, money, pctText, type Trade } from "@/lib/app/model";
+import { day, money, pctText, type Trade, tradeCost } from "@/lib/app/model";
 import { type Payout, useEbb } from "@/lib/app/store";
 
 export type Side = { icon: (size: number) => ReactNode; text: string; note?: string };
@@ -24,8 +24,8 @@ function ofTrade(t: Trade): Item {
   return {
     id: t.id, at: t.createdAt, type: t.side, tx: t.tx, also: "",
     icon: t.byFund ? <BankIcon size={18} variant="solid" /> : <CoinSwapIcon size={18} variant="solid" />,
-    title: t.byFund ? "Paid by the fund" : sold ? "Sold" : "Bought",
-    note: t.redeemed ? "Redeemed" : t.byFund || !t.bps ? "At full price" : sold ? `Cost ${pctText(t.bps)}` : `${pctText(t.bps)} off`,
+    title: t.byFund ? "Paid by the fund" : sold ? "Sold to buyers" : "Bought",
+    note: t.redeemed ? "Redeemed" : t.byFund ? "Full price, no fee" : sold ? `Cost ${money(tradeCost(t))} USDC (${pctText(t.bps)})` : t.bps ? `${pctText(t.bps)} off` : "At full price",
     tone: t.redeemed ? "text-good" : undefined,
     gave: sold ? shares : usdc(t.usdc),
     got: sold ? usdc(t.usdc) : shares,

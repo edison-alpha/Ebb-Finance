@@ -1,6 +1,6 @@
 "use client";
 
-import { type Attempt, arrivalUrl, attempt, codeHashes, type EbbError, lastReport, type NetworkId, networks } from "@ebb/sdk";
+import { type Attempt, arrivalUrl, attempt, codeHashes, type EbbError, lastReport, MAX_PAYOUT, type NetworkId, networks, payoutReserve } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
@@ -9,7 +9,9 @@ import { Action, Badge, Hash, Panel } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
 import { TideRim } from "@/components/motion/tide-edge";
 import { client, sayError, serverHealth } from "@/lib/app/store";
+import { money } from "@/lib/app/model";
 import { useNow } from "@/lib/app/use-now";
+import { links } from "@/lib/site";
 
 // One sale, line by line. Each line is a rule: the way it should be, and the way to spoil it.
 const lines: { kind: Attempt; label: string; good: string; bad: string }[] = [
@@ -24,12 +26,12 @@ const recorded: Partial<Record<string, string>> = Object.fromEntries(story.refus
 const { contracts: at, tokens, lab, funds, payout } = client.at;
 /** Our own test on 31 December 2026: six sales of 500 shares, each paid out on another network. */
 const arrivals: [NetworkId, string][] = [
-  ["base", "0x88389aadf6f35e334d3b063ad2423cfb2851f5fbb823946602bcd52894f4788b"],
-  ["ethereum", "0x206d4257474e8970ad08bd9cb2edd2aefb66b32bc75cff1c06501d7f6c9e8936"],
-  ["arbitrum", "0xe0d8c09207a00314f828995bf6de4f405acf4929a133a8e5f51d764b1cf2624b"],
-  ["optimism", "0x9905bbffe91fe055585e9363b6d13c8272c6749ebcf43ad7f55ec22c658b840e"],
-  ["polygon", "0xcb5780f77a66d09a47b09a0def11ada295ff1590fd5cd9129f667c39b18bb461"],
-  ["avalanche", "0x24a7ea96ba812e4cb07120c09149e15f69406a6c69eb16bb1f58c66340311d6e"],
+  ["base", "0x53bbb94250f65322eb67e5179d68a58fc1f40db43481b43dcb1a447de732307c"],
+  ["ethereum", "0xcc0283e90b01cc6a6de00ea64f54a6c0606b2943d791e5ae94d088f2b6edd04e"],
+  ["arbitrum", "0xd3833518275bd6d913c032b6745dd56a96fa9916f67973a5624d5265fbd7bae7"],
+  ["optimism", "0xd1ef276698960ae6edc76ed71ad2706f30891fb98a12cbc060a3c8cd2fa9b0d2"],
+  ["polygon", "0x4c2d92716c45a32aefcf4efe1a7534663a425189e74732706f89a20f9f0e2051"],
+  ["avalanche", "0x7293186da022389811df8dd8858bcf0b9f66642dfc911d9a40948d6a403c8ceb"],
 ];
 
 const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
@@ -57,6 +59,7 @@ function useLoaded<T>(read: () => Promise<T>): Loaded<T> {
 }
 const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(payout ? [payout.desk] : [])]);
 const readReport = () => lastReport(client);
+const readReserve = () => payoutReserve(client);
 
 /** What the live contract answered: a refusal, or that it could not be asked. */
 type Answer = { refusal: EbbError } | { failed: string };
@@ -213,6 +216,16 @@ function PriceSigners() {
   );
 }
 
+/** What is left for payouts on other networks, read from the token itself. */
+function Reserve() {
+  const { value, failed } = useLoaded(readReserve);
+  return (
+    <span className="tabular block pt-2">
+      {value === undefined ? (failed ? "We could not read its reserve." : "Reading its reserve…") : <>Its reserve holds <span className="font-medium text-text">{money(value, 0)} USDC</span> right now. The app sends at most {money(MAX_PAYOUT, 0)} at a time.</>}
+    </span>
+  );
+}
+
 /** What is real stands above the water. What we made up lies under it. */
 function Waterline() {
   const { value: code, failed } = useLoaded(readCode);
@@ -230,7 +243,9 @@ function Waterline() {
           <Piece name="nav_guard" id={at.guard} hash={hash(at.guard)}>The contract that checks a fund’s price before every sale. Each price source signs twice, and the second signature (ML-DSA-65) is made to withstand quantum computers.</Piece>
           {payout && (
             <Piece name="payout_desk" id={payout.desk} hash={hash(payout.desk)}>
-              The contract that sells and pays out on another network in one step, through CCTP, Circle’s own bridge. See our tests arrive:
+              The contract that sells and pays out on another network in one step, through CCTP, Circle’s own bridge.
+              <Reserve />
+              <span className="block pt-2">See our tests arrive:</span>
               <span className="flex flex-wrap gap-x-4 pt-1">
                 {arrivals.map(([network, hash]) => (
                   <a key={network} href={arrivalUrl(network, hash)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-link underline underline-offset-3"><ChainIcon name={network} size={16} />{networks[network].name}</a>
@@ -304,11 +319,34 @@ const FullRun = () => (
   </Panel>
 );
 
+/** The two questions a fund manager would ask first. */
+const RealFund = () => (
+  <Panel className="sm:!p-8">
+    <h2 id="real-fund" className="display scroll-mt-28 text-[clamp(28px,3vw,38px)]">With a real fund</h2>
+    <p className="max-w-[66ch] pt-2 text-[15px] text-muted">This part is a design, not something we have today. No issuer has agreed to it yet.</p>
+    <div className="grid gap-x-12 gap-y-7 pt-6 text-[15px] leading-[1.55] lg:grid-cols-2">
+      <section>
+        <h3 className="pb-2 text-[17px] font-medium">Who pays when no buyer comes?</h3>
+        <p>The fund itself, through its normal redemption. The issuer or its transfer agent would have to approve Ebb’s contract as a holder that may hand shares back for the seller. The time in the app would then follow the fund’s own schedule, usually the next business day. Our test fund pays at once.</p>
+        <p className="pt-3 text-muted">
+          Finding the other side is left to others. The prospectus says: “…neither the Fund nor its transfer agent will play any role in connecting transferors and transferees.”{" "}
+          <a href={links.benjiProspectus} target="_blank" rel="noreferrer" className="relative text-link underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">BENJI prospectus, 1 August 2026</a>
+        </p>
+      </section>
+      <section>
+        <h3 className="pb-2 text-[17px] font-medium">Who fills the reserve for other networks?</h3>
+        <p>Nobody, because there would be none. Buyers would pay in Circle’s own USDC, so the money from the sale is what gets burned and sent on. The reserve exists only on testnet, where buyers pay in our own test dollars and Circle’s bridge does not take those.</p>
+      </section>
+    </div>
+  </Panel>
+);
+
 export default function ProofPage() {
   return (
     <div className="flex w-full flex-col gap-5">
       <BadSale />
       <Waterline />
+      <RealFund />
       <FullRun />
     </div>
   );

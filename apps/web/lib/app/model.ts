@@ -98,6 +98,16 @@ export function sharesFor(usdc: number, bids: Bid[], wait: number) {
   return shares;
 }
 
+/** What a sale costs: all that is given up of the part that finds a buyer, and the most Circle may keep for a delivery. */
+export const saleCost = (q: Pick<Quote, "gross" | "short" | "out">, delivery = 0) => q.gross - q.short - q.out + delivery;
+
+/** What a full-price order costs: Ebb's fee on what a buyer takes. For what the fund pays there is none.
+ *  `metNow` is the part that sells at once. With a fund behind the order, only that part is sure to go to a buyer. */
+export const orderCost = (shares: number, metNow: number, toFund: boolean) => ((toFund ? Math.min(shares, metNow) : shares) * NAV * FEE_BPS) / 10_000;
+
+/** What a finished sale cost. */
+export const tradeCost = (t: { side: "sell" | "buy"; shares: number; usdc: number }) => (t.side === "sell" ? Math.max(0, t.shares * NAV - t.usdc) : 0);
+
 /** Something the visitor left standing. The money or shares stay in their wallet. */
 export type Order = {
   id: string;
@@ -128,6 +138,11 @@ export const when = (ms: number) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms) + " WIB";
 /** Day and time, for example "Mon 09:00". */
 export const moment = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms).replace(",", "");
+/** What is left of a wait under an hour, for example "1:43". */
+export const countdown = (ms: number) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
 /** The time of day, for example "09:00". */
 export const clockTime = (ms: number) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms);
 export const day = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(ms);

@@ -1,6 +1,7 @@
-import { type BidRow, demoLines, type Ebb, EbbError, keySigner, MAIN_FUND, toUnits } from "@ebb/sdk";
+import { type BidRow, demoLines, type Ebb, EbbError, keySigner, MAIN_FUND, payoutReserve, toUnits } from "@ebb/sdk";
 import { navKeys, type Role, secretOf } from "./keys.ts";
 import { lastClose, publishNav } from "./nav.ts";
+import { LOW, refill } from "./reserve.ts";
 import type { Store } from "./store.ts";
 
 /** The demo's own buyers, so a visitor always finds somebody in line. */
@@ -16,7 +17,10 @@ export class Keeper {
   private queue: Promise<unknown> = Promise.resolve();
   private reading?: Promise<void>;
   private round?: Promise<void>;
+  private filling?: Promise<void>;
   problems: Record<string, string> = {};
+  /** Circle's USDC that is left for payouts on other networks. */
+  reserve?: { usdc: number; low: boolean; at: number };
   lastRun = 0;
 
   constructor(ebb: Ebb, store: Store) {
@@ -64,13 +68,17 @@ export class Keeper {
       const want = demoLines[ebb.fund.code][role];
       const signer = this.signer(role);
       const mine = bids.filter((b) => b.owner === signer.address);
+      if (!want) {
+        for (const old of mine) await ebb.cancelBid(signer, old.id);
+        continue;
+      }
       const good = (b: BidRow) => b.usdc >= want.usdc * 0.8 && b.expiresAt - Date.now() > DAY;
       if (mine.some(good)) continue;
       for (const old of mine) await ebb.cancelBid(signer, old.id);
       const { usdc, shares } = await ebb.holdings(signer.address);
       if (shares[ebb.fund.code] === null) await ebb.openAccount(signer);
       // One wallet stands behind its bids in every fund.
-      const all = this.ebbs.reduce((sum, e) => sum + demoLines[e.fund.code][role].usdc, 0);
+      const all = this.ebbs.reduce((sum, e) => sum + (demoLines[e.fund.code][role]?.usdc ?? 0), 0);
       if (usdc < all * 2) {
         await ebb.act("issuer", "grant", { to: signer.address, shares: 0n, usdc: toUnits(all * 20) }, this.signer("admin"));
       }
@@ -97,6 +105,29 @@ export class Keeper {
     const bid = bids.find((b) => b.base === 0 && b.rate === 0 && b.usdc >= 1);
     const ask = bid && asks.find((a) => a.shares >= 1 && a.owner !== bid.owner);
     if (bid && ask) await ebb.cross(this.signer("admin"), ask.id, bid.id);
+  }
+
+  /** Looks at the reserve for payouts, and tops it up from new accounts. It uses none of the demo accounts, so it runs beside the other jobs. */
+  topUp = () => (this.filling ??= this.fillReserve().finally(() => (this.filling = undefined)));
+
+  private async fillReserve() {
+    if (!this.ebb.at.payout) return;
+    try {
+      await this.lookAtReserve();
+      const { asked, failed } = await refill(this.ebb, 3);
+      if (asked) await this.lookAtReserve();
+      if (failed.length) throw new Error(`${failed.length} of ${asked} refills failed: ${failed[0]}`);
+      delete this.problems.reserve;
+    } catch (e) {
+      this.problems.reserve = e instanceof Error ? e.message : String(e);
+      console.error(new Date().toISOString(), "reserve", e);
+    }
+  }
+
+  private async lookAtReserve() {
+    const usdc = await payoutReserve(this.ebb);
+    this.reserve = { usdc, low: usdc < LOW, at: Date.now() };
+    if (this.reserve.low) console.warn(new Date().toISOString(), `reserve is low: ${usdc} USDC`);
   }
 
   /** Every job runs, whatever happens to the others. A visitor who asks for something gets their turn between two jobs. */

@@ -3,8 +3,8 @@
 import type { FundOrder } from "@ebb/sdk/orders";
 import Link from "next/link";
 import { useState } from "react";
-import { Action, Panel, Segmented } from "@/components/app/ui";
-import { money } from "@/lib/app/model";
+import { Action, Panel, Segmented, Skeleton } from "@/components/app/ui";
+import { MIN_ORDER, money } from "@/lib/app/model";
 import { client } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 import { links, market, replay } from "@/lib/site";
@@ -17,6 +17,8 @@ const waiting = (since: number, now: number) => {
 };
 const total = (orders: FundOrder[]) => orders.reduce((sum, o) => sum + (o.amount ?? 0), 0);
 const SHOWN = 8;
+/** What a new account holds, so nobody is sent to an amount they cannot sell. */
+const MOST = 250_000;
 
 /** One side of the closed door. The bars grow away from the middle, where both sides would meet. */
 function Side({ title, orders, most, now, leaving }: { title: string; orders: FundOrder[]; most: number; now: number; leaving?: boolean }) {
@@ -24,7 +26,7 @@ function Side({ title, orders, most, now, leaving }: { title: string; orders: Fu
     <section className="min-w-0">
       <div className={`flex flex-wrap items-baseline justify-between gap-x-4 border-b border-white/25 pb-3 ${leaving ? "" : "md:flex-row-reverse"}`}>
         <h2 className="text-[17px] font-medium">{title}</h2>
-        <p className="tabular text-[15px] text-white/85">{orders.length} waiting, ${money(total(orders), 0)}</p>
+        <p className="tabular text-[15px] text-white/85">{orders.length > 0 && `${orders.length} waiting, $${money(total(orders), 0)}`}</p>
       </div>
       {orders.length === 0 ? (
         <p className="py-5 text-[15px] text-white/85">Nobody at this moment.</p>
@@ -57,12 +59,21 @@ function Now() {
   const now = useNow();
   const most = line ? Math.max(1, ...[...line.sellers, ...line.buyers].map((o) => o.amount ?? 0)) : 1;
   const ready = line && now !== null;
+  const orders = line ? [...line.sellers, ...line.buyers] : [];
+  const swap = line ? Math.min(MOST, Math.round(line.couldSwap)) : 0;
 
   return (
     <div className="grain relative isolate overflow-hidden rounded-[28px] bg-ultra text-white">
       <div className="relative flex flex-col gap-8 p-5 sm:p-8 lg:p-10">
         <header className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
-          <h1 className="display max-w-[14ch] text-[clamp(38px,4.8vw,62px)]">Who is waiting for BENJI right now</h1>
+          <div>
+            <h1 className="display max-w-[14ch] text-[clamp(38px,4.8vw,62px)]">Who is waiting for BENJI right now</h1>
+            {!failed || ready ? (
+              <p aria-live="polite" className="tabular min-h-[30px] pt-4 text-[20px] font-medium tracking-[-0.02em]">
+                {ready ? orders.length === 0 ? "Nobody is waiting on Stellar mainnet at this moment" : `${orders.length} ${orders.length === 1 ? "order" : "orders"} worth $${money(total(orders), 0)} on Stellar mainnet` : <Skeleton className="h-5 w-[300px]" />}
+              </p>
+            ) : null}
+          </div>
           <p className="max-w-[52ch] text-[16px] leading-[1.5] text-white/85">
             BENJI is Franklin Templeton’s fund on Stellar. These are real orders on the main network, not ours. Each one waits for the fund, although there may be someone on the other side.
           </p>
@@ -82,18 +93,25 @@ function Now() {
 
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-t border-white/25 pt-6">
           <div className="min-h-[92px]" aria-live="polite">
-            {ready && (
+            {/* With nobody in line, the last few days say more than a zero. */}
+            {ready && orders.length === 0 && line.recent.sellers > 0 && (
+              <>
+                <p className="tabular text-[clamp(40px,4.4vw,56px)] font-light leading-none tracking-[-0.04em]">{line.recent.met} of {line.recent.sellers}</p>
+                <p className="max-w-[48ch] pt-2 text-[15px] text-white/85">sellers who had to wait in the last five days had a buyer waiting too.</p>
+              </>
+            )}
+            {ready && orders.length > 0 && (
               <>
                 <p className="tabular text-[clamp(40px,4.4vw,56px)] font-light leading-none tracking-[-0.04em]">${money(line.couldSwap, 0)}</p>
                 <p className="max-w-[48ch] pt-2 text-[15px] text-white/85">
-                  {line.couldSwap > 0 ? "could change hands this minute at the full price, if they could meet" : "could swap this minute. One of the two sides is empty."}
-                  {line.recent.sellers > 0 && `. In the last five days, ${line.recent.met} of ${line.recent.sellers} waiting sellers had a buyer waiting too.`}
+                  {line.couldSwap > 0 ? "could change hands this minute at the full price, if they could meet" : "could swap this minute, because one of the two sides is empty"}
+                  {line.recent.sellers > 0 ? `. In the last five days, ${line.recent.met} of ${line.recent.sellers} waiting sellers had a buyer waiting too.` : "."}
                 </p>
               </>
             )}
           </div>
-          <Link href="/exit?amount=10000" className="btn btn-brand inline-flex min-h-12 items-center justify-center rounded-[14px] bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-hover">
-            Make this swap on testnet
+          <Link href={`/exit?amount=${swap >= MIN_ORDER ? swap : 10_000}`} className="btn btn-brand inline-flex min-h-12 items-center justify-center rounded-[14px] bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-hover">
+            {swap >= MIN_ORDER ? `Make this $${money(swap, 0)} swap on testnet` : "Make a swap on testnet"}
           </Link>
         </div>
         {ready && failed && <p role="status" className="text-[14px] text-white/85">The last update failed. This is how it looked {waiting(line.readAt, now)} ago.</p>}

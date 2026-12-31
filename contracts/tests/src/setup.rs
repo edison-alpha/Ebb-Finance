@@ -15,7 +15,7 @@ use soroban_sdk::{
 pub const HOUR: u64 = 3_600;
 /// Friday 1 January 2027, 17:00 WIB: the issuer closes and publishes a price.
 pub const FRIDAY_CLOSE: u64 = 1_798_797_600;
-/// Saturday 02:00 WIB, the example in the PRD.
+/// Saturday 02:00 WIB, in the middle of the longest wait.
 pub const SATURDAY: u64 = FRIDAY_CLOSE + 9 * HOUR;
 /// Monday 08:00 WIB, an hour before the issuer opens.
 pub const MONDAY: u64 = FRIDAY_CLOSE + 63 * HOUR;

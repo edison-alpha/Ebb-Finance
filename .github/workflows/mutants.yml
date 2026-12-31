@@ -1,0 +1,46 @@
+name: Mutants
+
+# Breaks the contracts in hundreds of places and checks that a test notices. Too slow for every push.
+on:
+  schedule:
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants@27.1.0
+      # 2 means that some were not caught. The next job decides whether that is too many.
+      - run: cargo mutants -p ebb-book -p payout-desk -j 2 --shard ${{ matrix.shard }}/8 || [ $? -eq 2 ] || [ $? -eq 3 ]
+        working-directory: contracts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: contracts/mutants.out/*.txt
+
+  score:
+    needs: mutants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v4
+        with:
+          path: found
+      - run: set -o pipefail; node contracts/mutants.mjs found | tee "$GITHUB_STEP_SUMMARY"
+        shell: bash

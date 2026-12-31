@@ -34,8 +34,13 @@ export function Panel({ className = "", children }: { className?: string; childr
   return <section className={`rounded-card border border-line bg-card p-4 sm:p-6 ${className}`}>{children}</section>;
 }
 
+/** Holds the place of a figure that is still being read, so nobody takes a zero for an answer. */
+export const Skeleton = ({ className = "h-[0.8em] w-[4em]" }: { className?: string }) => (
+  <span role="status" className={`inline-block max-w-full animate-pulse rounded-[8px] bg-white/14 align-middle ${className}`}><span className="sr-only">Loading</span></span>
+);
+
 /** A few large numbers side by side on ultramarine, split by hairlines. */
-export function Figures({ items }: { items: [label: string, value: string][] }) {
+export function Figures({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
     <dl className="tabular grid grid-cols-2 items-end gap-x-5 gap-y-4 sm:flex sm:gap-0 sm:divide-x sm:divide-white/25">
       {items.map(([label, value]) => (

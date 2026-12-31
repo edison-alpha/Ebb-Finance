@@ -1,5 +1,6 @@
 //! The same promises, checked against many different inputs. Every case is a test of its own, so a
 //! failure names the input that broke it.
+use crate::funds::more;
 use crate::setup::*;
 use ebb_book::{discount, Book, FEE_DIVISOR, MAX_FILLS, MAX_ORDERS, MAX_PER_OWNER};
 use ebb_types::{Error, ONE, UNIT, YEAR};
@@ -178,6 +179,100 @@ each! { random_market:
     m180 m181 m182 m183 m184 m185 m186 m187 m188 m189 m190 m191 m192 m193 m194 m195 m196 m197 m198 m199
 }
 
+/// The same with a fund that takes shares back. No money or share may appear or vanish, whoever
+/// ends up paying, and no seller may get less than they agreed to.
+fn market_with_a_fund(seed: u64) {
+    let mut m = more();
+    m.w.lxf = soroban_sdk::token::TokenClient::new(&m.w.env, &m.a.address);
+    let (w, door) = (&m.w, &m.funds.address);
+    let fund = &w.lxf.address;
+    let mut dice = Dice(seed ^ 0xca54);
+    let people: [Address; 6] = core::array::from_fn(|_| m.visitor());
+    let wallets = || people.each_ref().map(|p| w.holds(p));
+    // Every dollar there is, and every share that was not handed back.
+    let all = || {
+        let (shares, usdc) = wallets().iter().fold(w.ebb_holds(), |s, h| (s.0 + h.0, s.1 + h.1));
+        (shares, usdc + w.usdc.balance(&w.treasury) + w.usdc.balance(door))
+    };
+    let start = all();
+    let (mut now, mut seq, mut nav, mut handed_back) = (SATURDAY, 1, UNIT, 0);
+
+    for step in 0..30 {
+        let (before, book, fees) = (wallets(), w.book.book(fund), w.usdc.balance(&w.treasury));
+        let i = dice.below(6) as usize;
+        let who = &people[i];
+        let some_bid = (!book.bids.is_empty()).then(|| book.bids.get_unchecked(dice.below(book.bids.len() as u64) as u32).bid);
+        let some_ask = (!book.asks.is_empty()).then(|| book.asks.get_unchecked(dice.below(book.asks.len() as u64) as u32).ask);
+        let done = match dice.below(12) {
+            0..=1 => {
+                let (base, rate) = if dice.below(2) == 0 { (0, 0) } else { (dice.below(50) as u32, dice.below(900) as u32) };
+                w.try_bid(who, dice.amount(units(4_000)), base, rate).map(|_| ())
+            }
+            2..=4 => {
+                let shares = dice.amount(units(6_000));
+                let until = now + 1 + dice.below(24) * HOUR;
+                let sum = w.lxf.allowance(who, &w.book.address) + shares;
+                said(w.book.try_place_ask(who, fund, &shares, &until, &(dice.below(4) > 0), &w.allow(sum))).map(|_| ())
+            }
+            5..=6 => {
+                let shares = dice.amount(units(5_000));
+                // Around what the sale is worth, so the limit decides about half of them.
+                let least = shares * nav / UNIT * (9_900 + dice.below(120) as i128) / 10_000;
+                let quote = said(w.book.try_quote(fund, &shares, &Some(who.clone())));
+                let sold = w.try_exit(who, shares, least);
+                match (&sold, &quote) {
+                    (Ok(_), _) => assert!(w.usdc.balance(who) - before[i].1 >= least, "step {step}: less than the seller agreed to"),
+                    (Err(Error::Slippage), Ok(q)) => assert!(q.out < least, "step {step}: refused a good price"),
+                    _ => {}
+                }
+                sold.map(|_| ())
+            }
+            7 => match (some_ask, some_bid) {
+                (Some(a), Some(b)) => said(w.book.try_cross(fund, &a.id, &b.id)).map(|_| ()),
+                _ => continue,
+            },
+            8..=10 => match some_ask {
+                Some(a) => {
+                    let paid = said(w.book.try_cash_in(fund, &a.id));
+                    match paid {
+                        Ok(usdc) => {
+                            assert!(a.to_fund && a.expires_at <= now, "step {step}: the fund was asked too early");
+                            let s = people.iter().position(|p| *p == a.owner).unwrap();
+                            let shares = before[s].0 - w.lxf.balance(&a.owner);
+                            assert!(shares > 0 && shares <= a.left);
+                            assert_eq!((usdc, w.usdc.balance(&a.owner) - before[s].1), (shares * nav / UNIT, shares * nav / UNIT), "step {step}: not the full price");
+                            assert_eq!(w.usdc.balance(&w.treasury), fees, "step {step}: Ebb took a fee for what the fund paid");
+                            handed_back += shares;
+                        }
+                        Err(Error::StillGood) => assert!(a.expires_at > now),
+                        Err(_) => {}
+                    }
+                    paid.map(|_| ())
+                }
+                None => continue,
+            },
+            _ => {
+                now += 1 + dice.below(12) * HOUR;
+                w.at(now);
+                nav += nav * (dice.below(201) as i128 - 100) / 10_000;
+                seq += 1;
+                w.publish(seq, now, nav);
+                Ok(())
+            }
+        };
+        assert_eq!(all(), (start.0 - handed_back, start.1), "step {step}: money or shares appeared or vanished");
+        assert_eq!(w.ebb_holds(), (0, 0), "step {step}: Ebb kept something");
+        if done.is_err() {
+            assert_eq!((before, book), (wallets(), w.book.book(fund)), "step {step}: a refused call changed something");
+        }
+    }
+}
+each! { market_with_a_fund:
+    f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14 f15 f16 f17 f18 f19
+    f20 f21 f22 f23 f24 f25 f26 f27 f28 f29 f30 f31 f32 f33 f34 f35 f36 f37 f38 f39
+    f40 f41 f42 f43 f44 f45 f46 f47 f48 f49 f50 f51 f52 f53 f54 f55 f56 f57 f58 f59
+}
+
 /// The discount is the exact one, rounded up by less than the smallest step there is.
 fn exact_discount(n: u64) {
     let mut dice = Dice(n);
@@ -194,7 +289,7 @@ each! { exact_discount:
     d20 d21 d22 d23 d24 d25 d26 d27 d28 d29 d30 d31 d32 d33 d34 d35 d36 d37 d38 d39
 }
 
-/// Is the issuer in the office? Written from the PRD, apart from the contract's own way.
+/// Is the issuer in the office? Written from the office hours alone, apart from the contract's own way.
 fn office_is_open(time: u64) -> bool {
     let local = time + 7 * HOUR;
     let monday_based = (local / 86_400 + 3) % 7;
