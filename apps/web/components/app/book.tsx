@@ -23,7 +23,8 @@ const mine = (orders: Order[], fund: string): Bid[] =>
 /** Everyone buying the picked fund right now, cheapest for the seller first. */
 export function Book({ wait }: { wait: number }) {
   const ebb = useEbb();
-  const all = ranked([...ebb.bids, ...mine(ebb.orders, ebb.fund.code)], wait);
+  // What is left of a nearly filled order is not worth a line.
+  const all = ranked([...ebb.bids.filter((b) => b.usdc >= 1), ...mine(ebb.orders, ebb.fund.code)], wait);
   const most = Math.max(...all.map((b) => b.usdc), 1);
   const tones = toned(all.map((b) => bidBps(b, wait)));
 
