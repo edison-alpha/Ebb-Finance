@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import type { SceneFactory } from "../scene-canvas";
-import { createRenderer } from "./coin";
 
 /** The page writes these; the water follows at its own pace. */
 export type TankLive = {
@@ -210,9 +209,13 @@ const fragment = `
   }`;
 
 const createTank: SceneFactory<TankLive> = async (canvas, live) => {
-  const renderer = createRenderer(canvas);
+  // Without a graphics card the processor would have to draw this, and the whole page would stall. The still tank stays then.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, failIfMajorPerformanceCaveat: true });
   // Soft water gains nothing from more pixels than this, and it would only cost battery.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  let sharp = Math.min(devicePixelRatio, 1.5);
+  let slow = 0;
+  let box = [1, 1];
+  renderer.setPixelRatio(sharp);
   const drops = Array.from({ length: DROPS }, () => new THREE.Vector3(0, 0, -100));
   const bubbles = Array.from({ length: BUBBLES }, () => new THREE.Vector3(0, 0, 0));
   const fish = Array.from({ length: FISH }, () => new THREE.Vector4(9, 0.4, 0.07, 1));
@@ -241,12 +244,21 @@ const createTank: SceneFactory<TankLive> = async (canvas, live) => {
 
   return {
     resize(width, height) {
+      box = [width, height];
       renderer.setSize(width, height, false);
       uniforms.aspect.value = width / height / 2;
     },
     frame(time, delta) {
       const { aspect, full, low, tilt, stir } = uniforms;
       uniforms.time.value = time;
+      // A card that cannot keep up gets fewer pixels to draw.
+      slow = Math.max(0, slow + (delta > 0.032 ? 1 : -0.5));
+      if (slow > 24 && sharp > 0.5) {
+        slow = 0;
+        sharp = Math.max(0.5, sharp * 0.65);
+        renderer.setPixelRatio(sharp);
+        renderer.setSize(box[0], box[1], false);
+      }
       // Water has weight: it runs past its level a little and settles.
       speed += ((live.full - full.value) * 16 - speed * 5.2) * delta;
       full.value = Math.max(0, full.value + speed * delta);
