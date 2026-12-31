@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { Logo } from "@/components/ui/primitives";
 import { gsap, MOTION_OK, SplitText, useGSAP } from "@/lib/gsap";
@@ -7,6 +8,8 @@ import { footerLinks, stage } from "@/lib/site";
 
 export function SiteFooter() {
   const ref = useRef<HTMLElement>(null);
+  /** The sections it links to are on the landing page. */
+  const home = usePathname() === "/" ? "" : "/";
 
   useGSAP(
     () => {
@@ -82,7 +85,7 @@ export function SiteFooter() {
                   {column.items.map((item) => (
                     <li key={item.label}>
                       <a
-                        href={item.href}
+                        href={item.href.startsWith("#") ? home + item.href : item.href}
                         {...(item.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
                         className="inline-flex min-h-11 items-center text-[15px] text-white/90 transition-colors hover:text-aqua"
                       >

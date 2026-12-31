@@ -20,6 +20,7 @@ export const links = {
   allFunds: "/funds",
   buy: "/earn",
   proof: "/proof",
+  docs: "https://github.com/edison-alpha/Ebb-Finance/blob/main/README.md",
   live: "/live",
   source: "https://github.com/edison-alpha/Ebb-Finance",
   robot: "https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml",
@@ -32,7 +33,7 @@ export const links = {
   contract: onExplorer(deployment.contracts.book),
   sdfReport: "https://stellar.org/blog/foundation-news/q3-2026-the-rail-put-to-work",
   benjiProspectus: "https://www.franklintempleton.com/forms-literature/download-preview/9001-P",
-  brandKit: "/icons/ebb-mark.svg",
+  brandKit: "/brand",
 } as const;
 
 /** What the product is today. */
@@ -73,7 +74,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
     items: [
       { label: "Testnet explorer", href: links.explorer },
       { label: "Stellar Discord", href: links.discord },
-      { label: "Ebb logo", href: links.brandKit },
+      { label: "Brand kit", href: links.brandKit },
     ],
   },
 ];

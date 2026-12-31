@@ -7,12 +7,13 @@
     "build": "next build",
     "start": "next start -p 4000",
     "typecheck": "tsc --noEmit",
-    "art": "node scripts/process-art.mjs"
+    "art": "node scripts/process-art.mjs",
+    "brand": "node scripts/brand-kit.mjs"
   },
   "dependencies": {
     "@albedo-link/intent": "^0.13.0",
-    "@ebb/sdk": "*",
     "@creit.tech/xbull-wallet-connect": "^0.4.0",
+    "@ebb/sdk": "*",
     "@gsap/react": "^2.1.2",
     "@lobstrco/signer-extension-api": "^3.0.0",
     "@moebicon/pro": "file:vendor/moebicon-pro-0.4.3.tgz",
@@ -32,6 +33,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
+    "fflate": "^0.8.4",
     "playwright-core": "^1.66.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
