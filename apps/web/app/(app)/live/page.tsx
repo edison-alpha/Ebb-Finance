@@ -92,7 +92,7 @@ function Now() {
               </>
             )}
           </div>
-          <Link href="/exit?amount=10000" className="btn btn-white inline-flex min-h-12 items-center justify-center rounded-[14px] bg-white px-5 text-[15px] font-medium text-brand hover:bg-[#e8e6ff]">
+          <Link href="/exit?amount=10000" className="btn btn-brand inline-flex min-h-12 items-center justify-center rounded-[14px] bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-hover">
             Make this swap on testnet
           </Link>
         </div>
@@ -104,8 +104,8 @@ function Now() {
 
 const marks = {
   full: "bg-brand",
-  part: "border border-brand bg-brand/25",
-  none: "border border-[#8a88a8]",
+  part: "border border-link bg-brand/25",
+  none: "border border-[#7a7a7a]",
 };
 
 /** One mark for each seller who had to wait, by how much of the sale would have found a buyer. */
@@ -153,9 +153,9 @@ function Replay() {
           <p className="text-muted">This is a replay of one fund up to 30 December 2026. It assumes that everyone waiting would have used Ebb, that the fund allowed it, and that buyers had their dollars ready.</p>
           <p className="border-t border-line pt-4 text-muted">
             The fund itself does not help them meet: “…neither the Fund nor its transfer agent will play any role in connecting transferors and transferees.”{" "}
-            <a href={links.benjiProspectus} target="_blank" rel="noreferrer" className="relative text-brand underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">BENJI prospectus, 1 August 2026</a>
+            <a href={links.benjiProspectus} target="_blank" rel="noreferrer" className="relative text-link underline underline-offset-3 after:absolute after:-inset-y-3 after:inset-x-0">BENJI prospectus, 1 August 2026</a>
           </p>
-          <a href={links.evidence} target="_blank" rel="noreferrer" className="flex min-h-11 items-center self-start text-brand underline underline-offset-4">Run the replay yourself</a>
+          <a href={links.evidence} target="_blank" rel="noreferrer" className="flex min-h-11 items-center self-start text-link underline underline-offset-4">Run the replay yourself</a>
         </div>
       </div>
     </Panel>
@@ -172,8 +172,8 @@ const Meeting = () => (
       </p>
     </div>
     <div className="flex flex-wrap gap-x-6">
-      <Link href="/earn" className="flex min-h-11 items-center text-[15px] font-medium text-brand hover:underline">Join the buyers</Link>
-      <a href={client.contractUrl(client.at.contracts.book)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[15px] font-medium text-brand hover:underline">Open the contract</a>
+      <Link href="/earn" className="flex min-h-11 items-center text-[15px] font-medium text-link hover:underline">Join the buyers</Link>
+      <a href={client.contractUrl(client.at.contracts.book)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[15px] font-medium text-link hover:underline">Open the contract</a>
     </div>
   </Panel>
 );

@@ -9,7 +9,7 @@ export const MAX_FILLS = 4;
 /** The smallest order the contract takes, in shares or USDC. */
 export const MIN_ORDER = 10;
 /** How the account button looks at the end of the sell and buy forms. */
-export const openButton = "btn btn-brand inline-flex min-h-[54px] items-center justify-center rounded-control bg-brand px-5 text-[16px] font-medium text-white hover:bg-ultra disabled:opacity-45";
+export const openButton = "btn btn-brand inline-flex min-h-[54px] items-center justify-center rounded-control bg-brand px-5 text-[16px] font-medium text-white hover:bg-brand-hover disabled:opacity-45";
 
 /** A standing offer to buy. Its discount is a fixed part plus a yearly rate over the wait. */
 export type Bid = {
@@ -128,6 +128,8 @@ export const when = (ms: number) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms) + " WIB";
 /** Day and time, for example "Mon 09:00". */
 export const moment = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms).replace(",", "");
+/** The time of day, for example "09:00". */
+export const clockTime = (ms: number) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(ms);
 export const day = (ms: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(ms);
 
 /** What the buyers of a quote take off, without the Ebb fee. */

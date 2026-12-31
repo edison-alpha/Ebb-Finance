@@ -4,7 +4,8 @@ import { delivery, type Deployment, type Destination, Ebb, EbbError, type EbbEve
 import deployment from "@ebb/sdk/deployment.json";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Bid, Order, Trade } from "./model";
-import { type Wallet, walletSigner } from "./wallets";
+import { clearToast, toast } from "./toast";
+import { letGo, type Wallet, walletSigner } from "./wallets";
 
 /** The contracts on the test network. */
 export const client = new Ebb(deployment as Deployment);
@@ -83,12 +84,20 @@ async function api<T>(path: string, body?: object): Promise<T> {
 }
 
 /** How our own server is doing. Trading does not depend on it. */
-export const serverHealth = () => api<{ ok: boolean }>("/health");
+export const serverHealth = () => api<{ ok: boolean; book: string }>("/health");
+
+/** During an update our server can still follow the contract from before. It then knows none of the orders here. */
+let checked: { at: number; same: Promise<boolean> } | undefined;
+function sameContract() {
+  if (!checked || Date.now() - checked.at > 60_000) checked = { at: Date.now(), same: serverHealth().then((h) => h.book === client.at.contracts.book) };
+  return checked.same;
+}
 
 // Without our API the history still comes straight from the network, which keeps about a week of it.
 let kept: { events: EbbEvent[]; cursor?: string } = { events: [] };
 async function history(who: string): Promise<Trade[]> {
   try {
+    if (!(await sameContract())) throw new Error("another contract");
     return await api<Trade[]>(`/trades?account=${who}`);
   } catch {
     const { events, cursor } = await client.events(kept.cursor);
@@ -167,17 +176,20 @@ export function useEbb() {
 /** What a button says while the network settles something. */
 export const waitingFor = (wallet?: Wallet) => (wallet ? `Approve it in ${wallet.name}…` : "Settling on Stellar…");
 
-/** Runs one action at a time for a component, and keeps what it has to show meanwhile. */
-export function useAct() {
+/** Runs one action at a time for a component, and keeps what it has to show meanwhile.
+ *  With `toasts`, a failure is said in the corner of the window. In a dialog that would be behind it. */
+export function useAct({ toasts = false } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async (job: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
+    clearToast();
     try {
       await job();
     } catch (e) {
-      setError(sayError(e));
+      if (toasts) toast("bad", sayError(e));
+      else setError(sayError(e));
     } finally {
       setBusy(false);
     }
@@ -214,6 +226,12 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session) save(SESSION, session);
   }, [session]);
+  // Connecting or disconnecting counts for every open tab.
+  useEffect(() => {
+    const other = (e: StorageEvent) => e.key === SESSION && setSession(load(SESSION, nobody));
+    addEventListener("storage", other);
+    return () => removeEventListener("storage", other);
+  }, []);
 
   const read = useCallback(async (who: string | null, onlyPicked: boolean) => {
     const mine = ++turn.current;
@@ -377,6 +395,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       setup.current++;
       setStep(null);
       setProblem(null);
+      if (session?.wallet) letGo(session.wallet);
       patch({ on: false, wallet: undefined });
     },
     fill: () =>
@@ -427,6 +446,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       await settled();
     },
     meet: async (order) => {
+      if (!(await sameContract())) throw new EbbError("Our test server is being updated, so it can’t fill this order yet. Your order stays open.", "api");
       const settled = settling();
       const { tx } = await api<{ tx: string }>("/demo/meet", { side: order.side, id: order.id, fund: order.fund }).catch(async (e) => {
         await refresh(address);

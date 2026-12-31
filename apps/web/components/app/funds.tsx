@@ -1,60 +1,56 @@
 "use client";
 
 import { demoLines } from "@ebb/sdk/funds";
-import { ChainIcon, FundToken } from "@/components/icons/brand";
+import { Pill } from "@/components/app/moves";
+import { FundToken } from "@/components/icons/brand";
 import { money, pctText, quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 
-/** Every pair side by side: what a sale costs now, and who is waiting to buy. Picking one sets the page. */
-export function FundList({ shares, now }: { shares: number; now: number | null }) {
+/** Every fund with what a sale costs now. Picking one sets the rest of the page, and the fund to trade. */
+export function FundCards({ shares, now }: { shares: number; now: number | null }) {
   const ebb = useEbb();
   const ready = now !== null && ebb.loaded;
-  const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]";
   return (
-    <section aria-label="Pairs" className="overflow-hidden rounded-card border border-line bg-white">
-      <div className="px-5 pb-3 pt-5 sm:px-6">
-        <h2 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">Pairs you can trade</h2>
-        <p className="max-w-[72ch] pt-0.5 text-[14px] text-muted">Each pair swaps shares of one fund for USDC, digital dollars. These are Ebb’s testnet versions of real funds, set at 1 USDC a share. Their issuers are not involved.</p>
-        <p className="tabular pt-3 text-right text-[13px] text-muted md:hidden">Selling {money(shares, 0)} costs</p>
+    <section aria-label="Funds" className="flex flex-col gap-4 pt-4">
+      <div>
+        <h2 className="text-[24px] leading-snug tracking-[-0.03em]">Pick a fund</h2>
+        <p className="tabular text-[14px] text-muted">What it costs to sell {money(shares, 0)} shares right now, all included.</p>
       </div>
-      <div aria-hidden className={`${columns} bg-paper px-5 py-2.5 text-[13px] text-muted max-md:hidden sm:px-6`}>
-        <span>Pair</span>
-        <span>What the fund owns</span>
-        <span className="text-right">Selling {money(shares, 0)} costs</span>
-        <span className="text-right">Buyers have</span>
-        <span className="text-right">You hold</span>
-      </div>
-      <ul className="divide-y divide-line">
+      <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
         {ebb.funds.map(({ code, name }) => {
           const bids = ebb.bidsOf(code);
           const q = ready ? quote(shares, bids, now) : null;
           const on = code === ebb.fund.code;
-          const cost = !q ? "…" : q.short > 0 ? "Not enough buyers" : pctText(q.bps);
           return (
             <li key={code}>
-              <button type="button" aria-pressed={on} onClick={() => ebb.pick(code)} className={`tabular ${columns} w-full px-5 py-3 text-left text-[15px] transition-colors sm:px-6 ${on ? "bg-brand/8" : "hover:bg-paper"}`}>
-                <span className="flex min-w-0 items-center gap-3">
-                  <span aria-hidden className="relative mr-1 shrink-0">
-                    <FundToken code={code} size={40} />
-                    <span className="absolute -bottom-1 -right-1.5 rounded-full ring-2 ring-white"><ChainIcon name="usdc" size={20} /></span>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-medium"><span className="whitespace-nowrap">{code} / USDC</span>{on && <span className="pl-2 text-[13px] font-normal text-brand">Picked</span>}</span>
-                    <span className="block text-[13px] text-muted">{name}<span className="md:hidden">, {demoLines[code].owns}</span></span>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => ebb.pick(code)}
+                className="tabular relative isolate flex size-full flex-col gap-4 rounded-[20px] border border-line bg-card p-4 text-left transition-colors hover:bg-paper sm:p-5"
+              >
+                {on && <Pill id="fund" radius={20} className="!-inset-px border border-link bg-link/12" />}
+                <span className="flex w-full items-center gap-3">
+                  <span aria-hidden className="shrink-0"><FundToken code={code} size={38} /></span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-[16px] font-medium">{code}</span>
+                    <span className="block truncate text-[13px] text-muted">{name}</span>
                   </span>
                 </span>
-                <span className="text-[14px] text-muted max-md:hidden">{demoLines[code].owns}</span>
-                <span className="text-right">
-                  {cost}
-                  {q && q.short === 0 && <span className="block text-[13px] text-muted">{money(q.gross - q.out)} USDC</span>}
+                <span className="mt-auto flex w-full flex-wrap items-end justify-between gap-x-3 gap-y-1">
+                  {q && q.short > 0 ? (
+                    <span className="text-[15px]">Not enough buyers</span>
+                  ) : (
+                    <span className="text-[26px] leading-none tracking-[-0.035em]">{q ? pctText(q.bps) : "…"}</span>
+                  )}
+                  <span className="text-[13px] leading-tight text-muted">{ebb.connected ? `You hold ${money(ebb.sharesOf(code), 0)}` : demoLines[code].owns}</span>
                 </span>
-                <span className="text-right text-muted max-md:hidden">{ready ? `${money(bids.reduce((n, b) => n + b.usdc, 0), 0)} USDC` : "…"}</span>
-                <span className="text-right text-muted max-md:hidden">{ebb.connected ? money(ebb.sharesOf(code), 0) : "0"}</span>
               </button>
             </li>
           );
         })}
       </ul>
+      <p className="text-[13px] text-muted">Ebb’s testnet versions of real funds, set at 1 USDC a share. Their issuers are not involved.</p>
     </section>
   );
 }

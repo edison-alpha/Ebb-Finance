@@ -7,6 +7,7 @@ import { CopyIcon } from "@moebicon/pro/icons/copy";
 import { type ReactNode, useEffect, useState } from "react";
 import { Action, Badge, Hash, Panel } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
+import { TideRim } from "@/components/motion/tide-edge";
 import { client, sayError, serverHealth } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 
@@ -105,7 +106,7 @@ function BadSale() {
           </div>
         </header>
 
-        <div className="overflow-hidden rounded-[22px] bg-white text-text">
+        <div className="overflow-hidden rounded-[22px] bg-card text-text">
           <div className="flex items-baseline justify-between gap-4 px-5 pb-2 pt-5">
             <h2 className="text-[17px] font-medium">Sale slip</h2>
             <p className="text-[13px] text-muted">Pick a line to spoil</p>
@@ -116,13 +117,13 @@ function BadSale() {
               const on = i === picked;
               const no = refusalOf(l.kind);
               return (
-                <label key={l.kind} className={`grid min-h-[52px] cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t border-line px-5 py-2 transition-colors sm:grid-cols-[136px_minmax(0,1fr)_auto] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-brand ${on ? "bg-[#fff4e5]" : "hover:bg-paper"}`}>
+                <label key={l.kind} className={`grid min-h-[52px] cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t border-line px-5 py-2 transition-colors sm:grid-cols-[136px_minmax(0,1fr)_auto] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-link ${on ? "bg-warn-soft" : "hover:bg-paper"}`}>
                   <input type="radio" name="line" checked={on} onChange={() => setPicked(i)} className="sr-only" />
                   <span className="text-[13px] text-muted max-sm:col-span-2">{l.label}</span>
                   <span className="text-[15px] leading-snug">
-                    {on ? <><s className="text-muted decoration-[#a3211b]">{l.good}</s> <span className="whitespace-nowrap font-medium text-[#a3211b]">{l.bad}</span></> : l.good}
+                    {on ? <><s className="text-muted decoration-bad">{l.good}</s> <span className="whitespace-nowrap font-medium text-bad">{l.bad}</span></> : l.good}
                   </span>
-                  <span className={`tabular flex items-center gap-1 text-[13px] font-medium text-[#06734f] ${no ? "" : "invisible"}`}><CheckIcon size={14} /> Held</span>
+                  <span className={`tabular flex items-center gap-1 text-[13px] font-medium text-good ${no ? "" : "invisible"}`}><CheckIcon size={14} /> Held</span>
                 </label>
               );
             })}
@@ -131,7 +132,7 @@ function BadSale() {
             <div aria-live="polite" className="text-[14px]">
               {refusal ? (
                 <>
-                  <p className="text-[17px] font-medium text-[#a3211b]">Refused</p>
+                  <p className="text-[17px] font-medium text-bad">Refused</p>
                   <p>{refusal.message}</p>
                   <p className="flex flex-wrap gap-x-2 pt-1 text-[13px] text-muted">
                     <span>Error {refusal.code}, {refusal.reason}.</span>
@@ -139,7 +140,7 @@ function BadSale() {
                   </p>
                 </>
               ) : answer && "failed" in answer ? (
-                <p role="alert" className="text-[#a3211b]">{answer.failed}</p>
+                <p role="alert" className="text-bad">{answer.failed}</p>
               ) : (
                 <p className="text-muted">{asking ? "The contract on Stellar is checking your sale…" : "This asks the real contract on Stellar’s test network. Nothing is signed, and no money moves."}</p>
               )}
@@ -168,7 +169,7 @@ function Copy({ value, name }: { value: string; name: string }) {
   const copy = () => navigator.clipboard.writeText(value).then(() => setCopied(true), () => {});
   return (
     <button type="button" onClick={copy} aria-label={copied ? `${name} address copied` : `Copy the ${name} address`} className="-my-2.5 grid size-11 place-items-center rounded-[12px] hover:bg-paper">
-      {copied ? <CheckIcon size={15} className="text-[#06734f]" /> : <CopyIcon size={15} />}
+      {copied ? <CheckIcon size={15} className="text-good" /> : <CopyIcon size={15} />}
     </button>
   );
 }
@@ -176,16 +177,16 @@ function Copy({ value, name }: { value: string; name: string }) {
 /** One thing Ebb is made of, with its address when it is a contract. */
 function Piece({ name, id, hash, children }: { name: string; id?: string; hash?: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col border-t border-ink/15 pt-3">
+    <li className="flex flex-col border-t border-white/15 pt-3">
       <h3 className="text-[16px] font-medium">{name}</h3>
-      <p className="text-[14px] text-[#45435f]">{children}</p>
+      <p className="text-[14px] text-muted">{children}</p>
       {id && (
         <div className="mt-auto pt-2 font-mono text-[13px]">
           <span className="flex items-center gap-1">
-            <a href={client.contractUrl(id)} target="_blank" rel="noreferrer" aria-label={`Open ${name} on the public explorer`} className="relative text-brand underline underline-offset-3 after:absolute after:-inset-x-1 after:-inset-y-3">{short(id)}</a>
+            <a href={client.contractUrl(id)} target="_blank" rel="noreferrer" aria-label={`Open ${name} on the public explorer`} className="relative text-link underline underline-offset-3 after:absolute after:-inset-x-1 after:-inset-y-3">{short(id)}</a>
             <Copy value={id} name={name} />
           </span>
-          {hash && <span className="block text-[12px] text-[#45435f]">code {hash}</span>}
+          {hash && <span className="block text-[12px] text-muted">code {hash}</span>}
         </div>
       )}
     </li>
@@ -218,7 +219,7 @@ function Waterline() {
   const hash = (id: string) => (code ? (code[id] ? short(code[id]) : undefined) : failed ? "not available" : "…");
   const list = "grid gap-x-8 gap-y-7 sm:grid-cols-2";
   return (
-    <section id="contracts" className="scroll-mt-28 overflow-hidden rounded-card border border-line bg-white">
+    <section id="contracts" className="scroll-mt-28 overflow-hidden rounded-card border border-line bg-card">
       <div className="px-5 pb-6 pt-6 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-6">
           <h2 className="display text-[clamp(28px,3vw,38px)]">Above the water, it is real</h2>
@@ -232,7 +233,7 @@ function Waterline() {
               The contract that sells and pays out on another network in one step, through CCTP, Circle’s own bridge. See our tests arrive:
               <span className="flex flex-wrap gap-x-4 pt-1">
                 {arrivals.map(([network, hash]) => (
-                  <a key={network} href={arrivalUrl(network, hash)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-brand underline underline-offset-3"><ChainIcon name={network} size={16} />{networks[network].name}</a>
+                  <a key={network} href={arrivalUrl(network, hash)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-link underline underline-offset-3"><ChainIcon name={network} size={16} />{networks[network].name}</a>
                 ))}
               </span>
             </Piece>
@@ -243,10 +244,11 @@ function Waterline() {
           </Piece>
         </ul>
       </div>
-      <svg aria-hidden viewBox="0 0 1200 40" preserveAspectRatio="none" className="block h-7 w-full text-[#d9f3f9] sm:h-10">
-        <path d="M0 22C100 4 200 4 300 20S500 38 600 22 800 4 900 20 1100 38 1200 22V40H0Z" fill="currentColor" />
-      </svg>
-      <div className="-mt-px bg-[#d9f3f9] px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
+      {/* The waterline between what is real and what we made up. */}
+      <div className="relative h-11 overflow-hidden sm:h-16">
+        <TideRim calm color="var(--color-paper)" className="h-full" />
+      </div>
+      <div className="-mt-px bg-paper px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
         <h2 className="display pb-6 text-[clamp(28px,3vw,38px)]">Under it, we made it up</h2>
         <ul className={`${list} lg:grid-cols-3`}>
           <Piece name="mock_issuer" id={at.issuer} hash={hash(at.issuer)}>Plays the company behind our BENJI. It pays at once and at any hour. A real one takes about a business day, and it would have to let Ebb hand shares back.</Piece>
@@ -255,7 +257,7 @@ function Waterline() {
             Our own copies of real funds, at a fixed price of 1 USDC. The real issuers have no part in them:
             <span className="flex flex-wrap gap-x-4 pt-1">
               {funds.map((f) => (
-                <a key={f.code} href={client.contractUrl(f.token)} target="_blank" rel="noreferrer" aria-label={`Open ${f.code} on the public explorer`} className="inline-flex min-h-11 items-center font-mono text-[13px] text-brand underline underline-offset-3">{f.code}</a>
+                <a key={f.code} href={client.contractUrl(f.token)} target="_blank" rel="noreferrer" aria-label={`Open ${f.code} on the public explorer`} className="inline-flex min-h-11 items-center font-mono text-[13px] text-link underline underline-offset-3">{f.code}</a>
               ))}
             </span>
           </Piece>

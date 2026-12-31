@@ -1,112 +1,152 @@
 "use client";
 
-import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
+import { ArrowRightIcon } from "@moebicon/pro/icons/arrow-right";
+import { CalendarDaysIcon } from "@moebicon/pro/icons/calendar-days";
+import { FilterIcon } from "@moebicon/pro/icons/filter";
+import { SearchIcon } from "@moebicon/pro/icons/search";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
+import { type Item, saysItem, type Side, useActivity } from "@/components/app/activity";
 import { Orders } from "@/components/app/book";
-import { networkOf, PayoutDialog } from "@/components/app/payout";
-import { chainName } from "@/components/app/token";
-import { Action, Badge, Figures, Page, Pair, Panel, Segmented, TradePill } from "@/components/app/ui";
-import { ChainIcon } from "@/components/icons/brand";
-import { day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
-import { type Payout, useEbb } from "@/lib/app/store";
+import { DropPick } from "@/components/app/drop-pick";
+import { ease } from "@/components/app/moves";
+import { PayoutDialog } from "@/components/app/payout";
+import { Action, Figures, Hash, Page } from "@/components/app/ui";
+import { clockTime, day, money, pctText, type Trade, waitDays } from "@/lib/app/model";
+import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 
-const empty = {
+type Type = "all" | "sell" | "buy" | "sent";
+type Time = "all" | "1" | "7" | "30";
+
+const types: { value: Type; label: string }[] = [{ value: "all", label: "All types" }, { value: "sell", label: "Sold" }, { value: "buy", label: "Bought" }, { value: "sent", label: "Sent" }];
+const times: { value: Time; label: string }[] = [{ value: "all", label: "All time" }, { value: "1", label: "Last 24 hours" }, { value: "7", label: "Last 7 days" }, { value: "30", label: "Last 30 days" }];
+
+const empty: Record<Type, { text: string; href: string; action: string }> = {
   all: { text: "Nothing has moved yet. Your first sale or purchase shows up here.", href: "/exit", action: "Sell fund shares" },
   sell: { text: "You have not sold any shares yet.", href: "/exit", action: "Sell fund shares" },
   buy: { text: "You have not bought any shares yet.", href: "/earn", action: "Buy fund shares" },
   sent: { text: "You have not sent any USDC to another network from this browser.", href: "/home", action: "Send it from Home" },
 };
 
-/** How many trades show at first, and how many more each time. */
-const STEP = 8;
+/** How many rows show at first, and how many more each time. */
+const STEP = 10;
 
 const sum = (trades: Trade[], key: "usdc" | "shares") => trades.reduce((n, t) => n + t[key], 0);
 
-const row = "group flex w-full items-center gap-3 rounded-[16px] px-3 py-3.5 text-left transition-colors hover:bg-paper";
-const arrow = <ChevronRightIcon size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-1" />;
+const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[120px_minmax(0,1fr)_minmax(0,2.1fr)_150px]";
 
-const TradeRow = ({ trade: t }: { trade: Trade }) => (
-  <Link href={`/claims/${t.id}`} className={row}>
-    <Pair trade={t} />
-    <span className="tabular min-w-0 flex-1 text-[16px]">
-      <span className="font-medium">{t.side === "sell" ? `+${money(t.usdc)} USDC` : `+${money(t.shares)} ${t.fund}`}</span>
-      <span className="block text-[14px] text-muted">
-        {day(t.createdAt)}, {t.side === "sell" ? `${t.fund}, ${t.byFund ? "at full price" : `cost ${pctText(t.bps)}`}` : t.bps ? `${pctText(t.bps)} off` : "at full price"}
+const Amount = ({ side, className = "" }: { side: Side; className?: string }) => (
+  <span className={`flex min-w-0 items-center gap-3 ${className}`}>
+    <span aria-hidden className="shrink-0 max-md:hidden">{side.icon(32)}</span>
+    <span className="min-w-0">
+      <span className="block truncate">{side.text}</span>
+      {side.note && <span className="block text-[13px] text-muted">{side.note}</span>}
+    </span>
+  </span>
+);
+
+/** One line of the table. Pressing it anywhere opens its receipt; only the transaction goes to the explorer. */
+function Line({ item: i, place, view, onOpen }: { item: Item; /** Its place among the rows that came in together. */ place: number; /** What is filtered on. The rows slide to their new places when it changes. */ view: string; onOpen: () => void }) {
+  const says = saysItem(i);
+  const cover = "absolute inset-0 rounded-[14px] focus-visible:!-outline-offset-2";
+  return (
+    <motion.li layout="position" layoutDependency={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: place * 0.03, layout: { duration: 0.3, ease } }} className={`tabular relative ${columns} min-h-[68px] rounded-[14px] px-4 py-2.5 text-[15px] transition-colors hover:bg-card sm:px-5`}>
+      {i.payout ? <button type="button" aria-label={says} onClick={onOpen} className={cover} /> : <Link href={`/claims/${i.id}`} aria-label={says} className={cover} />}
+      <span className="pointer-events-none text-[14px] text-muted max-md:hidden">
+        {day(i.at)}
+        <span className="block text-[13px]">{clockTime(i.at)}</span>
       </span>
-    </span>
-    <TradePill trade={t} />
-    {arrow}
-  </Link>
-);
-
-const SentRow = ({ payout: p, onOpen }: { payout: Payout; onOpen: () => void }) => (
-  <button type="button" onClick={onOpen} className={row}>
-    <span className="grid w-[52px] shrink-0 place-items-center"><ChainIcon name={networkOf(p)} size={32} /></span>
-    <span className="tabular min-w-0 flex-1 text-[16px]">
-      <span className="font-medium">-{money(p.amount)} USDC</span>
-      <span className="block text-[14px] text-muted">{day(p.at)}, to {chainName(networkOf(p))}</span>
-    </span>
-    {p.arrived ? <Badge tone="good">Arrived</Badge> : p.failed ? <Badge tone="warn">Not delivered</Badge> : <Badge tone="busy">On its way</Badge>}
-    {arrow}
-  </button>
-);
+      <span className="pointer-events-none flex min-w-0 items-center gap-3">
+        <span aria-hidden className="shrink-0 text-muted max-md:hidden">{i.icon}</span>
+        <span aria-hidden className="shrink-0 md:hidden">{i.got.icon(36)}</span>
+        <span className="min-w-0">
+          <span className="block font-medium">{i.title}</span>
+          <span className={`block text-[13px] ${i.tone ?? "text-muted"}`}>{i.note}<span className="text-muted md:hidden">{`, ${day(i.at)}`}</span></span>
+        </span>
+      </span>
+      <span className="pointer-events-none min-w-0 font-medium md:grid md:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] md:items-center md:gap-3 max-md:flex max-md:flex-col-reverse max-md:text-right">
+        <Amount side={i.gave} className="max-md:justify-end max-md:text-[13px] max-md:font-normal max-md:text-muted" />
+        <ArrowRightIcon aria-hidden size={18} className="text-muted max-md:hidden" />
+        <Amount side={i.got} className="max-md:justify-end" />
+      </span>
+      <span className="relative justify-self-start max-md:hidden"><Hash value={i.tx} /></span>
+    </motion.li>
+  );
+}
 
 export default function ActivityPage() {
   const ebb = useEbb();
   const now = useNow();
-  const [filter, setFilter] = useState<keyof typeof empty>("all");
+  const [type, setType] = useState<Type>("all");
+  const [time, setTime] = useState<Time>("all");
+  const [text, setText] = useState("");
   const [shown, setShown] = useState(STEP);
   /** The payment whose trip is open. */
   const [trip, setTrip] = useState<string | null>(null);
-  const items = [
-    ...ebb.trades.filter((t) => filter === "all" || t.side === filter).map((trade) => ({ at: trade.createdAt, trade, payout: null })),
-    ...(filter === "all" || filter === "sent" ? ebb.payouts : []).map((payout) => ({ at: payout.at, trade: null, payout })),
-  ].sort((a, b) => b.at - a.at);
+
+  const all = useActivity();
+  const ofType = all.filter((i) => type === "all" || i.type === type);
+  const since = time === "all" || now === null ? 0 : now - Number(time) * 86_400_000;
+  // "10000" finds "10,000.00" as well.
+  const plain = (s: string) => s.toLowerCase().replace(/,/g, "");
+  const want = plain(text.trim());
+  const items = ofType.filter((i) => i.at >= since && plain(`${i.title} ${i.note} ${i.gave.text} ${i.got.text} ${i.tx} ${i.also}`).includes(want));
   const sold = ebb.trades.filter((t) => t.side === "sell");
+  const showAll = () => { setType("all"); setTime("all"); setText(""); };
 
   return (
     <Page title="Your activity" body="What you sold, bought and sent, and what is still waiting.">
       {ebb.ready && ebb.trades.length > 0 && (
-        <div className="grain relative isolate rounded-card bg-ultra p-5 text-white sm:px-7 sm:py-6">
-          <div className="relative">
-            <Figures
-              items={[
-                ["From your sales", `${money(sum(sold, "usdc"), 0)} USDC`],
-                ["You bought", `${money(sum(ebb.trades.filter((t) => t.side === "buy"), "shares"), 0)} shares`],
-                ...(sold.length ? [["Average cost of selling", pctText(sold.reduce((n, t) => n + t.bps * t.shares, 0) / sum(sold, "shares"))] as [string, string]] : []),
-              ]}
-            />
-          </div>
-        </div>
+        <Figures
+          items={[
+            ["From your sales", `${money(sum(sold, "usdc"), 0)} USDC`],
+            ["You bought", `${money(sum(ebb.trades.filter((t) => t.side === "buy"), "shares"), 0)} shares`],
+            ...(sold.length ? [["Average cost of selling", pctText(sold.reduce((n, t) => n + t.bps * t.shares, 0) / sum(sold, "shares"))] as [string, string]] : []),
+          ]}
+        />
       )}
 
       <Orders wait={now === null ? 1 : waitDays(now)} />
 
-      <Panel className="flex flex-col gap-3 !p-3 sm:!p-4">
-        <Segmented label="Filter activity" value={filter} onChange={(f) => { setFilter(f); setShown(STEP); }} options={[{ value: "all", label: "All" }, { value: "sell", label: "Sold" }, { value: "buy", label: "Bought" }, { value: "sent", label: "Sent" }]} />
-        {!ebb.ready || (ebb.connected && !ebb.loaded) ? (
-          <p className="p-6 text-muted">Loading your activity…</p>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 p-10 text-center">
-            <p className="text-muted">{empty[filter].text}</p>
-            <Link href={empty[filter].href} className="inline-flex min-h-11 items-center text-brand underline">{empty[filter].action}</Link>
+      <section aria-label="Everything that moved" className="flex flex-col gap-4 pt-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DropPick label="Type" icon={<FilterIcon size={18} />} value={type} options={types} onPick={(v) => { setType(v); setShown(STEP); }} />
+          <DropPick label="Time" icon={<CalendarDaysIcon size={18} />} value={time} options={times} onPick={(v) => { setTime(v); setShown(STEP); }} />
+          <label className="flex min-h-11 items-center gap-2.5 rounded-[13px] border border-line bg-card px-3.5 transition-colors focus-within:border-link max-sm:w-full sm:ml-auto sm:w-[280px]">
+            <SearchIcon size={18} className="shrink-0 text-muted" />
+            <span className="sr-only">Search activity</span>
+            <input type="search" value={text} onChange={(e) => { setText(e.target.value); setShown(STEP); }} placeholder="Search activity" autoComplete="off" spellCheck={false} className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[14px] [&::-webkit-search-cancel-button]:hidden" />
+          </label>
+        </div>
+
+        <div>
+          <div aria-hidden className={`${columns} rounded-[14px] bg-card px-5 py-3 text-[13px] text-muted max-md:hidden`}>
+            <span>Time</span><span>Type</span><span>Amount</span><span>Transaction</span>
           </div>
-        ) : (
-          <ul>
-            {items.slice(0, shown).map(({ trade, payout }) =>
-              trade ? <li key={trade.id}><TradeRow trade={trade} /></li> : <li key={`sent-${payout.tx}`}><SentRow payout={payout} onOpen={() => setTrip(payout.tx)} /></li>,
-            )}
-          </ul>
-        )}
-        {items.length > shown && (
-          <div className="flex flex-col items-center gap-2 pb-2">
-            <Action tone="paper" onClick={() => setShown(shown + STEP)}>Show more</Action>
-            <p className="tabular text-[13px] text-muted">{shown} of {items.length}</p>
-          </div>
-        )}
-      </Panel>
+          {!ebb.ready || (ebb.connected && !ebb.loaded) ? (
+            <p role="status" className="px-5 py-8 text-muted">Loading your activity…</p>
+          ) : items.length ? (
+            <ul className="pt-1.5">{items.slice(0, shown).map((i, n) => <Line key={`${i.type}-${i.id}`} item={i} place={n % STEP} view={`${type} ${time} ${want}`} onOpen={() => setTrip(i.tx)} />)}</ul>
+          ) : (
+            <div role="status" className="flex flex-col items-center gap-2 px-5 py-10 text-center">
+              <p className="text-muted">{ofType.length ? "Nothing here matches your search and filters." : empty[type].text}</p>
+              {ofType.length ? (
+                <button type="button" onClick={showAll} className="min-h-11 text-link underline underline-offset-3">Show everything</button>
+              ) : (
+                <Link href={empty[type].href} className="inline-flex min-h-11 items-center text-link underline underline-offset-3">{empty[type].action}</Link>
+              )}
+            </div>
+          )}
+          {items.length > shown && (
+            <div className="flex flex-col items-center gap-2 pt-4">
+              <Action tone="paper" onClick={() => setShown(shown + STEP)}>Show more</Action>
+              <p className="tabular text-[13px] text-muted">{shown} of {items.length}</p>
+            </div>
+          )}
+        </div>
+      </section>
       <PayoutDialog tx={trip ?? undefined} open={!!trip} onClose={() => setTrip(null)} />
     </Page>
   );

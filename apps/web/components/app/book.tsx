@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Action, Notice } from "@/components/app/ui";
+import { Action } from "@/components/app/ui";
 import { atNav, type Bid, bidBps, daysText, type Fill, moment, money, type Order, pctText, ranked } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
+import { toast } from "@/lib/app/toast";
 import { useIssuerClock } from "@/lib/issuer-clock";
 
-// Meeting at NAV is always teal. The darker a purple, the cheaper that bid.
-const NAV_TONE = "bg-[#14b8d4]";
-const BID_TONES = ["bg-brand", "bg-[#6a5cff]", "bg-[#a99fff]", "bg-[#cfc9ff]"];
+// Meeting at NAV is always green. The darker a blue, the cheaper that bid.
+const NAV_TONE = "bg-[#3ecf8e]";
+const BID_TONES = ["bg-brand", "bg-[#7d70ff]", "bg-[#a99fff]", "bg-[#d9d5ff]"];
 const toned = (bps: number[]) => {
   let next = 0;
   return bps.map((b) => (b === 0 ? NAV_TONE : BID_TONES[Math.min(next++, BID_TONES.length - 1)]));
@@ -32,7 +33,7 @@ export function Book({ wait }: { wait: number }) {
       {all.map((b, i) => (
         <li key={b.id} className="flex flex-col gap-2">
           <span className="tabular flex justify-between gap-3 text-[14px]">
-            <span className={b.who === "You" ? "font-medium text-brand" : "font-medium"}>{b.who}</span>
+            <span className={b.who === "You" ? "font-medium text-link" : "font-medium"}>{b.who}</span>
             <span>{money(b.usdc, 0)} USDC</span>
           </span>
           <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-paper">
@@ -70,7 +71,7 @@ export function Fills({ fills, fee, filled }: { fills: Fill[]; fee: number; fill
         ))}
         {fee > 0 && (
           <li className="tabular flex items-center gap-2.5 py-2 text-[14px]">
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#8a88a8]" />
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#8a8a8a]" />
             <span className="flex-1">Ebb fee, 0.01%</span>
             <span>-{money(fee)}</span>
           </li>
@@ -97,11 +98,11 @@ export function Ebbing({ now, atOpening }: { now: number; atOpening: number }) {
           <p className="pb-2 text-[14px] text-muted">The discount shrinks while you wait</p>
           <div className="flex items-baseline justify-between text-[18px] font-medium tracking-[-0.02em]">
             <span>{pctText(now)}</span>
-            <span className="text-[#0b5c6b]">{pctText(atOpening)}</span>
+            <span className="text-aqua">{pctText(atOpening)}</span>
           </div>
           <svg aria-hidden viewBox="0 0 300 40" preserveAspectRatio="none" className="my-1.5 h-10 w-full overflow-visible">
-            <path d={`M0 4L300 ${4 + 32 * (1 - atOpening / now)}V40H0Z`} className="fill-brand/8" />
-            <path d={`M0 4L300 ${4 + 32 * (1 - atOpening / now)}`} fill="none" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="stroke-brand" />
+            <path d={`M0 4L300 ${4 + 32 * (1 - atOpening / now)}V40H0Z`} className="fill-link/14" />
+            <path d={`M0 4L300 ${4 + 32 * (1 - atOpening / now)}`} fill="none" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="stroke-link" />
           </svg>
           <div className="flex justify-between text-[13px] text-muted">
             <span>Now</span>
@@ -118,45 +119,41 @@ export const orderDays = (d: number) => (d === 1 ? "1 day" : `${d} days`);
 /** Orders still waiting for the other side. Renders nothing when there are none. */
 export function Orders({ wait }: { wait: number }) {
   const ebb = useEbb();
-  const [note, setNote] = useState<string | null>(null);
-  const act = useAct();
+  const act = useAct({ toasts: true });
   const [doing, setDoing] = useState("");
   const list = ebb.orders;
-  if (!list.length && !note && !act.error) return null;
+  if (!list.length) return null;
 
   type Doing = "meet" | "cancel" | "cash";
   const keyOf = (o: Order, what: Doing) => `${what}-${o.fund}-${o.side}-${o.id}`;
   const meet = (o: Order) => {
     setDoing(keyOf(o, "meet"));
-    setNote(null);
     void act.run(async () => {
       const trade = await ebb.meet(o);
-      setNote(trade ? `Done. You ${trade.side === "sell" ? "sold" : "bought"} ${money(trade.shares)} ${trade.fund} for ${money(trade.usdc)} USDC.` : "Done. It shows up in your activity in a moment.");
+      toast("good", trade ? `Done. You ${trade.side === "sell" ? "sold" : "bought"} ${money(trade.shares)} ${trade.fund} for ${money(trade.usdc)} USDC.` : "Done. It shows up in your activity in a moment.");
     });
   };
   const cancel = (o: Order) => {
     setDoing(keyOf(o, "cancel"));
-    setNote(null);
     void act.run(async () => {
       await ebb.cancel(o);
-      setNote("Order cancelled. Nothing left your wallet.");
+      toast("good", "Order cancelled. Nothing left your wallet.");
     });
   };
 
   const cash = (o: Order) => {
     setDoing(keyOf(o, "cash"));
-    setNote(null);
     void act.run(async () => {
       await ebb.cashIn(o);
-      setNote(`Done. The fund paid for ${money(o.amount)} ${o.fund}.`);
+      toast("good", `Done. The fund paid for ${money(o.amount)} ${o.fund}.`);
     });
   };
 
   return (
-    <section aria-label="Orders waiting" className="rounded-card border border-line bg-white p-4 sm:p-6">
+    <section aria-label="Orders waiting" className="rounded-card border border-line bg-card p-4 sm:p-6">
       <h2 className="text-[17px] font-medium">Your open orders</h2>
       <p className="pt-1 text-[14px] text-muted">Everything stays in your wallet until someone trades with you.</p>
-      {list.length > 0 && <p className="pt-1 text-[14px] text-muted">Nobody there yet? This is a test network, so one of our own test accounts can fill your order.</p>}
+      <p className="pt-1 text-[14px] text-muted">Nobody there yet? This is a test network, so one of our own test accounts can fill your order.</p>
       <ul className="divide-y divide-line">
         {list.map((o) => {
           const doingThis = (what: Doing) => act.busy && doing === keyOf(o, what);
@@ -169,7 +166,7 @@ export function Orders({ wait }: { wait: number }) {
                   <span className="block text-[14px] text-muted">
                     {ended ? "No buyer took these, so the fund pays for them now. This takes about a minute." : o.toFund ? "At full price, from a buyer or from the fund" : atNav(o) ? "At full price" : `${pctText(bidBps(o, wait))} off${o.rate ? " right now" : ""}`}
                   </span>
-                  {!ended && o.covered < o.amount - 0.005 && <span className="block text-[14px] text-[#8a4b08]">Your wallet covers {money(o.covered)} of it.</span>}
+                  {!ended && o.covered < o.amount - 0.005 && <span className="block text-[14px] text-warn">Your wallet covers {money(o.covered)} of it.</span>}
                 </span>
                 <span className="shrink-0 text-[13px] text-muted">{ended ? "Being paid" : o.toFund ? `Fund pays ${moment(o.expiresAt)}` : `Ends in ${daysText((o.expiresAt - Date.now()) / 86_400_000)}`}</span>
               </span>
@@ -187,7 +184,6 @@ export function Orders({ wait }: { wait: number }) {
           );
         })}
       </ul>
-      {(note || act.error) && <div className={list.length ? "" : "pt-4"}><Notice tone={act.error ? "bad" : "good"}>{act.error ?? note}</Notice></div>}
     </section>
   );
 }

@@ -11,6 +11,8 @@ export type Connector = {
   address: () => Promise<string>;
   /** Shows a transaction to the owner and gives it back signed. */
   sign: (tx: string, address: string, passphrase: string) => Promise<string>;
+  /** Takes back the access this site was given. The wallets that open their own window ask again every time, so they have none to take back. */
+  forget?: () => Promise<unknown>;
 };
 
 // Loaded when the dialog asks for them, since they need a browser.
@@ -69,6 +71,7 @@ export const connectors: Connector[] = [
       if (error) throw error;
       return signedTxXdr;
     },
+    forget: async () => (await varial()).disconnect(),
   },
   {
     name: "xBull",
@@ -97,6 +100,8 @@ export const connectors: Connector[] = [
     installed: async () => (await lobstr()).isConnected(),
     address: async () => (await lobstr()).getPublicKey(),
     sign: async (tx) => (await lobstr()).signTransaction(tx),
+    // LOBSTR has no call for this. What it leaves in the page is this reference, and it cannot sign without it.
+    forget: async () => sessionStorage.removeItem("LOBSTR_WALLET_REF"),
   },
 ];
 
@@ -106,6 +111,9 @@ export async function askAddress(connector: Connector): Promise<Wallet> {
   if (!/^G[A-Z2-7]{55}$/.test(address)) throw new Error("not a Stellar address");
   return { name: connector.name, address };
 }
+
+/** Ends the connection on the wallet's side too. The page lets go of it either way. */
+export const letGo = (wallet: Wallet) => void connectors.find((c) => c.name === wallet.name)?.forget?.().catch(() => {});
 
 export const walletSigner = (wallet: Wallet, passphrase: string): Signer => ({
   address: wallet.address,

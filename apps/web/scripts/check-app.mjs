@@ -35,6 +35,12 @@ async function visit(job) {
 }
 const long = { timeout: 45_000 };
 
+/** Opens an account without a wallet. */
+async function instant(page, button) {
+  await button("Connect wallet").first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Instant account/ }).click(long);
+}
+
 /** The address of our first test payout. Nobody's. */
 const THERE = "0xd6ae3981267d8bc76abb8c5658ac33a8ac7ea196";
 
@@ -66,11 +72,11 @@ async function sellAway(page, button, shot, name) {
 async function sendOn(page, button, shot) {
   await button("Send it to another network").click(long);
   // The address used last is still there, and so is its network.
-  await button("Send USDC on Arbitrum").click(long);
-  await page.getByRole("dialog").getByRole("button", { name: /^Base/ }).click();
+  await page.getByRole("radio", { name: "Arbitrum", checked: true }).waitFor({ ...long, state: "attached" });
+  await page.getByRole("dialog").getByText("Base", { exact: true }).click();
   await page.getByLabel("Your address on Base").waitFor(long);
   if ((await page.getByLabel("Your address on Base").inputValue()) !== THERE) errors.push("the last address is forgotten");
-  await page.getByLabel("From", { exact: true }).fill("2");
+  await page.getByLabel("You send", { exact: true }).fill("2");
   await shot("2-send-form");
   await button("Send 2.00 USDC").click(long);
   await page.getByText("Arrived on Base", { exact: true }).waitFor({ timeout: 90_000 });
@@ -86,7 +92,8 @@ async function sendOn(page, button, shot) {
 async function openFor(page, button, days) {
   await button("Trade settings").click(long);
   await page.getByRole("group", { name: "Order stays open for" }).getByRole("button", { name: days, exact: true }).click(long);
-  await button("Done").click();
+  await page.keyboard.press("Escape");
+  await page.locator("#trade-settings").waitFor({ state: "detached" });
   await button(`stays open for ${days}`).waitFor(long);
 }
 
@@ -101,7 +108,7 @@ async function buyOrder(page, button, days) {
 
 async function trade({ page, shot, button, go }) {
   await go("/home");
-  await button("Open account").first().click();
+  await instant(page, button);
   await page.getByText("Setting up your account").first().waitFor();
   await shot("1-opening");
   await page.getByText("1,500,000").first().waitFor(long);
@@ -117,8 +124,8 @@ async function trade({ page, shot, button, go }) {
   await account.click();
   await menu.getByRole("button", { name: "Copy address" }).click();
   await menu.getByText("Address copied").waitFor();
-  await menu.getByRole("button", { name: "Refill balance" }).click();
-  await menu.getByText("Balance refilled").waitFor(long);
+  await menu.getByRole("button", { name: "Refill" }).click();
+  await menu.getByText("Refilled").waitFor(long);
   say("account menu copies and refills");
 
   await go("/exit?amount=10000");
@@ -130,7 +137,9 @@ async function trade({ page, shot, button, go }) {
   await go("/exit?amount=10000");
   await button("Trade settings").click();
   await shot("2-settings");
-  await button("Close").click();
+  // A press anywhere else closes it too.
+  await page.getByText("You receive", { exact: true }).click();
+  await page.locator("#trade-settings").waitFor({ state: "detached" });
   await button("Review sale").click(long);
   await button("Confirm sale").click(long);
   say("10,000 BENJI sold");
@@ -165,11 +174,12 @@ async function trade({ page, shot, button, go }) {
 
   await go("/claims");
   await page.getByText("From your sales").waitFor(long);
-  await button(/USDC.*to Arbitrum.*Arrived/).first().waitFor(long);
-  await button(/USDC.*to Base.*Arrived/).first().click(long);
+  await button(/USDC to Arbitrum. Arrived/).first().waitFor(long);
+  await button(/USDC to Base. Arrived/).first().click(long);
   await page.getByText("Arrived on Base", { exact: true }).waitFor(long);
   await button("Close").click();
-  await button("Sent").first().click();
+  await button("Type: All types").click();
+  await page.getByRole("group", { name: "Type" }).getByRole("button", { name: "Sent" }).click();
   await shot("5-activity");
   say("both payments are in Activity");
 
@@ -179,7 +189,7 @@ async function trade({ page, shot, button, go }) {
 /** A third visitor turns the form around and leaves a sell order. */
 async function turning({ page, shot, button, go }) {
   await go("/home");
-  await button("Open account").first().click();
+  await instant(page, button);
   await page.getByText("1,500,000").first().waitFor(long);
   // The amount survives a turn to the other side and back, and so does the keyboard's place.
   await go("/exit?amount=1234");
@@ -211,7 +221,7 @@ async function turning({ page, shot, button, go }) {
 /** A fourth visitor finds no buyer for all of it, and the fund pays for the rest without them. */
 async function toTheFund({ page, shot, button, go }) {
   await go("/home");
-  await button("Open account").first().click();
+  await instant(page, button);
   await page.getByText("1,500,000").first().waitFor(long);
   await go("/exit?amount=100000");
   await page.getByText("Full price", { exact: true }).click(long);
@@ -237,9 +247,9 @@ async function toTheFund({ page, shot, button, go }) {
 /** A second visitor trades another fund, and types more than they hold on the way. */
 async function otherFund({ page, shot, button, go }) {
   await go("/home");
-  await button("Open account").first().click();
+  await instant(page, button);
   await page.getByText("1,500,000").first().waitFor(long);
-  await page.getByRole("region", { name: "Pairs" }).getByRole("button", { name: /^CETES \/ USDC/ }).click();
+  await page.getByRole("region", { name: "Funds" }).getByRole("button", { name: /^CETES/ }).click();
   await page.getByText("Who is buying CETES").waitFor(long);
   await shot("7-home-crf");
   await go("/exit?amount=2799978");
@@ -280,7 +290,8 @@ async function otherFund({ page, shot, button, go }) {
   await phone(page, shot, go, ["/home", "/exit", "/earn", "/proof#contracts"]);
   await page.getByRole("button", { name: /^Account/ }).click();
   await shot("phone-menu");
-  await button("Disconnect").click();
+  await page.locator("#account-menu").getByRole("button", { name: "Disconnect" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
   await page.getByRole("button", { name: "Connect", exact: true }).waitFor(long);
   say("disconnected from the menu");
 }
@@ -323,7 +334,7 @@ async function lagging({ page, button, go }) {
     return r.fulfill({ response, json: old[kind] });
   });
   await go("/home");
-  await button("Open account").first().click();
+  await instant(page, button);
   await page.getByText("1,500,000").first().waitFor(long);
   await go("/exit?amount=6000");
   await button("Review sale").click(long);
@@ -331,7 +342,7 @@ async function lagging({ page, button, go }) {
   lag.balance = 2;
   await button("Confirm sale").click(long);
   await button("Send it to another network").click(long);
-  await page.getByLabel("From", { exact: true }).waitFor(long);
+  await page.getByLabel("You send", { exact: true }).waitFor(long);
   const balance = await page.getByRole("dialog").getByText(/^Balance [\d,.]+$/).innerText();
   if (balance === "Balance 50,000.00") errors.push("the send window shows the balance from before the sale");
   await go("/exit?amount=20000");

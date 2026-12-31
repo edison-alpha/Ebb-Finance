@@ -5,11 +5,14 @@ import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
 import { HomeIcon } from "@moebicon/pro/icons/home";
 import { ReceiptIcon } from "@moebicon/pro/icons/receipt";
 import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
+import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AccountButton } from "@/components/app/account-menu";
+import { Pill } from "@/components/app/moves";
 import { useQuietScrollbar } from "@/components/app/quiet-scrollbar";
+import { Toasts } from "@/components/app/toasts";
 import { Notice } from "@/components/app/ui";
 import { LiveMark } from "@/components/icons/live-mark";
 import { GlassTabBar } from "@/components/moebui/glass-tab-bar";
@@ -32,17 +35,17 @@ function IssuerStatus() {
   const clock = useIssuerClock();
   return (
     <p className="tabular flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
-      <span className={`size-2 rounded-full ${clock?.open ? "bg-mint" : "bg-[#e08a1e]"}`} />
-      {clock ? <span><span className="max-sm:hidden">Fund </span><span className="max-sm:inline-block max-sm:first-letter:uppercase">{clock.open ? "open" : "closed"}</span> until {clock.at}</span> : "Fund hours"}
+      <span className={`size-2 rounded-full ${clock?.open ? "bg-mint" : "bg-amber"}`} />
+      {clock ? `Fund ${clock.open ? "open" : "closed"} until ${clock.at}` : "Fund hours"}
     </p>
   );
 }
 
-/** Which network this is, so nobody takes the money for real. A second line on phones, a chip on wider screens. */
+/** Which network this is, so nobody takes the money for real. */
 function Network() {
   return (
-    <p title={stage.long} className="flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-text max-sm:-order-1 sm:min-h-11 sm:rounded-[13px] sm:border sm:border-line sm:bg-white sm:px-3.5 sm:text-[14px]">
-      <img src="/icons/xlm.svg" alt="" width={20} height={20} className="size-4 sm:size-5" />
+    <p title={stage.long} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[13px] border border-line bg-card px-3.5 text-[14px] font-medium">
+      <img src="/icons/xlm.svg" alt="" width={20} height={20} className="size-5" />
       <span className="sr-only">{stage.short}</span>
       <span aria-hidden>Testnet</span>
     </p>
@@ -53,54 +56,48 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { problem } = useEbb();
   useQuietScrollbar();
-  const item = (n: (typeof nav)[number]) => {
-    const on = isOn(n.href, path);
-    return (
-      <Link
-        key={n.href}
-        href={n.href}
-        aria-current={on ? "page" : undefined}
-        className={`flex items-center gap-3 rounded-[14px] px-3.5 py-3 text-[15px] transition-colors ${on ? "bg-white font-medium text-brand" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
-      >
-        <n.icon size={22} variant="solid" animate="press" />
-        {n.label}
-      </Link>
-    );
-  };
 
   return (
-    <div data-app className="on-paper min-h-[calc(100*var(--dvh))] bg-paper text-text lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="grain relative isolate hidden bg-ultra p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-[calc(100*var(--dvh))] lg:flex-col lg:gap-8">
-        <Link href="/" className="relative flex items-center gap-3 px-2 pt-2">
-          <LiveMark size={32} />
-          <span className="text-[20px] tracking-[-0.05em]">Ebb Finance</span>
-        </Link>
-        <nav aria-label="App" className="relative flex flex-col gap-1">{nav.map((n) => item(n))}</nav>
-        <p className="relative mt-auto rounded-[16px] border border-white/15 p-3.5 text-[12px] leading-[1.55] text-white/70">
-          {stage.short}. {stage.long}
-        </p>
-      </aside>
-
-      <div className="relative flex min-w-0 flex-col">
-        <div className="sticky top-0 z-30 bg-ultra pt-1.5">
-          <div className="flex items-center justify-between gap-3 rounded-t-[36px] bg-paper px-4 py-3 text-brand sm:px-8 lg:rounded-tr-none">
-            <Link href="/" aria-label="Ebb Finance, home" className="-m-[7px] grid size-11 place-items-center lg:hidden">
-              <LiveMark size={30} />
-            </Link>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <IssuerStatus />
-              <Network />
-            </div>
-            <AccountButton />
+    <MotionConfig reducedMotion="user">
+    <div data-app className="flex min-h-[calc(100*var(--dvh))] flex-col bg-ink text-text">
+      {/* The root of its own layout, so the sliding pill ignores how far the page was scrolled. */}
+      <motion.header layoutRoot className="sticky top-0 z-30 bg-ink">
+        <div className="flex min-h-[68px] items-center gap-3 px-4 sm:px-6 lg:gap-6">
+          <Link href="/" aria-label="Ebb Finance, home" className="flex min-h-11 min-w-11 shrink-0 items-center gap-2.5">
+            <LiveMark size={30} className="text-[#3d22e6]" />
+            <span className="text-[19px] tracking-[-0.05em] sm:max-xl:hidden">Ebb Finance</span>
+          </Link>
+          <nav aria-label="App" className="flex gap-1 max-lg:hidden">
+            {nav.map((n) => {
+              const on = isOn(n.href, path);
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={on ? "page" : undefined}
+                  className={`relative isolate flex min-h-11 items-center rounded-full px-4 text-[16px] font-medium transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
+                >
+                  {on && <Pill id="nav" radius={22} className="bg-paper" />}
+                  {n.label}
+                </Link>
+              );
+            })}
+          </nav>
+          {/* Phones have no room for this. The line at the end of every page names the network there too. */}
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-4 max-sm:hidden">
+            <IssuerStatus />
+            <Network />
           </div>
+          <div className="ml-auto"><AccountButton /></div>
         </div>
-        <main id="main" className={`mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-5 px-4 pb-32 pt-2 sm:px-8 lg:pb-16 ${path === "/home" ? "" : "lg:pt-8"}`}>
-          {problem && <Notice tone="bad">{problem}</Notice>}
-          {children}
-          {/* The sidebar carries this note on a wide window. */}
-          <p className="mx-auto max-w-[46ch] pt-2 text-center text-[13px] text-muted lg:hidden">{stage.short}. {stage.long}</p>
-        </main>
-      </div>
+      </motion.header>
+      <Toasts />
+
+      <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-5 px-4 pb-32 pt-5 sm:px-8 lg:pb-12 lg:pt-8">
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        {children}
+        <p className="mx-auto mt-auto max-w-[60ch] pt-4 text-center text-[13px] text-muted">{stage.short}. {stage.long}</p>
+      </main>
 
       <GlassTabBar
         aria-label="App"
@@ -109,5 +106,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-[420px] lg:hidden"
       />
     </div>
+    </MotionConfig>
   );
 }

@@ -17,6 +17,16 @@
   --color-amber: #ffb35c;
   --color-mint: #0e9f6e;
   --color-mint-soft: #e3f7ee;
+  /* What the app changes for its dark look. On the landing's paper they are these. */
+  --color-card: #ffffff;
+  --color-raised: #ffffff;
+  --color-link: #1900a7;
+  --color-brand-hover: #1501a6;
+  --color-good: #06734f;
+  --color-bad: #a3211b;
+  --color-bad-soft: #fdecec;
+  --color-warn: #8a4b08;
+  --color-warn-soft: #fff4e5;
 
   --font-sans: var(--font-geologica), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -26,6 +36,36 @@
   --radius-stage: 32px;
 
   --ease-ebb: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The app is black, and blue is for what can be pressed or measured. Page, card, box inside a card, chip inside
+   a box: each step is one shade lighter. Green, amber and red only ever mean good, careful and bad. */
+[data-app] {
+  color-scheme: dark;
+  --color-ink: #0d0d0d;
+  --color-card: #161616;
+  --color-ultra: #161616;
+  --color-paper: #212121;
+  --color-raised: #323232;
+  --color-line: #2c2c2c;
+  --color-text: #f7f7f7;
+  --color-muted: #a8a8a8;
+  --color-brand: #4a36f0;
+  --color-brand-hover: #5b48ff;
+  --color-link: #aaa2ff;
+  --color-aqua: #aaa2ff;
+  --color-mint-soft: #12301f;
+  --color-good: #62e0a0;
+  --color-bad: #ff9d95;
+  --color-bad-soft: #3a1717;
+  --color-warn: #ffc27a;
+  --color-warn-soft: #35260f;
+  & .grain::before {
+    display: none;
+  }
+}
+:root:has([data-app]) {
+  background: #0d0d0d;
 }
 
 /* On wide screens everything is drawn at nine tenths of its size. Phones and tablets
@@ -85,7 +125,7 @@
   &[data-scrollbar],
   & dialog,
   & .scroller:is(:hover, :focus-visible, :focus-within) {
-    --bar: #8a86b5;
+    --bar: #6b6b6b;
   }
   /* A list that scrolls inside its card shows its bar only while it is in use. */
   & .scroller {
@@ -107,7 +147,7 @@
     display: none;
   }
   &::-webkit-scrollbar-track {
-    background: var(--color-paper);
+    background: #0d0d0d;
   }
   /* Keeps clear of a card's round corners. */
   & dialog::-webkit-scrollbar-track {
@@ -125,7 +165,7 @@
   &::-webkit-scrollbar-thumb:is(:hover, :active),
   & dialog::-webkit-scrollbar-thumb:is(:hover, :active),
   & .scroller::-webkit-scrollbar-thumb:is(:hover, :active) {
-    background-color: var(--color-brand);
+    background-color: #a8a8a8;
   }
 }
 @supports not selector(::-webkit-scrollbar) {
@@ -190,6 +230,11 @@ html.lenis body {
 @utility btn-paper {
   --btn-pressed: inset 0 1px 4px #0b0a1f33;
   box-shadow: inset 0 -1px 2px #0b0a1f1f, 0 0 0 1px #0b0a1f14;
+}
+
+@utility btn-raised {
+  --btn-pressed: inset 0 1px 5px #07061a99;
+  box-shadow: inset 0 1px 1px #ffffff24, 0 0 0 1px #ffffff14;
 }
 
 @utility tabular {
@@ -307,7 +352,7 @@ html.lenis body {
 }
 
 .dash-flow {
-  background: repeating-linear-gradient(90deg, #1900a759 0 7px, transparent 7px 13px);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-link) 55%, transparent) 0 7px, transparent 7px 13px);
   animation: dash 0.8s linear infinite;
 }
 @keyframes dash {

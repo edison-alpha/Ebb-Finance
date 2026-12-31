@@ -11,7 +11,7 @@ export function LiveStrip({ className = "" }: { className?: string }) {
   const { line, failed } = useLine();
   const both = line && line.sellers.length > 0 && line.buyers.length > 0;
   return (
-    <section aria-label="Waiting for the real BENJI fund" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-line bg-white p-5 sm:px-6 ${className}`}>
+    <section aria-label="Waiting for the real BENJI fund" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-line bg-card p-5 sm:px-6 ${className}`}>
       <FundToken code="BENJI" size={40} />
       <div className="min-w-0 flex-1 basis-[240px]" aria-live="polite">
         <p className="text-[16px] font-medium leading-snug">
@@ -25,7 +25,7 @@ export function LiveStrip({ className = "" }: { className?: string }) {
           {both && line.couldSwap > 0 ? `They could swap $${money(line.couldSwap, 0)} today. The fund does not introduce them.` : "Real orders on Stellar’s main network, not ours."}
         </p>
       </div>
-      <Link href={links.live} className="flex min-h-11 shrink-0 items-center text-[14px] font-medium text-brand hover:underline">
+      <Link href={links.live} className="flex min-h-11 shrink-0 items-center text-[14px] font-medium text-link hover:underline">
         See who is waiting
       </Link>
     </section>

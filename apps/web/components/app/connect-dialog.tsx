@@ -60,14 +60,14 @@ function Wallets({ asking, setAsking, onDone }: { asking: string; setAsking: (na
               <Logo src={c.logo} />
               <span className="min-w-0">
                 <span className="block text-[15px] font-medium">{c.name}</span>
-                <span className={`block text-[13px] leading-tight ${missing ? "text-brand underline underline-offset-3" : status === "Ready" ? "text-[#06734f]" : "text-muted"}`}>{status}</span>
+                <span className={`block text-[13px] leading-tight ${missing ? "text-link underline underline-offset-3" : status === "Ready" ? "text-good" : "text-muted"}`}>{status}</span>
               </span>
             </>
           );
           return (
             <li key={c.name}>
               {missing ? (
-                <a href={c.install} target="_blank" rel="noreferrer" aria-label={`Install ${c.name}`} className={`${tile} hover:bg-brand/10`}>{inside}</a>
+                <a href={c.install} target="_blank" rel="noreferrer" aria-label={`Install ${c.name}`} className={`${tile} hover:bg-raised`}>{inside}</a>
               ) : (
                 <button
                   type="button"
@@ -75,7 +75,7 @@ function Wallets({ asking, setAsking, onDone }: { asking: string; setAsking: (na
                   aria-busy={asking === c.name}
                   disabled={!!asking || looking}
                   onClick={() => ask(c)}
-                  className={`${tile} enabled:hover:bg-brand/10 enabled:active:bg-brand/15 disabled:cursor-default ${asking === c.name ? "ring-2 ring-inset ring-brand" : asking ? "opacity-45" : ""}`}
+                  className={`${tile} enabled:hover:bg-raised enabled:active:bg-line disabled:cursor-default ${asking === c.name ? "ring-2 ring-inset ring-link" : asking ? "opacity-45" : ""}`}
                 >
                   {inside}
                 </button>
@@ -100,7 +100,7 @@ function Cover({ title, body, busy, onClose }: { title: string; body: string; bu
         height={640}
         sizes="170px"
         loading="eager"
-        className="surface-key absolute -bottom-2 right-1 h-[132px] w-auto max-[359px]:h-[112px] max-w-none sm:right-6 sm:h-[176px]"
+        className="surface-key grayscale absolute -bottom-2 right-1 h-[132px] w-auto max-[359px]:h-[112px] max-w-none sm:right-6 sm:h-[176px]"
       />
       <div className="relative flex items-start justify-between">
         <LiveMark size={40} />
@@ -129,7 +129,7 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
           type="button"
           disabled={ebb.opening}
           onClick={() => { void ebb.connect(); onClose(); }}
-          className="btn btn-brand flex min-h-[68px] items-center gap-3.5 rounded-[18px] bg-brand px-4 py-3 text-left text-white hover:bg-[#2a10d0]"
+          className="btn btn-brand flex min-h-[68px] items-center gap-3.5 rounded-[18px] bg-brand px-4 py-3 text-left text-white hover:bg-brand-hover"
         >
           <EbbMark size={30} className="shrink-0" />
           <span>
