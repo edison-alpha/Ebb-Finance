@@ -403,6 +403,33 @@ async function live({ page, shot, button, go }) {
   await phone(page, shot, go, ["/live", "/proof"]);
 }
 
+/** The list of every fund, and the page behind each row. */
+async function everyFund({ page, shot, go }) {
+  await go("/funds");
+  const rows = page.getByRole("region", { name: "All funds" }).getByRole("listitem");
+  await rows.first().waitFor(long);
+  await page.waitForFunction(() => /[1-9]\d*(\.\d)?K/.test(document.querySelector("section[aria-label='All funds'] li")?.textContent ?? ""), null, long);
+  const paths = await rows.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  await shot("11-funds");
+  const text = await rows.allInnerTexts();
+  for (const row of text) {
+    if (/\d{4,}\.\d\d%/.test(row)) errors.push(`an impossible change in the price: ${row.replace(/\s+/g, " ")}`);
+    if (/\$0(?![\d.])/.test(row)) errors.push(`nobody is buying ${row.split("\n")[0]}`);
+  }
+  await page.getByRole("searchbox", { name: "Search funds" }).fill("nothing like this");
+  await page.getByRole("button", { name: "Show every fund" }).click(long);
+  if ((await rows.count()) !== paths.length) errors.push("the search on Funds does not let go");
+  for (const path of paths) {
+    await go(path);
+    await page.getByText("Full price of one share.").waitFor(long);
+    await page.getByRole("heading", { name: /^Market price of the real/ }).waitFor(long);
+    if (await page.getByText("We can’t read the real price").isVisible()) errors.push(`${path} has no real price`);
+  }
+  await shot("11-last-fund");
+  say(`${paths.length} funds listed, and each has its page`);
+  await phone(page, shot, go, ["/funds", paths.at(-1)]);
+}
+
 /** The real price of every fund, its chart, and what happens when it cannot be read. */
 async function prices({ page, shot, go }) {
   await page.route("**/api/prices", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ funds: {}, readAt: Date.now() }) }));
@@ -441,7 +468,7 @@ async function phone(page, shot, go, paths) {
 }
 
 const only = process.env.EBB_ONLY?.split(",");
-await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live, prices].filter((job) => !only || only.includes(job.name)).map(visit));
+await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live, everyFund, prices].filter((job) => !only || only.includes(job.name)).map(visit));
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

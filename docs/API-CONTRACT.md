@@ -113,9 +113,9 @@ Each price source signs the XDR of `(network_id, nav_guard address, fund, seq, a
 
 ### Several funds
 
-`deployment.json` lists six: BENJI, USTBL, USDY, USTRY, CETES and TESOURO. Each has its own token, price and line. In the SDK, `ebb.in("USDY")` is the same Ebb for that fund.
+`deployment.json` lists 19, and `packages/sdk/src/funds.ts` says what each one owns, where its price comes from and who stands in line. `npm run list -w @ebb/api` puts a new one on testnet. Each has its own token, price and line. In the SDK, `ebb.in("USDY")` is the same Ebb for that fund.
 
-`mock_funds` plays the issuer of the five funds besides BENJI: `add_fund`, `open_account`, `redeem`, `set_holder`, `grant`, `funds`, `config`.
+`mock_funds` plays the issuer of the 18 funds besides BENJI: `add_fund`, `open_account`, `redeem`, `set_holder`, `grant`, `funds`, `config`.
 
 ### `mock_issuer` (a stand-in)
 

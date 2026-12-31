@@ -12,7 +12,7 @@ Funds only pay you back in office hours. On Ebb you sell on a Friday night, in o
 
 | [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) |
 | --- | --- | --- | --- | --- |
-| Paid in seconds, day or night. You see the cost before you sign | Wait for a buyer until a time you pick. After that the fund pays, without a fee | Get in at full price, or ask for a discount. Your USDC stays in your wallet until someone sells | One signature sells the shares and pays you on Base, Ethereum and four more | Six funds at what they are really worth, each with a chart and its source |
+| Paid in seconds, day or night. You see the cost before you sign | Wait for a buyer until a time you pick. After that the fund pays, without a fee | Get in at full price, or ask for a discount. Your USDC stays in your wallet until someone sells | One signature sells the shares and pays you on Base, Ethereum and four more | 19 funds at what they are really worth, each with a chart and its source |
 
 **Why it works:** people who leave and people who join wait at the same time, for the same fund. Ebb introduces them in one transaction, so nobody has to set money aside in advance.
 
@@ -271,6 +271,12 @@ flowchart TD
 
 *Figure 6. Buying.*
 
+### Where the liquidity comes from
+
+Every fund has its own line of buyers, and the Funds page shows how many dollars stand ready in each. Anybody can add to it: a buy order with a discount is what a market maker does, without handing money to a pool. The USDC stays in the buyer's wallet, and one wallet can stand in line in several funds at once.
+
+On testnet our own three accounts keep about $7.5 million of test money in line over all funds. In each fund that is more than a new account's 250,000 shares are worth, so a visitor can always sell everything. A test checks this. On mainnet the lines would be as deep as the real buyers make them.
+
 ### Paid out on another network
 
 ![8,998.43 USDC from a sale on Stellar arrived on Arbitrum, with a transaction on each side.](docs/images/arrived.png)
@@ -318,14 +324,26 @@ Every share trades at what the real fund is worth. Each fund has a page with its
 | USTBL | Spiko | [Chainlink's feed](https://etherscan.io/address/0x477e363c51Ab0C4D13B22CD6B57D56d4a3Cb7Abe) of the fund's price | DefiLlama |
 | USDY | Ondo Finance | [Ondo's own contract](https://etherscan.io/address/0xA0219AA5B31e65Bc920B5b6DFb8EdF0988121De0) on Ethereum | DefiLlama |
 | USTRY, CETES, TESOURO | Etherfuse | [Etherfuse](https://api.etherfuse.com/lookup/bonds/cost) | Reflector |
+| GILTS, EUROB | Etherfuse | [Etherfuse](https://api.etherfuse.com/lookup/bonds/cost) | DefiLlama |
+| SPKCC | Spiko | [Spiko's own API](https://public-api.spiko.io/v0/net-asset-values/SPKCC/latest) | DefiLlama |
+| SAFO | Spiko and Amundi | [Spiko's own API](https://public-api.spiko.io/v0/net-asset-values/SAFO/latest) | DefiLlama |
+| EUTBL, UKTBL, eurSPKCC | Spiko | Spiko's own API, in dollars at the European Central Bank's rate | DefiLlama |
+| eurSAFO, gbpSAFO, chfSAFO | Spiko and Amundi | Spiko's own API, in dollars at the European Central Bank's rate | DefiLlama |
+| deJTRSY, deJAAA | Janus Henderson and Centrifuge | [Centrifuge's API](https://api.centrifuge.io) | DefiLlama |
+| WTGX | WisdomTree | Always $1, by the fund's own rules | |
+
+We left out funds whose price we could not trust. The Nasdaq fund JQQQ is on Stellar too, but its published price was a month old.
 
 ```mermaid
 flowchart LR
   subgraph FIRST["First source"]
     E1["Etherfuse<br/>USTRY, CETES, TESOURO"]
+    E5["Etherfuse<br/>GILTS, EUROB"]
+    E6["Spiko<br/>8 more funds"]
+    E7["Centrifuge<br/>deJTRSY, deJAAA"]
     E2["Chainlink feed<br/>USTBL"]
     E3["Ondo's contract<br/>USDY"]
-    E4["$1 by the fund's rules<br/>BENJI"]
+    E4["$1 by the fund's rules<br/>BENJI, WTGX"]
   end
   subgraph SECOND["Second source"]
     R["Reflector"]
@@ -336,6 +354,9 @@ flowchart LR
   R --> C
   E2 --> C
   E3 --> C
+  E5 --> C
+  E6 --> C
+  E7 --> C
   L --> C
   C{"Less than<br/>1% apart?"}
   C -->|No| X([No new price])
@@ -387,7 +408,7 @@ You can try six of these yourself on the [Proof page](https://ebb-finance-six.ve
 | --- | --- |
 | [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 520 |
 | SDK | 79 |
-| Server | 24 |
+| Server | 27 |
 | [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 381 of 386 |
 
 [Every run is on GitHub](https://github.com/edison-alpha/Ebb-Finance/actions).
@@ -453,7 +474,7 @@ Six sales of 5,000 BENJI on 31 December 2026, one per network, at the same momen
 | nav_guard | Checks who signed a price, how old it is and how far it moved | [`CCIOLEKR4J35Y7HGO2XNYDPISRRQX3H2SUJXI2RRFN2MUIGGFT6CBSV7`](https://stellar.expert/explorer/testnet/contract/CCIOLEKR4J35Y7HGO2XNYDPISRRQX3H2SUJXI2RRFN2MUIGGFT6CBSV7) |
 | payout_desk | Sells and pays out on another network in one transaction | [`CAI3KHMBK3Y4IAMXTCB65MZXQC3MEB33MBOFZHONVT7CYQA3JBT4CAW3`](https://stellar.expert/explorer/testnet/contract/CAI3KHMBK3Y4IAMXTCB65MZXQC3MEB33MBOFZHONVT7CYQA3JBT4CAW3) |
 | mock_issuer | Stand-in for the company behind BENJI, and for our test USDC | [`CDAYVUAM4J55VKAJWKWFJZRH7QY6RAI3WPZKLRBQNLHDQBWK6EIT7SL2`](https://stellar.expert/explorer/testnet/contract/CDAYVUAM4J55VKAJWKWFJZRH7QY6RAI3WPZKLRBQNLHDQBWK6EIT7SL2) |
-| mock_funds | Stand-in for the other five funds | [`CBGCO2CJWNSW3ODPCYFC6L76SIVXPXYEPZRDIH3V7UMZVRXAH7ESEZSB`](https://stellar.expert/explorer/testnet/contract/CBGCO2CJWNSW3ODPCYFC6L76SIVXPXYEPZRDIH3V7UMZVRXAH7ESEZSB) |
+| mock_funds | Stand-in for the other 18 funds | [`CBGCO2CJWNSW3ODPCYFC6L76SIVXPXYEPZRDIH3V7UMZVRXAH7ESEZSB`](https://stellar.expert/explorer/testnet/contract/CBGCO2CJWNSW3ODPCYFC6L76SIVXPXYEPZRDIH3V7UMZVRXAH7ESEZSB) |
 | mock_funds, for BENJI | Where `cash_in` hands back BENJI | [`CCSMOZXZXV644T6P2EEG6Y4URYTREDCCKSTK5CIJ5SSUNAPH2CFIUXTG`](https://stellar.expert/explorer/testnet/contract/CCSMOZXZXV644T6P2EEG6Y4URYTREDCCKSTK5CIJ5SSUNAPH2CFIUXTG) |
 | BENJI | Our test version of the fund by Franklin Templeton | [`CCUYGQCECHBUS4M5XMXTN22S34CT2QYAH7KSRR5BG7REYUI7ERYTFWC2`](https://stellar.expert/explorer/testnet/contract/CCUYGQCECHBUS4M5XMXTN22S34CT2QYAH7KSRR5BG7REYUI7ERYTFWC2) |
 | USTBL | Our test version of the fund by Spiko | [`CC726B5L6KE2FB3WBEZHWCH6QMGVIKQAFGISLKI542KUVB2CDFDUKKU6`](https://stellar.expert/explorer/testnet/contract/CC726B5L6KE2FB3WBEZHWCH6QMGVIKQAFGISLKI542KUVB2CDFDUKKU6) |
@@ -461,6 +482,19 @@ Six sales of 5,000 BENJI on 31 December 2026, one per network, at the same momen
 | USTRY | Our test version of the fund by Etherfuse | [`CBSRZ2623K2Z5KYYGDXWXSA47BRICOABFZ25EOHNAQ6UCUDCJGCTUPK6`](https://stellar.expert/explorer/testnet/contract/CBSRZ2623K2Z5KYYGDXWXSA47BRICOABFZ25EOHNAQ6UCUDCJGCTUPK6) |
 | CETES | Our test version of the fund by Etherfuse | [`CDP72QE52KBPVUOERWJTYUNYFK7ECRPWIQCMZWRV2SO3R5HWWTPI5ADG`](https://stellar.expert/explorer/testnet/contract/CDP72QE52KBPVUOERWJTYUNYFK7ECRPWIQCMZWRV2SO3R5HWWTPI5ADG) |
 | TESOURO | Our test version of the fund by Etherfuse | [`CDVTSMCGCGNRCNKP5JUXONUXE2GKQHGULSCEFNF7SXV7JLW7FI7V3G5T`](https://stellar.expert/explorer/testnet/contract/CDVTSMCGCGNRCNKP5JUXONUXE2GKQHGULSCEFNF7SXV7JLW7FI7V3G5T) |
+| WTGX | Our test version of the fund by WisdomTree | [`CC6LWWSSIMLH3UEMSMQU7BORFQH7ZPTHOFDS7R22YHZOYZQM5TMGJS26`](https://stellar.expert/explorer/testnet/contract/CC6LWWSSIMLH3UEMSMQU7BORFQH7ZPTHOFDS7R22YHZOYZQM5TMGJS26) |
+| SAFO | Our test version of the fund by Spiko and Amundi | [`CDDST6P3TE2O777WCAVRMQADBGSBJEHPJMFYCRWY334TTL2M24QAXELC`](https://stellar.expert/explorer/testnet/contract/CDDST6P3TE2O777WCAVRMQADBGSBJEHPJMFYCRWY334TTL2M24QAXELC) |
+| SPKCC | Our test version of the fund by Spiko | [`CDQTHZJ6TBKLQGZO6AIY5TR3LIJRJWUHPAWGMUXQF72Z6AAUEP6AJV6M`](https://stellar.expert/explorer/testnet/contract/CDQTHZJ6TBKLQGZO6AIY5TR3LIJRJWUHPAWGMUXQF72Z6AAUEP6AJV6M) |
+| EUTBL | Our test version of the fund by Spiko | [`CDXAQHOK2XIZQD4IZXHQRK6J2LJQNNEUU3UYVP5VZRJCCZDFGMOGJ7EU`](https://stellar.expert/explorer/testnet/contract/CDXAQHOK2XIZQD4IZXHQRK6J2LJQNNEUU3UYVP5VZRJCCZDFGMOGJ7EU) |
+| UKTBL | Our test version of the fund by Spiko | [`CD3JZLHOLS4LIABOLOOVE3XVWP3CVVMGTBXY6YXYFDKKHY573XTF4CTQ`](https://stellar.expert/explorer/testnet/contract/CD3JZLHOLS4LIABOLOOVE3XVWP3CVVMGTBXY6YXYFDKKHY573XTF4CTQ) |
+| eurSAFO | Our test version of the fund by Spiko and Amundi | [`CCX2CYXCCD6S2JGR4EXHWF6WSUAYWAGBHEONQYXBUSUQT4CTCSULZOI3`](https://stellar.expert/explorer/testnet/contract/CCX2CYXCCD6S2JGR4EXHWF6WSUAYWAGBHEONQYXBUSUQT4CTCSULZOI3) |
+| gbpSAFO | Our test version of the fund by Spiko and Amundi | [`CBHRETBU4K2U4ZFWT6QFYARCZ2L3I2NWQBTCGQLMMFBG3GYCVUU2SB74`](https://stellar.expert/explorer/testnet/contract/CBHRETBU4K2U4ZFWT6QFYARCZ2L3I2NWQBTCGQLMMFBG3GYCVUU2SB74) |
+| chfSAFO | Our test version of the fund by Spiko and Amundi | [`CDCSIL3TPLYXRMNELVHUUIVLE2XLKZB6E7NGI5I5BHMEVFMLNG5A6TGW`](https://stellar.expert/explorer/testnet/contract/CDCSIL3TPLYXRMNELVHUUIVLE2XLKZB6E7NGI5I5BHMEVFMLNG5A6TGW) |
+| eurSPKCC | Our test version of the fund by Spiko | [`CD7ZCHG2N5NFEJY5JQS3A5RWIVJYGWXOFI7X2YOQPAZV5GMBRNUZK6A2`](https://stellar.expert/explorer/testnet/contract/CD7ZCHG2N5NFEJY5JQS3A5RWIVJYGWXOFI7X2YOQPAZV5GMBRNUZK6A2) |
+| GILTS | Our test version of the fund by Etherfuse | [`CBVNIKYPGYM3ORXZ4M4T44JIM6EC7UGPSCRSPG6EHNPSOD2YGUPIMSXO`](https://stellar.expert/explorer/testnet/contract/CBVNIKYPGYM3ORXZ4M4T44JIM6EC7UGPSCRSPG6EHNPSOD2YGUPIMSXO) |
+| EUROB | Our test version of the fund by Etherfuse | [`CAIDII76NEFEZ7UZ5DJUVU4MFFV3KRXEPYUG7RF3V2GIIMW6ZDEYMWM3`](https://stellar.expert/explorer/testnet/contract/CAIDII76NEFEZ7UZ5DJUVU4MFFV3KRXEPYUG7RF3V2GIIMW6ZDEYMWM3) |
+| deJTRSY | Our test version of the fund by Janus Henderson and Centrifuge | [`CAD3Y7FCDAQVBABO3XCDEAZP2FUL4QNPSOLW4YA4XXLFHPGNC4MCXTWV`](https://stellar.expert/explorer/testnet/contract/CAD3Y7FCDAQVBABO3XCDEAZP2FUL4QNPSOLW4YA4XXLFHPGNC4MCXTWV) |
+| deJAAA | Our test version of the fund by Janus Henderson and Centrifuge | [`CDCYQ6XPGBFXJ2ZMQX77DGGW6QMXF3WCHFMC3M5ZZQPJWWUKRODMJEHI`](https://stellar.expert/explorer/testnet/contract/CDCYQ6XPGBFXJ2ZMQX77DGGW6QMXF3WCHFMC3M5ZZQPJWWUKRODMJEHI) |
 
 As a file: [`deployment.json`](packages/sdk/src/deployment.json), [`story.json`](packages/sdk/src/story.json).
 
@@ -473,12 +507,12 @@ As a file: [`deployment.json`](packages/sdk/src/deployment.json), [`story.json`]
 | Payouts on six other networks (`payout_desk`) | Real contract on Stellar testnet, using Circle's own CCTP V2 contracts and its Forwarding Service. What arrives on those test networks is Circle's testnet USDC |
 | Every sale, order and refusal in the app | Real testnet transactions, or a simulation against the real contract where the app says so |
 | The BENJI orders on the Live page and the 120-day numbers | Real, from mainnet. The live reader is [`packages/sdk/src/orders.ts`](packages/sdk/src/orders.ts), the scripts and data of the replay are in `evidence/` |
-| The six funds (BENJI, USTBL, USDY, USTRY, CETES, TESOURO) and their issuers (`mock_issuer`, `mock_funds`) | Our own testnet versions, with the tickers, logos and prices of real funds on Stellar. The real issuers are not involved. Stand-ins approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
+| The 19 funds and their issuers (`mock_issuer`, `mock_funds`) | Our own testnet versions, with the tickers, logos and prices of real funds on Stellar. The real issuers are not involved. Stand-ins approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
 | Contract tests against real tokens | The tests also run Ebb against copies of eight real funds from mainnet (BENJI, USDY, USTRY, CETES, TESOURO, KTB, GILTS, EUROB), with Circle's real USDC, their issuers' real rules and real holders' balances. Only the signatures and the place where the fund takes shares back are pretended. See [`contracts/tests/src/mainnet.rs`](contracts/tests/src/mainnet.rs) |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. A payment can be as large as the reserve. On mainnet the pairs would trade Circle's USDC, and the swap and the reserve would go |
-| Prices | Real. Every share trades at what the real fund is worth, and the contract gets it from our server: Etherfuse for USTRY, CETES and TESOURO, checked against Reflector; Chainlink's feed for USTBL and Ondo's own contract for USDY, both checked against DefiLlama. Sources more than 1% apart are refused. BENJI keeps its share at $1 by its own rules. Our server reads and signs these prices, so the contract still trusts us for them |
-| Charts | A year of history on Home and on each fund's page: trades on Stellar's main network (USTRY, CETES, TESOURO), or DefiLlama (USTBL, USDY). For reading only |
+| Prices | Real. Every share trades at what the real fund is worth, and the contract gets it from our server: the issuer's own figure or feed, checked against a second source ([the list](#real-prices)). Sources more than 1% apart are refused. BENJI and WTGX keep a share at $1 by their own rules. Our server reads and signs these prices, so the contract still trusts us for them |
+| Charts | A year of history on Home and on each fund's page: trades on Stellar's main network (USTRY, CETES, TESOURO), or DefiLlama (the others). Younger funds show as many days as there are. For reading only |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
 
 ## Judging map
@@ -490,7 +524,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 | **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet. [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time |
-| **Code quality** | [623 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
+| **Code quality** | [626 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
 
@@ -513,6 +547,7 @@ Your own copy of the contracts, with your own test accounts:
 npm run contracts                # build the wasm
 npm run deploy -w @ebb/api       # deploy, make accounts, write deployment.json
 npm run book -w @ebb/api         # after a change to ebb_book: deploy a new one and list the funds in it. Run payout with "-- --new" next
+npm run list -w @ebb/api         # after adding a fund to packages/sdk/src/funds.ts: put it on testnet, next to the others. Restart the API after it
 npm run payout -w @ebb/api       # deploy the desk for payouts on other networks and fill it with Circle's testnet USDC. The API keeps it filled
 npm run story -w @ebb/api        # record the run shown on the Proof page
 npm run api                      # start the API on http://localhost:4100
