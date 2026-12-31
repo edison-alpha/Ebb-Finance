@@ -1,12 +1,9 @@
 # Ebb
 
 **Your fund is closed. Get paid anyway.** Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, without waiting for the fund. What no buyer takes, the fund itself pays for when it opens. One signature sells the shares and pays the USDC out on Stellar or on six other networks. Built on Stellar for Stellar Hacks: Full Orbit.
-
-**[Open the app](https://ebb-finance-six.vercel.app)** · [Live mainnet orders](https://ebb-finance-six.vercel.app/live) · [Break a sale yourself](https://ebb-finance-six.vercel.app/proof)
-
 <img width="1920" height="800" alt="Opsi C · Dua sisi bertemu" src="https://github.com/user-attachments/assets/8417b55f-4d47-481d-9c6b-b17a3b2f7347" />
 
-
+**[Open the app](https://ebb-finance-six.vercel.app)** · [Live mainnet orders](https://ebb-finance-six.vercel.app/live) · [Break a sale yourself](https://ebb-finance-six.vercel.app/proof) · [How it works, in diagrams](#how-it-works-in-diagrams)
 
 ## For judges
 
@@ -57,6 +54,245 @@ A sale does not depend on a buyer turning up. The seller places one order at ful
 - **The shares stay in the seller's wallet** until a buyer or the fund pays, and the order can be cancelled.
 
 There is no pool. Bids are promises: the money stays in the buyer's own wallet until a sale happens, and Ebb ends every sale holding exactly what it held before.
+
+## How it works, in diagrams
+
+1. [The parts](#1-the-parts)
+2. [What a visitor can do](#2-what-a-visitor-can-do)
+3. [Sell now](#3-sell-now)
+4. [Full price, and the fund pays for the rest](#4-full-price-and-the-fund-pays-for-the-rest)
+5. [Buy](#5-buy)
+6. [Paid out on another network](#6-paid-out-on-another-network)
+7. [Where a price comes from](#7-where-a-price-comes-from)
+8. [The life of an order](#8-the-life-of-an-order)
+
+### 1. The parts
+
+The app talks to the contracts directly. The server signs prices and runs the demo buyers, and never touches a visitor's money.
+
+```mermaid
+flowchart TB
+  V([Visitor with a wallet or an instant account])
+  WEB["Web app<br/>apps/web"]
+  SDK["SDK<br/>packages/sdk"]
+  API["Server<br/>apps/api"]
+  SRC["Real prices<br/>Etherfuse, Chainlink, Ondo<br/>Reflector, DefiLlama"]
+  MAIN["Stellar mainnet<br/>real BENJI orders, trades"]
+
+  subgraph T["Stellar testnet"]
+    BOOK["ebb_book<br/>orders, matching, settlement"]
+    GUARD["nav_guard<br/>checks and keeps each price"]
+    DESK["payout_desk<br/>sells and sends in one go"]
+    FUNDS["mock_issuer, mock_funds<br/>stand-ins for the real funds"]
+  end
+
+  CIRCLE["Circle CCTP V2"]
+  OTHER["Base, Ethereum, Arbitrum<br/>Optimism, Polygon, Avalanche"]
+
+  V --> WEB --> SDK
+  SDK -->|signed by the visitor| BOOK
+  SDK -->|signed by the visitor| DESK
+  WEB -.->|history, test buyer or seller| API
+  WEB -.->|reads only| MAIN
+  SRC --> API
+  API -->|signed prices| GUARD
+  API -->|demo bids, cash_in| BOOK
+  BOOK -->|asks for the price| GUARD
+  BOOK -->|redeems what nobody bought| FUNDS
+  FUNDS -->|asks for the price| GUARD
+  DESK -->|exit| BOOK
+  DESK -->|burns USDC| CIRCLE --> OTHER
+```
+
+### 2. What a visitor can do
+
+```mermaid
+flowchart TD
+  A([Open the app]) --> B[Connect a wallet, or pick Instant account]
+  B --> C[Get test shares and test USDC]
+  C --> D{Sell or buy?}
+
+  D -->|Sell| E{When do you want the money?}
+  E -->|Now| F{Where?}
+  F -->|Stellar| G[Sell now, paid in seconds]
+  F -->|Another network| H[Sell and send, one signature]
+  E -->|I can wait, for full price| I[Place a sell order]
+  I --> J{Does a buyer come?}
+  J -->|Yes| K[The buyer pays full price]
+  J -->|No, and you set a time| L[The fund pays full price]
+  J -->|No, and you set none| M[The order ends, you keep your shares]
+
+  D -->|Buy| N[Place a buy order]
+  N --> O{Does a seller come?}
+  O -->|Yes| P[You get the shares]
+  O -->|No| Q[The order ends, you keep your USDC]
+  P --> R[Keep them, sell them, or redeem them at the fund]
+
+  G --> S([USDC in your wallet])
+  K --> S
+  L --> S
+  R --> S
+  S -.->|send it on| H
+  H --> U([USDC on the other network])
+```
+
+### 3. Sell now
+
+Everything after the signature is one transaction. If any step fails, nothing has happened.
+
+```mermaid
+sequenceDiagram
+  actor S as Seller
+  participant W as Web app
+  participant B as ebb_book
+  participant G as nav_guard
+  participant P as Buyers' wallets
+
+  S->>W: Types an amount
+  W->>B: quote (free, nothing signed)
+  B->>G: nav, payout_wait
+  G-->>B: Price, and how long the fund stays closed
+  B-->>W: Who buys, what it costs, what you get
+  S->>W: Confirms and signs, with a minimum
+  W->>B: exit
+  B->>G: nav, payout_wait
+  Note over B,G: Refused if the price is out of date
+  loop At most 4 buyers, the cheapest for the seller first
+    B->>P: Shares from the seller
+    P->>S: USDC, minus the 0.01% fee
+  end
+  Note over B: Undone if not every share is sold, the seller gets less than<br/>the minimum, or the book holds more or less than before
+  B-->>W: Sold
+  W-->>S: Receipt with the transaction
+```
+
+### 4. Full price, and the fund pays for the rest
+
+The seller signs once, when placing the order.
+
+```mermaid
+sequenceDiagram
+  actor S as Seller
+  participant B as ebb_book
+  participant P as Full-price buyers
+  participant A as Anybody (normally our server)
+  participant G as nav_guard
+  participant F as The fund
+
+  S->>B: place_ask, with a time to go to the fund
+  Note over S,B: The shares stay in the seller's wallet
+  B->>P: Meets buyers already waiting
+  P-->>S: USDC at full price, minus 0.01%
+  opt A buyer comes before the time is up
+    P->>B: place_bid
+    B-->>P: Shares
+    P-->>S: USDC at full price
+  end
+  Note over S,F: The time has come, and some shares are left
+  A->>B: cash_in
+  B->>G: nav
+  G-->>B: Price
+  B->>F: Hands in the shares
+  F-->>S: USDC at full price, no fee for Ebb
+  Note over B: Undone if the fund paid less than 99% of the price
+```
+
+### 5. Buy
+
+```mermaid
+flowchart TD
+  A[Type how much USDC to spend] --> B{Which price?}
+  B -->|Full price| C[place_bid]
+  B -->|With a discount| D[place_bid<br/>The discount grows with the time the fund stays closed]
+  C --> E{Is a seller waiting?}
+  E -->|Yes| F[Meets at once, at full price]
+  E -->|No| G[The order waits. The USDC stays in your wallet]
+  D --> G
+  G --> H{A seller sells now?}
+  H -->|Yes| I[Full-price orders are served first,<br/>then the smallest discount]
+  H -->|No, time is up or you cancel| J([Nothing was spent])
+  F --> K([Shares in your wallet])
+  I --> K
+```
+
+### 6. Paid out on another network
+
+```mermaid
+sequenceDiagram
+  actor S as Seller
+  participant D as payout_desk
+  participant B as ebb_book
+  participant C as Circle CCTP V2
+  participant N as Other network
+
+  S->>D: sell_and_send: shares, minimum, network, address
+  rect rgba(128, 128, 128, 0.15)
+    Note over S,C: One Stellar transaction, all or nothing
+    D->>B: exit, with the money going to the desk
+    B-->>D: Test USDC from the buyers
+    Note over D: Checks the network, address, fee and reserve,<br/>and swaps one for one into Circle's USDC
+    D->>C: Burns the USDC (deposit_for_burn_with_hook)
+  end
+  C->>C: Signs the burn
+  C->>N: Mints, and pays the gas from the fee
+  N-->>S: USDC at the seller's address
+```
+
+The swap is only there because buyers on testnet pay in our own test dollar. With Circle's USDC on mainnet, that step and the reserve go.
+
+### 7. Where a price comes from
+
+```mermaid
+flowchart LR
+  subgraph FIRST["First source"]
+    E1["Etherfuse<br/>USTRY, CETES, TESOURO"]
+    E2["Chainlink feed<br/>USTBL"]
+    E3["Ondo's contract<br/>USDY"]
+    E4["$1 by the fund's rules<br/>BENJI"]
+  end
+  subgraph SECOND["Second source"]
+    R["Reflector"]
+    L["DefiLlama"]
+  end
+
+  E1 --> C
+  R --> C
+  E2 --> C
+  E3 --> C
+  L --> C
+  C{"Less than<br/>1% apart?"}
+  C -->|No| X([No new price])
+  C -->|Yes| K["Server signs with 3 keys<br/>Ed25519 and ML-DSA-65 each"]
+  E4 --> K
+  K --> G{"nav_guard<br/>2 signers or more, both signatures good,<br/>newer than the last,<br/>at most 2% from the last"}
+  G -->|No| X2([Refused])
+  G -->|Yes| P[("Price on Stellar")]
+  P --> Q["Selling, buying, cash_in<br/>and redeeming all use it"]
+  P -->|Next price is overdue| Z([Nobody can trade on it])
+```
+
+While one of the two sources is silent, the other counts alone. The server looks every round, and publishes after each closing or when the real price has moved by 0.5%. A larger move takes several steps of 2%. All three keys are ours, so on testnet they prove how the check works, not that the price is independent.
+
+### 8. The life of an order
+
+```mermaid
+stateDiagram-v2
+  [*] --> Waiting: Placed, what is left after the first match
+  [*] --> Done: Filled at once
+  Waiting --> Waiting: Partly filled
+  Waiting --> Done: Filled
+  Waiting --> Cancelled: The owner cancels
+  Waiting --> Ended: Time is up
+  Ended --> PaidByFund: cash_in, for a sale meant for the fund
+  Ended --> Removed: Cleared from the line
+  Waiting --> Removed: No money or shares behind it
+  Done --> [*]
+  Cancelled --> [*]
+  PaidByFund --> [*]
+  Removed --> [*]
+
+  PaidByFund: Paid by the fund
+```
 
 ## How this works with a real fund
 
@@ -145,7 +381,7 @@ Addresses are in [`packages/sdk/src/deployment.json`](packages/sdk/src/deploymen
 | --- | --- |
 | `contracts/` | The contracts (Rust, Soroban) and their tests |
 | `packages/sdk` | Every call the app and the API make to the contracts |
-| `apps/api` | Signs the test price, keeps demo buyers in line, keeps history. Never touches a visitor's money |
+| `apps/api` | Signs the prices, keeps demo buyers in line, keeps history. Never touches a visitor's money |
 | `apps/web` | The site and the app (Next.js) |
 | `docs/API-CONTRACT.md` | Which screen calls what |
 
