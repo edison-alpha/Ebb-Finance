@@ -1,5 +1,8 @@
 # Ebb
 
+<img width="1734" height="907" alt="fb6e367a-66a0-469e-9185-fee6ad42f803 (2)" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
+
+
 ![Ebb: your fund is closed, get paid anyway. A white wave with coins on it.](docs/images/banner.png)
 
 **Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** What no buyer takes, the fund itself pays for when it opens.
