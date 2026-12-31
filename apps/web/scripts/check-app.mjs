@@ -133,6 +133,7 @@ async function trade({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
   await page.getByText("Setting up your account").first().waitFor();
+  await page.getByText(/^Your test account is ready\./).waitFor(long);
   await shot("1-opening");
   await page.getByText(everything).first().waitFor(long);
   say("account opened");

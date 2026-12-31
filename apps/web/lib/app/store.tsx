@@ -217,6 +217,9 @@ export function useAct({ toasts = false } = {}) {
   return { busy, error, run, clear: () => setError(null) };
 }
 
+/** What the test funds give every new account. */
+const START = "It holds 250,000 shares of each fund and 50,000 USDC, all test money.";
+
 /** The account, the line and the history, read from the contracts on the test network. */
 export function EbbProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -309,13 +312,15 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   };
   const remember = (payout: Payout) => setSession((s) => s && { ...s, payouts: [...(s.payouts ?? []), payout] });
   const patch = (change: Partial<Session>) => setSession((s) => ({ ...(s ?? nobody), ...change }));
-  const setUp = async (what: string, job: () => Promise<unknown>) => {
+  /** The job may answer with what to say once it is done. */
+  const setUp = async (what: string, job: () => Promise<string | void>) => {
     // Someone who disconnects meanwhile no longer needs to hear how this ended.
     const mine = ++setup.current;
     setStep(what);
     setProblem(null);
     try {
-      await job();
+      const done = await job();
+      if (done && mine === setup.current) toast("good", done);
     } catch (e) {
       if (mine === setup.current) setProblem(sayError(e));
     } finally {
@@ -412,6 +417,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
         if (Object.values(has.shares).includes(null)) await client.openAccount(demo);
         await refresh(demo.address);
         patch({ on: true, wallet: undefined });
+        return Object.values(has.shares).every((n) => n === null) ? `Your test account is ready. ${START}` : "Your test account is connected again, with what it held before.";
       }),
     connectWallet: (wallet) =>
       setUp("Preparing your account…", async () => {
@@ -429,6 +435,8 @@ export function EbbProvider({ children }: { children: ReactNode }) {
       setUp(waitingFor(session?.wallet), async () => {
         await client.openAccount(need());
         await refresh(address);
+        // The account menu says itself when it has refilled one.
+        if (allShares + usdc === 0) return `Your wallet is ready. ${START}`;
       }),
 
     quote: (shares) => at.quote(shares, address ?? undefined),
