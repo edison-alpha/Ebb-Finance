@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 const ranges = { "30": "1 month", "90": "3 months", "365": "1 year" };
 type Range = keyof typeof ranges;
 
-const short = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+export const short = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 const date = (at: number, year = false) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: year ? "numeric" : undefined, timeZone: "UTC" }).format(at);
 
 const sources = {

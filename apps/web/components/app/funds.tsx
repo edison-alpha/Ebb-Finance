@@ -3,23 +3,21 @@
 import { demoLines } from "@ebb/sdk/funds";
 import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import Link from "next/link";
-import { useState } from "react";
 import { Pill } from "@/components/app/moves";
 import { FundToken } from "@/components/icons/brand";
 import { Skeleton } from "@/components/app/ui";
 import { money, priceText, quote, saleCost } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { PriceHover } from "@/components/app/price-hover";
+import { short } from "@/components/app/real-price";
 
-/** How many cards stand there before somebody asks for all. */
+/** How many cards stand here. The Funds page has them all. */
 const FIRST = 9;
-const short = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
-/** Every fund with what a sale costs now. Picking one sets the rest of the page, and the fund to trade. */
+/** The first funds with what a sale costs now. Picking one sets the rest of the page, and the fund to trade. */
 export function FundCards({ value, now }: { value: number; now: number | null }) {
   const ebb = useEbb();
-  const [all, setAll] = useState(false);
-  const shown = ebb.funds.filter(({ code }, i) => all || i < FIRST || code === ebb.fund.code);
+  const shown = ebb.funds.filter(({ code }, i) => i < FIRST || code === ebb.fund.code);
   const waiting = (code: string) => ebb.bidsOf(code).reduce((sum, b) => sum + b.usdc, 0);
   const total = ebb.funds.reduce((sum, { code }) => sum + waiting(code), 0);
   return (
@@ -71,7 +69,7 @@ export function FundCards({ value, now }: { value: number; now: number | null })
         })}
       </ul>
       {ebb.funds.length > FIRST && (
-        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="btn btn-raised min-h-12 self-center rounded-[14px] bg-raised px-6 text-[15px] font-medium hover:bg-[#404040]">{all ? "Show fewer" : `Show all ${ebb.funds.length} funds`}</button>
+        <Link href="/funds" className="btn btn-raised flex min-h-12 items-center self-center rounded-[14px] bg-raised px-6 text-[15px] font-medium hover:bg-[#404040]">{`See all ${ebb.funds.length} funds`}</Link>
       )}
       <p className="text-[13px] text-muted">Ebb’s testnet versions of real funds, at the real price of a share. Their issuers are not involved.</p>
     </section>

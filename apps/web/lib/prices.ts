@@ -88,7 +88,8 @@ async function trades(code: string, issuer: string, now: number) {
 async function llama(name: string, now: number) {
   const coin = `coingecko:${name}`;
   const got = await get<{ coins: Record<string, { prices: { timestamp: number; price: number }[] }> }>(`https://coins.llama.fi/chart/${coin}?start=${Math.floor(now / 1000) - 365 * 86_400}&span=365&period=1d`);
-  return { points: got.coins[coin].prices.map((p): Point => [p.timestamp * 1000, p.price]) };
+  // It gives no volume, but it has odd days too: some coins start at almost zero.
+  return { points: clean(got.coins[coin].prices.map((p) => ({ at: p.timestamp * 1000, usd: p.price, volume: Infinity }))) };
 }
 
 async function held(code: string, issuer: string) {

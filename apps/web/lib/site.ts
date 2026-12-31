@@ -42,6 +42,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
   {
     title: "Use Ebb",
     items: [
+      { label: "All funds", href: "/funds" },
       { label: "Sell fund shares", href: "/exit" },
       { label: "Buy fund shares", href: links.buy },
       { label: "Who is waiting now", href: links.live },

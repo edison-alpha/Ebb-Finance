@@ -1,15 +1,21 @@
 import { chromium } from "playwright-core";
 const out = process.argv[2]; const b = await chromium.launch({ channel: "chrome" });
-await Promise.all([["desk", 1360, 900], ["phone", 390, 844], ["short", 1280, 620]].map(async ([n, width, height]) => {
+await Promise.all([["desk", 1360, 900], ["tab", 820, 1000], ["phone", 360, 800]].map(async ([n, width, height]) => {
   const p = await (await b.newContext({ viewport: { width, height } })).newPage();
-  p.on("pageerror", (e) => console.log(n, "ERR", String(e).slice(0, 200)));
-  await p.goto("http://localhost:4000/exit", { waitUntil: "domcontentloaded" });
-  await p.getByRole("button", { name: /^Fund: / }).click({ timeout: 40000 });
-  const d = p.getByRole("dialog"); await p.waitForTimeout(2500);
-  const box = await d.boundingBox(); const ul = d.locator("ul");
-  console.log(n, "dialog", Math.round(box.width), "x", Math.round(box.height), await ul.evaluate((e) => `list ${e.clientHeight} of ${e.scrollHeight}, rows ${e.children.length}`), "dialog scrolls:", await d.evaluate((e) => e.scrollHeight > e.clientHeight + 1));
-  await p.screenshot({ path: `${out}/picker-${n}.png` });
-  await ul.hover(); await p.mouse.wheel(0, 2000); await p.waitForTimeout(400);
-  console.log(n, "scrolled to", await ul.evaluate((e) => e.scrollTop), "search visible:", await d.getByRole("searchbox").isVisible());
+  p.on("pageerror", (e) => console.log(n, "ERR", String(e).slice(0, 300)));
+  p.on("console", (m) => m.type() === "error" && console.log(n, "console", m.text().slice(0, 200)));
+  const wide = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await p.goto("http://localhost:4000/funds", { waitUntil: "domcontentloaded" });
+  const rows = p.getByRole("region", { name: "All funds" }).getByRole("listitem");
+  await rows.first().waitFor({ timeout: 60000 }); await p.waitForTimeout(9000);
+  console.log(n, "rows", await rows.count(), "overflow", await wide(), "loading", await p.getByText("Loading", { exact: true }).count());
+  await p.screenshot({ path: `${out}/funds-${n}.png`, fullPage: n !== "phone" });
+  await p.getByRole("searchbox", { name: "Search funds" }).fill("franc"); await p.waitForTimeout(200);
+  console.log(n, "franc ->", await rows.count());
+  await rows.first().getByRole("link").click(); await p.waitForURL("**/fund/chfsafo", { timeout: 60000 });
+  await p.getByRole("heading", { name: /chfSAFO/ }).first().waitFor({ timeout: 40000 }); await p.waitForTimeout(6000);
+  console.log(n, "detail overflow", await wide(), "nav", await p.locator("[aria-current=page]:visible").allInnerTexts());
+  await p.screenshot({ path: `${out}/fund-${n}.png`, fullPage: true });
+  await p.getByRole("link", { name: "All funds" }).first().click(); await p.waitForURL("**/funds");
 }));
 await b.close();
