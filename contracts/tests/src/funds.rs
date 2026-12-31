@@ -9,14 +9,14 @@ use soroban_sdk::{
     vec, Address,
 };
 
-struct More<'a> {
-    w: World<'a>,
-    funds: MockFundsClient<'a>,
-    a: TokenClient<'a>,
-    b: TokenClient<'a>,
+pub struct More<'a> {
+    pub w: World<'a>,
+    pub funds: MockFundsClient<'a>,
+    pub a: TokenClient<'a>,
+    pub b: TokenClient<'a>,
 }
 
-fn more<'a>() -> More<'a> {
+pub fn more<'a>() -> More<'a> {
     let mut w = world();
     let admin = w.issuer.config().admin;
     let id = w.env.register(MockFunds, (&admin, &w.guard.address, &w.usdc.address, &w.issuer.address));
@@ -30,7 +30,7 @@ fn more<'a>() -> More<'a> {
         let fund = sac.address();
         StellarAssetClient::new(&w.env, &fund).set_admin(&id);
         w.guard.add_fund(&fund, &w.signers(), &WIB_OFFICE);
-        w.book.add_fund(&fund);
+        w.book.add_fund(&fund, &Some(id.clone()));
         funds.add_fund(&fund);
         funds.set_holder(&fund, &w.book.address, &true);
         // The helpers sign and trade for whichever fund stands in `lxf`.
@@ -43,13 +43,13 @@ fn more<'a>() -> More<'a> {
 }
 
 impl More<'_> {
-    fn visitor(&self) -> Address {
+    pub fn visitor(&self) -> Address {
         let who = Address::generate(&self.w.env);
         self.funds.open_account(&who);
         who
     }
 
-    fn bid(&self, who: &Address, fund: &TokenClient, usdc: i128, allow: i128) {
+    pub fn bid(&self, who: &Address, fund: &TokenClient, usdc: i128, allow: i128) {
         let until = self.w.env.ledger().timestamp() + 7 * 24 * HOUR;
         self.w.book.place_bid(who, &fund.address, &usdc, &0, &0, &until, &self.w.allow(allow));
     }

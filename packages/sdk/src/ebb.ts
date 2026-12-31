@@ -11,11 +11,12 @@ export type Deployment = {
   /** `issuer` plays the company behind the main fund, `funds` the one behind the other funds. */
   contracts: { book: string; guard: string; issuer: string; funds: string };
   tokens: { main: string; usdc: string };
+  /** Plays the place where the main fund takes shares back. For the other funds that is `contracts.funds`. */
+  door: string;
   /** Every fund in the app, the main one first. */
   funds: Fund[];
-  /** Payouts on Base, through Circle's CCTP. `usdc` is Circle's own testnet token on Stellar. */
-  /** Payouts on Base, once `npm run base` has set them up. */
-  base?: { desk: string; usdc: string };
+  /** Payouts on other networks, once `npm run payout` has set them up. `usdc` is Circle's own testnet token on Stellar. */
+  payout?: { desk: string; usdc: string };
   /** Names for the accounts we run ourselves. */
   people: Record<string, string>;
   /** Accounts and funds that exist only to show a rule at work. */
@@ -23,7 +24,7 @@ export type Deployment = {
 };
 
 export type BidRow = { id: string; owner: string; who: string; usdc: number; left: number; base: number; rate: number; expiresAt: number };
-export type AskRow = { id: string; owner: string; who: string; shares: number; left: number; expiresAt: number };
+export type AskRow = { id: string; owner: string; who: string; shares: number; left: number; expiresAt: number; /** The fund pays for what is left when the order ends. */ toFund: boolean };
 export type Line = { bids: BidRow[]; asks: AskRow[] };
 export type Price = { nav: number; asOf: number; validUntil: number };
 
@@ -46,12 +47,13 @@ export type LiveQuote = {
 export type Holdings = { usdc: number; shares: Record<string, number | null> };
 export type Placed = { id: string | null; shares: number; usdc: number; waiting: number };
 
-type RawQuote = {
+/** The contract's own form of a quote. */
+export type RawQuote = {
   shares: bigint; gross: bigint; crossed: bigint; fee: bigint; out: bigint; short: bigint; nav: bigint; wait: bigint; at: bigint;
   fills: { buyer: string; shares: bigint; usdc: bigint; discount: bigint }[];
 };
 type RawBid = { id: bigint; owner: string; left: bigint; base_bps: number; rate_bps: number; expires_at: bigint };
-type RawAsk = { id: bigint; owner: string; left: bigint; expires_at: bigint };
+type RawAsk = { id: bigint; owner: string; left: bigint; expires_at: bigint; to_fund: boolean };
 type RawBook = { bids: { bid: RawBid; usable: bigint }[]; asks: { ask: RawAsk; usable: bigint }[] };
 type RawPlaced = { id: bigint; shares: bigint; usdc: bigint; resting: bigint };
 
@@ -62,15 +64,19 @@ export type OrderDays = (typeof ORDER_DAYS)[number];
 const DAY_SECONDS = 86_400;
 /** The network's clock runs a little behind ours, so the longest order stays an hour under the contract's limit. */
 const MAX_ORDER_SECONDS = 30 * DAY_SECONDS - 3_600;
+/** How long the contract lets the fund take an order after it has ended. */
+const DOOR_SECONDS = 7 * DAY_SECONDS;
 const LEDGER_SECONDS = 5;
 /** Ledgers can close a little faster than 5 seconds, so an allowance gets 10% on top. */
 const ledgersFor = (seconds: number) => Math.ceil((seconds / LEDGER_SECONDS) * 1.1);
 
 /** When a new order ends, and the one allowance that has to cover it and the owner's other orders until the last of them ends. */
-export function orderTerms(amount: bigint, days: number, others: { left: bigint; expires_at: bigint }[], now: number, ledger: number) {
-  const seconds = Math.min(days * DAY_SECONDS, MAX_ORDER_SECONDS);
-  const open = others.filter((o) => Number(o.expires_at) > now);
-  const longest = Math.max(seconds, ...open.map((o) => Number(o.expires_at) - now));
+export function orderTerms(amount: bigint, days: number, others: { left: bigint; expires_at: bigint; to_fund?: boolean }[], now: number, ledger: number, toFund = false) {
+  const seconds = Math.min(Math.round(days * DAY_SECONDS), MAX_ORDER_SECONDS);
+  // An order for the fund still needs its allowance after it has ended.
+  const needed = (o: { expires_at: bigint; to_fund?: boolean }) => Number(o.expires_at) - now + (o.to_fund ? DOOR_SECONDS : 0);
+  const open = others.filter((o) => needed(o) > 0);
+  const longest = Math.max(seconds + (toFund ? DOOR_SECONDS : 0), ...open.map(needed));
   return {
     expires_at: BigInt(Math.floor(now) + seconds),
     allow: { amount: open.reduce((sum, o) => sum + o.left, amount), until: ledger + ledgersFor(longest) },
@@ -129,7 +135,7 @@ export class Ebb {
         base: b.base_bps, rate: b.rate_bps, expiresAt: Number(b.expires_at) * 1000,
       })),
       asks: book.asks.map(({ ask: a, usable }) => ({
-        id: String(a.id), owner: a.owner, who: this.nameOf(a.owner), shares: fromUnits(usable), left: fromUnits(a.left), expiresAt: Number(a.expires_at) * 1000,
+        id: String(a.id), owner: a.owner, who: this.nameOf(a.owner), shares: fromUnits(usable), left: fromUnits(a.left), expiresAt: Number(a.expires_at) * 1000, toFund: a.to_fund,
       })),
     };
   }
@@ -138,7 +144,7 @@ export class Ebb {
     return this.quoteOf(await this.read<RawQuote>("book", "quote", { fund: this.fund.token, shares: toUnits(shares), seller }));
   }
 
-  private quoteOf(q: RawQuote): LiveQuote {
+  quoteOf(q: RawQuote): LiveQuote {
     const filled = Number(((q.shares * q.nav) / 10_000_000n) - ((q.short * q.nav) / 10_000_000n));
     const worth = (shares: bigint) => fromUnits((shares * q.nav) / 10_000_000n);
     return {
@@ -195,16 +201,19 @@ export class Ebb {
   }
 
   async exit(signer: Signer, quote: Pick<LiveQuote, "shares" | "expiresAt">, minUsdc: number): Promise<Sent<LiveQuote>> {
-    const sent = await this.act<RawQuote>("book", "exit", {
-      seller: signer.address, fund: this.fund.token, shares: toUnits(quote.shares), min_usdc_out: toUnits(minUsdc),
-      expires_at: BigInt(quote.expiresAt / 1000), to: signer.address,
-    }, signer);
+    const sent = await this.act<RawQuote>("book", "exit", { ...this.saleTerms(signer, quote, minUsdc), to: signer.address }, signer);
     return { ...sent, value: this.quoteOf(sent.value) };
   }
 
-  async placeAsk(signer: Signer, shares: number, days: OrderDays = 7): Promise<Sent<Placed>> {
+  /** What a seller agrees to when selling now, wherever the money goes. */
+  saleTerms = (signer: Signer, quote: Pick<LiveQuote, "shares" | "expiresAt">, minUsdc: number) => ({
+    seller: signer.address, fund: this.fund.token, shares: toUnits(quote.shares), min_usdc_out: toUnits(minUsdc), expires_at: BigInt(quote.expiresAt / 1000),
+  });
+
+  /** Waits for full-price buyers. With `toFund`, the fund pays for whatever is left after those days. */
+  async placeAsk(signer: Signer, shares: number, days = 7, toFund = false): Promise<Sent<Placed>> {
     const amount = toUnits(shares);
-    const args = { seller: signer.address, fund: this.fund.token, shares: amount, ...(await this.terms(signer.address, "asks", amount, days)) };
+    const args = { seller: signer.address, fund: this.fund.token, shares: amount, to_fund: toFund, ...(await this.terms(signer.address, "asks", amount, days, toFund)) };
     return placed(await this.act<RawPlaced>("book", "place_ask", args, signer));
   }
 
@@ -218,6 +227,12 @@ export class Ebb {
   cancelAsk = (signer: Signer, id: string) => this.act<void>("book", "cancel_ask", { seller: signer.address, fund: this.fund.token, ask_id: BigInt(id) }, signer);
   cross = (signer: Signer, ask: string, bid: string) => this.act<bigint>("book", "cross", { fund: this.fund.token, ask_id: BigInt(ask), bid_id: BigInt(bid) }, signer);
 
+  /** Lets the fund pay for an order that has ended. The seller is paid, whoever signs this. */
+  async cashIn(signer: Signer, id: string): Promise<Sent<number>> {
+    const sent = await this.act<bigint>("book", "cash_in", { fund: this.fund.token, ask_id: BigInt(id) }, signer);
+    return { ...sent, value: fromUnits(sent.value) };
+  }
+
   async redeem(signer: Signer, shares: number): Promise<Sent<number>> {
     const args = { holder: signer.address, shares: toUnits(shares) };
     const { code, token } = this.fund;
@@ -225,7 +240,7 @@ export class Ebb {
     return { ...sent, value: fromUnits(sent.value) };
   }
 
-  private async terms(owner: string, side: "bids" | "asks", amount: bigint, days: OrderDays) {
+  private async terms(owner: string, side: "bids" | "asks", amount: bigint, days: number, toFund = false) {
     // One allowance of USDC serves the bids in every fund. Each fund's shares have their own.
     const tokens = side === "bids" ? this.at.funds.map((f) => f.token) : [this.fund.token];
     const [books, { sequence }, now] = await Promise.all([
@@ -233,8 +248,8 @@ export class Ebb {
       this.chain.server.getLatestLedger(),
       Date.now() / 1000,
     ]);
-    const mine = books.flatMap((book) => (side === "bids" ? book.bids.map((b) => b.bid) : book.asks.map((a) => a.ask))).filter((o) => o.owner === owner);
-    return orderTerms(amount, days, mine, now, sequence);
+    const mine = books.flatMap<{ owner: string; left: bigint; expires_at: bigint; to_fund?: boolean }>((book) => (side === "bids" ? book.bids.map((b) => b.bid) : book.asks.map((a) => a.ask)));
+    return orderTerms(amount, days, mine.filter((o) => o.owner === owner), now, sequence, toFund);
   }
 
   // The plumbing both kinds share.

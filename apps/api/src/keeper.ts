@@ -15,6 +15,7 @@ export class Keeper {
   /** One job at a time: the demo accounts cannot send two transactions at once. */
   private queue: Promise<unknown> = Promise.resolve();
   private reading?: Promise<void>;
+  private round?: Promise<void>;
   problems: Record<string, string> = {};
   lastRun = 0;
 
@@ -77,6 +78,19 @@ export class Keeper {
     }
   }
 
+  /** Orders that have ended and were meant for the fund. Anybody may do this; we do it so that no seller has to come back. */
+  private async cash(ebb: Ebb) {
+    const { asks } = await ebb.line();
+    for (const ask of asks.filter((a) => a.toFund && a.expiresAt <= Date.now())) {
+      try {
+        await ebb.cashIn(this.signer("admin"), ask.id);
+      } catch (e) {
+        // The shares have left the wallet, or the network's clock is a moment behind ours.
+        if (!(e instanceof EbbError && (e.code === 302 || e.code === 306))) throw e;
+      }
+    }
+  }
+
   /** Orders meet when they are placed. This catches the ones whose money came back later. */
   private async cross(ebb: Ebb) {
     const { bids, asks } = await ebb.line();
@@ -85,22 +99,23 @@ export class Keeper {
     if (bid && ask) await ebb.cross(this.signer("admin"), ask.id, bid.id);
   }
 
-  /** Every job runs, whatever happens to the others. */
-  tick = () =>
-    this.alone(async () => {
-      const jobs: [string, () => Promise<unknown>][] = [];
-      for (const job of ["price", "bids", "cross"] as const) for (const ebb of this.ebbs) jobs.push([`${job} ${ebb.fund.code}`, () => this[job](ebb)]);
-      for (const [name, job] of [...jobs, ["index", this.index] as const]) {
-        try {
-          await job();
-          delete this.problems[name];
-        } catch (e) {
-          this.problems[name] = e instanceof Error ? e.message : String(e);
-          console.error(new Date().toISOString(), name, e);
-        }
+  /** Every job runs, whatever happens to the others. A visitor who asks for something gets their turn between two jobs. */
+  tick = () => (this.round ??= this.jobs().finally(() => (this.round = undefined)));
+
+  private async jobs() {
+    const jobs: [string, () => Promise<unknown>][] = [];
+    for (const job of ["cash", "price", "bids", "cross"] as const) for (const ebb of this.ebbs) jobs.push([`${job} ${ebb.fund.code}`, () => this[job](ebb)]);
+    for (const [name, job] of [...jobs, ["index", this.index] as const]) {
+      try {
+        await this.alone(job);
+        delete this.problems[name];
+      } catch (e) {
+        this.problems[name] = e instanceof Error ? e.message : String(e);
+        console.error(new Date().toISOString(), name, e);
       }
-      this.lastRun = Date.now();
-    });
+    }
+    this.lastRun = Date.now();
+  }
 
   /** Takes the other side of one waiting order, as the next visitor would. */
   meet = (side: "sell" | "buy", id: string, fund: string): Promise<{ tx: string }> =>
@@ -152,7 +167,8 @@ export class Keeper {
     const { code, token } = ebb.fund;
     if ((await ebb.holdings(signer.address)).shares[code] === null) await ebb.openAccount(signer);
     const has = await ebb.balances(signer.address);
-    const [moreShares, moreUsdc] = [shares - has.shares, usdc - has.usdc].map((n) => toUnits(Math.max(0, n) * 1.1));
+    // Enough for the next visitors too, so most of them do not have to wait for this.
+    const [moreShares, moreUsdc] = [shares - has.shares, usdc - has.usdc].map((n) => toUnits(Math.max(0, n) * 10));
     const [to, admin] = [signer.address, this.signer("admin")];
     if (code !== MAIN_FUND && moreShares) await ebb.act("funds", "grant", { fund: token, to, shares: moreShares }, admin);
     const own = code === MAIN_FUND ? moreShares : 0n;

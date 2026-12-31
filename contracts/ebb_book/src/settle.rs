@@ -2,8 +2,13 @@
 use crate::math::{affordable, cost, discount, FEE_DIVISOR};
 use crate::types::*;
 use crate::{allowed, next_id, Desk, Taker, DUST, MAX_FILLS, MAX_ORDERS};
-use ebb_types::Error;
-use soroban_sdk::{token::TokenClient, Address, Vec};
+use ebb_types::{DoorClient, Error};
+use soroban_sdk::{
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
+    symbol_short,
+    token::TokenClient,
+    vec, Address, IntoVal, Vec,
+};
 
 impl Desk<'_> {
     /// Ebb's own balances. They have to be the same after every call.
@@ -32,14 +37,51 @@ impl Desk<'_> {
     }
 
     pub(crate) fn usable_ask(&self, ask: &Ask) -> i128 {
-        let ready = ask.expires_at > self.env.ledger().timestamp()
-            && allowed(&self.fund_admin, &ask.owner)
-            && allowed(&self.usdc_admin, &ask.owner);
-        if ready {
+        if ask.expires_at > self.env.ledger().timestamp() {
+            self.deliverable(ask)
+        } else {
+            0
+        }
+    }
+
+    /// The same for a seller, whether or not the order has ended.
+    pub(crate) fn deliverable(&self, ask: &Ask) -> i128 {
+        if allowed(&self.fund_admin, &ask.owner) && allowed(&self.usdc_admin, &ask.owner) {
             self.reach(&self.fund, &ask.owner).min(ask.left)
         } else {
             0
         }
+    }
+
+    /// Hands `shares` of an order to the fund and passes on everything it pays.
+    pub(crate) fn redeem(&self, door: &Address, ask: &Ask, shares: i128, nav: i128) -> Result<i128, Error> {
+        self.fund.transfer_from(&self.me, &ask.owner, &self.me, &shares);
+        let before = self.usdc.balance(&self.me);
+        // The fund burns the shares, which only their holder can allow. This allows exactly that.
+        self.env.authorize_as_current_contract(vec![
+            self.env,
+            InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext {
+                    contract: self.fund.address.clone(),
+                    fn_name: symbol_short!("burn"),
+                    args: (self.me.clone(), shares).into_val(self.env),
+                },
+                sub_invocations: vec![self.env],
+            }),
+        ]);
+        match DoorClient::new(self.env, door).try_redeem(&self.me, &self.fund.address, &shares) {
+            Ok(Ok(_)) => {}
+            Err(Ok(e)) => return Err(e),
+            _ => return Err(Error::FundRefused),
+        }
+        // What arrived counts, not what the fund says it paid.
+        let usdc = self.usdc.balance(&self.me) - before;
+        if usdc * 100 < cost(shares, nav, 0) * 99 {
+            return Err(Error::FundRefused);
+        }
+        self.usdc.transfer(&self.me, &ask.owner, &usdc);
+        CashedIn { fund: self.fund.address.clone(), owner: ask.owner.clone(), id: ask.id, shares, usdc }.publish(self.env);
+        Ok(usdc)
     }
 
     fn reach(&self, token: &TokenClient, owner: &Address) -> i128 {

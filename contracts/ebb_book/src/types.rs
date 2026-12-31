@@ -55,11 +55,15 @@ pub struct Ask {
     /// Shares still to sell.
     pub left: i128,
     pub expires_at: u64,
+    /// Whatever no buyer took by `expires_at` goes back to the fund.
+    pub to_fund: bool,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Orders {
+    /// Where the fund takes shares back, if Ebb can reach it.
+    pub door: Option<Address>,
     pub bids: Vec<Bid>,
     pub asks: Vec<Ask>,
 }
@@ -179,6 +183,18 @@ impl PlacedEvent {
         let (fund, owner) = (fund.clone(), a.owner.clone());
         PlacedEvent { fund, owner, id: a.id, buy: false, amount: a.left, base_bps: 0, rate_bps: 0, expires_at: a.expires_at }.publish(env);
     }
+}
+
+/// The fund itself paid for what was left of an order.
+#[contractevent]
+pub struct CashedIn {
+    #[topic]
+    pub fund: Address,
+    #[topic]
+    pub owner: Address,
+    pub id: u64,
+    pub shares: i128,
+    pub usdc: i128,
 }
 
 #[contractevent]

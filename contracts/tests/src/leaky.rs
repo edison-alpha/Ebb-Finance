@@ -8,7 +8,7 @@ fn a_sale_that_leaves_something_with_ebb_is_undone() {
     let token = w.env.register(LeakyFund, ());
     let leaky = LeakyFundClient::new(&w.env, &token);
     w.guard.add_fund(&token, &w.signers(), &WIB_OFFICE);
-    w.book.add_fund(&token);
+    w.book.add_fund(&token, &None);
     let mut sigs = soroban_sdk::vec![&w.env];
     for key in &w.keys[..2] {
         sigs.push_back(w.sign_for(&token, key, 1, FRIDAY_CLOSE, UNIT));

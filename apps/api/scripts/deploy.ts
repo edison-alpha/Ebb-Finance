@@ -7,6 +7,7 @@ import { Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation
 import { Chain, type ContractName, demoLines, type Deployment, Ebb, keySigner, MAIN_FUND, type Signer, spec, toUnits } from "@ebb/sdk";
 import { envName, keyOf, navKeys, navSigner, pqEnvName, type Role, roles, sources } from "../src/keys.ts";
 import { lastClose, OFFICE_HOURS, publishNav } from "../src/nav.ts";
+import { openBook } from "./book.ts";
 import { listFunds } from "./funds.ts";
 
 const root = join(import.meta.dirname, "../../..");
@@ -70,16 +71,16 @@ const [main, usdc, old] = [await token(MAIN_FUND, mainIssuer), await token("USDC
 step(`tokens: ${MAIN_FUND} ${main}, test USDC ${usdc}`);
 
 const guard = await deploy("guard", "nav_guard", { admin: admin.address });
-const book = await deploy("book", "ebb_book", { admin: admin.address, guard, usdc, treasury: address("treasury"), min_order: toUnits(10) });
 const issuer = await deploy("issuer", "mock_issuer", { admin: admin.address, guard, fund: main, usdc });
 const leaky = await deploy("leaky", "leaky_fund", null);
 
-// Without `base`: the desk takes this deployment's own test USDC, so `npm run base` makes a new one.
+// Without `payout`: the desk takes this deployment's own test USDC, so `npm run payout` makes a new one.
 const deployment: Deployment = {
   network,
   since,
-  contracts: { book, guard, issuer, funds: "" },
+  contracts: { book: "", guard, issuer, funds: "" },
   tokens: { main, usdc },
+  door: "",
   funds: [{ code: MAIN_FUND, name: demoLines[MAIN_FUND].name, token: main }],
   people: {
     [address("investor")]: "Waiting investors",
@@ -95,13 +96,11 @@ const ebb = new Ebb(deployment);
 await chain.send(chain.tokenCall(main, "set_admin", issuer), mainIssuer);
 await chain.send(chain.tokenCall(usdc, "set_admin", issuer), usdcIssuer);
 await chain.send(chain.tokenCall(usdc, "trust", address("treasury")), signer("treasury"));
-await ebb.act("issuer", "set_holder", { who: book, allowed: true }, admin);
-step("the stand-in issuer runs both tokens and has approved Ebb");
+step("the stand-in issuer runs both tokens");
 
 const signers = navKeys();
 for (const fund of [main, old, leaky]) {
   await ebb.act("guard", "add_fund", { fund, signers: signers.map(navSigner), hours: OFFICE_HOURS }, admin);
-  await ebb.act("book", "add_fund", { fund }, admin);
 }
 const close = BigInt(lastClose(Date.now() / 1000));
 const par = toUnits(1);
@@ -117,13 +116,5 @@ await ebb.act("issuer", "grant", { to: lab.address, shares: toUnits(10_000_000),
 await chain.send(chain.tokenCall(old, "trust", lab.address), lab);
 await chain.send(chain.tokenCall(old, "mint", lab.address, toUnits(1_000)), usdcIssuer);
 await ebb.actOn("leaky", leaky, "give", { to: lab.address, amount: toUnits(1_000) }, admin);
-await ebb.actOn("leaky", leaky, "short", { who: book }, admin);
-
-// The leaky fund needs a buyer of its own.
 await ebb.act("issuer", "open_account", { user: address("firm_a") }, signer("firm_a"));
-const { sequence } = await chain.server.getLatestLedger();
-await ebb.act("book", "place_bid", {
-  buyer: address("firm_a"), fund: leaky, max_usdc: toUnits(1_000), base_bps: 0, rate_bps: 0,
-  expires_at: BigInt(Math.floor(Date.now() / 1000) + 29 * 86_400), allow: { amount: toUnits(41_000), until: sequence + 550_000 },
-}, signer("firm_a"));
-await listFunds(deployment);
+await openBook(await listFunds(deployment));

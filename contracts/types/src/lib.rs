@@ -28,6 +28,8 @@ pub enum Error {
     NotAtNav = 305,
     StillGood = 306,
     TooManyOrders = 307,
+    /// The fund did not take the shares back, or paid too little for them.
+    FundRefused = 308,
     BadInput = 400,
     BalanceChanged = 500,
 }
@@ -78,6 +80,12 @@ pub struct NavReading {
     pub seq: u64,
     pub as_of: u64,
     pub valid_until: u64,
+}
+
+/// Where a fund takes shares back. Before it returns, it takes the shares from `holder` and pays them.
+#[contractclient(name = "DoorClient")]
+pub trait Door {
+    fn redeem(env: Env, holder: Address, fund: Address, shares: i128) -> Result<i128, Error>;
 }
 
 #[contractclient(name = "GuardClient")]

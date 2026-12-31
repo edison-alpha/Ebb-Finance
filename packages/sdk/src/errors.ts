@@ -18,9 +18,11 @@ export const refusals = {
   307: ["TooManyOrders", "You already have 3 orders waiting. Cancel one first."],
   400: ["BadInput", "That amount does not work. The smallest order is 10."],
   500: ["BalanceChanged", "Something would have stayed with Ebb, so nothing was moved."],
-  600: ["DeskEmpty", "The desk that pays out on Base is empty right now. Your USDC is still in your wallet."],
-  601: ["BadAmount", "That amount cannot be sent to Base."],
-  602: ["BadRecipient", "That is not an address on Base."],
+  308: ["FundRefused", "The fund does not take these shares right now. They are still in your wallet."],
+  600: ["DeskEmpty", "The reserve for payouts on other networks is empty right now. Nothing was moved. Choose Stellar instead."],
+  601: ["BadAmount", "This amount does not cover Circle’s delivery fee. Nothing was moved."],
+  602: ["BadRecipient", "That address cannot receive money."],
+  603: ["BadNetwork", "Ebb does not pay out on that network."],
 } as const;
 
 /** What the token contracts themselves say. */

@@ -22,6 +22,8 @@ pub const MAX_FILLS: u32 = 4;
 pub const MAX_PER_OWNER: u32 = 3;
 pub const QUOTE_SECONDS: u64 = 60;
 const MAX_ORDER_SECONDS: u64 = 30 * 86_400;
+/// How long an order that ended keeps its place while the fund has not taken it yet.
+const DOOR_SECONDS: u64 = 7 * 86_400;
 const MAX_BASE_BPS: u32 = 1_000;
 const MAX_RATE_BPS: u32 = 5_000;
 /// Orders worth less than a cent are dropped.
@@ -38,12 +40,13 @@ impl EbbBook {
         env.storage().instance().set(&Key::Config, &config);
     }
 
-    /// Lists a fund by its token contract. This is all the admin can do.
-    pub fn add_fund(env: Env, fund: Address) {
+    /// Lists a fund by its token contract, with the place where it takes shares back.
+    /// This is all the admin can do, and a listing never changes.
+    pub fn add_fund(env: Env, fund: Address, door: Option<Address>) {
         config(&env).admin.require_auth();
         let key = Key::Book(fund);
         if !env.storage().persistent().has(&key) {
-            env.storage().persistent().set(&key, &Orders { bids: Vec::new(&env), asks: Vec::new(&env) });
+            env.storage().persistent().set(&key, &Orders { door, bids: Vec::new(&env), asks: Vec::new(&env) });
         }
     }
 
@@ -107,17 +110,23 @@ impl EbbBook {
     }
 
     /// Stands in line to sell at the full price, after meeting full-price buyers already waiting.
+    /// With `to_fund`, what is left at `expires_at` is cashed in at the fund, see `cash_in`.
+    #[allow(clippy::too_many_arguments)]
     pub fn place_ask(
         env: Env,
         seller: Address,
         fund: Address,
         shares: i128,
         expires_at: u64,
+        to_fund: bool,
         allow: Allow,
     ) -> Result<Placed, Error> {
         seller.require_auth();
         let desk = Desk::open(&env, &fund)?;
         let mut book = desk.load();
+        if to_fund && book.door.is_none() {
+            return Err(Error::BadInput);
+        }
         desk.check_order(&seller, shares, expires_at, &allow)?;
         if desk.fund.balance(&seller) < shares {
             return Err(Error::NotFunded);
@@ -125,7 +134,7 @@ impl EbbBook {
         let before = desk.held();
         desk.fund.approve(&seller, &desk.me, &allow.amount, &allow.until);
 
-        let mut ask = Ask { id: next_id(&env), owner: seller, left: shares, expires_at };
+        let mut ask = Ask { id: next_id(&env), owner: seller, left: shares, expires_at, to_fund };
         PlacedEvent::ask(&env, &fund, &ask);
         let mut placed = Placed { id: 0, shares: 0, usdc: 0, resting: 0 };
         if let Ok(nav) = desk.nav() {
@@ -219,6 +228,31 @@ impl EbbBook {
         Ok(fill.usdc - fill.usdc / FEE_DIVISOR)
     }
 
+    /// Takes what no buyer wanted back to the fund and pays the seller, without a fee for Ebb.
+    /// Anyone may call it once the order has ended: the seller asked for this when placing it.
+    pub fn cash_in(env: Env, fund: Address, ask_id: u64) -> Result<i128, Error> {
+        let desk = Desk::open(&env, &fund)?;
+        let mut book = desk.load();
+        let i = find_ask(&book, ask_id)?;
+        let ask = book.asks.get_unchecked(i);
+        let door = book.door.clone().filter(|_| ask.to_fund).ok_or(Error::BadInput)?;
+        if ask.expires_at > env.ledger().timestamp() {
+            return Err(Error::StillGood);
+        }
+        let shares = desk.deliverable(&ask);
+        if shares < DUST {
+            return Err(Error::NotFunded);
+        }
+        let nav = desk.nav()?;
+        let before = desk.held();
+        let usdc = desk.redeem(&door, &ask, shares, nav.price)?;
+        book.asks.remove_unchecked(i);
+        desk.closed(&ask.owner, ask_id);
+        desk.save(&book);
+        desk.unchanged(before)?;
+        Ok(usdc)
+    }
+
     /// Clears a bid that ended or has no money behind it. Anyone may call it.
     pub fn prune_bid(env: Env, fund: Address, bid_id: u64) -> Result<(), Error> {
         let desk = Desk::open(&env, &fund)?;
@@ -239,7 +273,8 @@ impl EbbBook {
         let mut book = desk.load();
         let i = find_ask(&book, ask_id)?;
         let ask = book.asks.get_unchecked(i);
-        if desk.usable_ask(&ask) >= DUST {
+        let wanted = if desk.for_fund(&ask) { desk.deliverable(&ask) } else { desk.usable_ask(&ask) };
+        if wanted >= DUST {
             return Err(Error::StillGood);
         }
         book.asks.remove_unchecked(i);
@@ -416,7 +451,7 @@ impl<'a> Desk<'a> {
 
     fn add_ask(&self, book: &mut Orders, ask: Ask) -> Result<(), Error> {
         let now = self.env.ledger().timestamp();
-        drop_ended(&mut book.asks, |a| a.expires_at > now, |a| self.closed(&a.owner, a.id));
+        drop_ended(&mut book.asks, |a| a.expires_at > now || self.for_fund(a), |a| self.closed(&a.owner, a.id));
         if book.asks.iter().filter(|a| a.owner == ask.owner).count() as u32 >= MAX_PER_OWNER {
             return Err(Error::TooManyOrders);
         }
@@ -425,6 +460,11 @@ impl<'a> Desk<'a> {
         }
         book.asks.push_back(ask);
         Ok(())
+    }
+
+    /// The fund may still take this order, now or after it has ended.
+    fn for_fund(&self, ask: &Ask) -> bool {
+        ask.to_fund && ask.expires_at + DOOR_SECONDS > self.env.ledger().timestamp()
     }
 
     fn wait(&self) -> Result<u64, Error> {
