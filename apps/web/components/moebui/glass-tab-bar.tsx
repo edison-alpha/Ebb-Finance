@@ -27,7 +27,7 @@ export type GlassTab = {
 export interface GlassTabBarProps extends Omit<ComponentProps<"nav">, "onChange" | "children"> {
   /** Two to five tabs, left to right. */
   items: GlassTab[];
-  /** The current tab, when you keep it yourself. */
+  /** The current tab, when you keep it yourself. A value no tab has marks none of them. */
   value?: string;
   /** The tab it starts on. Default: the first. */
   defaultValue?: string;
@@ -80,7 +80,9 @@ export function GlassTabBar({
   const id = `glass-${useId().replace(/[^\w-]/g, "")}`;
   const [own, setOwn] = useState(defaultValue ?? items[0]?.value);
   const current = value ?? own;
-  const index = Math.max(0, items.findIndex((item) => item.value === current));
+  const found = items.findIndex((item) => item.value === current);
+  const none = found < 0;
+  const index = Math.max(0, found);
 
   const bar = useRef<HTMLElement>(null);
   const [size, setSize] = useState<Size | null>(null);
@@ -164,7 +166,7 @@ export function GlassTabBar({
   };
 
   const down = (event: ReactPointerEvent) => {
-    if (event.button || !tab) return;
+    if (event.button || !tab || none) return;
     const at = event.clientX - (bar.current?.getBoundingClientRect().left ?? 0) - PAD;
     // Only the tab under the lens can be dragged. The others are pressed.
     if (Math.floor(at / tab) !== index) return;
@@ -254,7 +256,7 @@ export function GlassTabBar({
         className="pointer-events-none absolute inset-0 rounded-full bg-[#212121]/88 shadow-[inset_0_0_0_1px_#ffffff1f,inset_0_1px_1px_#ffffff2e,0_14px_34px_-12px_#000000b3]"
         style={{ backdropFilter: barFilter, WebkitBackdropFilter: barFilter }}
       />
-      {lens ? (
+      {lens && !none ? (
         <motion.span
           aria-hidden="true"
           className="pointer-events-none absolute top-1 left-1 rounded-full bg-white/14"
@@ -264,8 +266,8 @@ export function GlassTabBar({
 
       {items.map((item, i) => {
         const Icon = item.icon;
-        const here = i === index;
-        const lit = i === under;
+        const here = !none && i === index;
+        const lit = !none && i === under;
         const shared = {
           "data-tab": "",
           "aria-current": here ? ("page" as const) : undefined,
@@ -294,7 +296,7 @@ export function GlassTabBar({
         );
       })}
 
-      {lens ? (
+      {lens && !none ? (
         <motion.span
           aria-hidden="true"
           className="pointer-events-none absolute top-1 left-1 rounded-full"

@@ -30,7 +30,7 @@ function Recent({ onTrip, onClose }: { onTrip: (tx: string) => void; onClose: ()
     <section aria-label="Recent activity">
       <div className="flex min-h-11 items-center justify-between px-2 text-[13px]">
         <h2 className="text-muted">Recent activity</h2>
-        {items.length > 0 && <Link href="/claims" aria-label="View all activity" onClick={onClose} className="-mr-2 flex min-h-11 items-center px-2 font-medium text-link hover:text-text">View all</Link>}
+        <Link href="/claims" aria-label="View all activity" onClick={onClose} className="-mr-2 flex min-h-11 items-center px-2 font-medium text-link hover:text-text">View all</Link>
       </div>
       {items.length === 0 && <p className="px-2 pb-2 text-[13px] text-muted">Nothing yet. Your first sale or purchase shows up here.</p>}
       <ActivityRows items={items.slice(0, 3)} onTrip={onTrip} onClose={onClose} />

@@ -8,11 +8,18 @@ import "./globals.css";
 const geologica = Geologica({ subsets: ["latin"], variable: "--font-geologica", axes: ["CRSV", "SHRP"] });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
+const title = "Ebb Finance: sell fund shares, even when the fund is closed";
+const description =
+  "Cash out your fund, even on a Sunday. Ebb lets people who want out of a fund swap with people who want in, at any hour. Running on the Stellar test network.";
+
+/** The picture for shared links is app/opengraph-image.jpg. Next adds it to every page. */
 export const metadata: Metadata = {
-  title: "Ebb Finance: sell fund shares, even when the fund is closed",
-  description:
-    "Cash out your fund, even on a Sunday. Ebb lets people who want out of a fund swap with people who want in, at any hour. Running on the Stellar test network.",
+  metadataBase: new URL("https://ebb-finance-six.vercel.app"),
+  title,
+  description,
   icons: { icon: "/icons/favicon.svg" },
+  openGraph: { type: "website", siteName: "Ebb Finance", locale: "en_US", title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export const viewport: Viewport = { themeColor: "#07061a" };
