@@ -1,6 +1,6 @@
 {
   "book": "CBCIZJQ2R366IZBR2HBJYUZKZ6ESVWMWDOUO2JLPXNOFOANVQM73TTOI",
-  "at": "2026-12-31T07:31:28.624Z",
+  "at": "2026-12-31T15:34:04.504Z",
   "steps": [
     {
       "title": "A new holder gets approved and funded",
@@ -43,27 +43,32 @@
     {
       "kind": "oldPrice",
       "code": 200,
-      "tx": "b4364f60a0211e13a78e944fea3a40f21d88d33bc159055d606e7f7c923ff90c"
+      "tx": "abf2740c08f2dd846809eb96f49116d3068613e27f5a34057fcab2e1beb58fba"
     },
     {
       "kind": "notApproved",
       "code": 103,
-      "tx": "25acdfb3eee63c742457633adfca87a15d6ded1b4d24dc0dcb484e53194759ed"
+      "tx": "2870354fb6655afdedb23cb799d99892e1ed1d4b2c4aa438c51572a54e3bd414"
     },
     {
       "kind": "expiredQuote",
       "code": 300,
-      "tx": "1600d85dc12e4a123b45f66b051b8a70ba53d68031825d604efd532935d8874f"
+      "tx": "0a1012edafdee2c784f9cf80058df4cb0c17204855306c4bdac3d708a3643526"
     },
     {
       "kind": "belowMinimum",
       "code": 301,
-      "tx": "c0c8695ff6e7e303b888bf0621c0abf0fada612d349d64ec7b53244a26bd664d"
+      "tx": "c4410edc64d653c329ba131ada56c3629488da796c5d79e3fa7cce1b3461dfc4"
     },
     {
       "kind": "tooMuch",
       "code": 303,
-      "tx": "15758301eaa371521526e76ccdc36632d2ddfc578c295739f5884fe0371be0aa"
+      "tx": "10e22af48ff878564c6045748a013ae7711e6591fd39734ae1d02cac5cd8c44a"
+    },
+    {
+      "kind": "keepsMoney",
+      "code": 500,
+      "tx": "64c3b27c801bfa6c97cd0b7880cc9759b16281718e062c1e985b3c2b1e5620bd"
     }
   ]
 }

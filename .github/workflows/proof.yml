@@ -1,0 +1,52 @@
+name: Proof
+
+# Uses Ebb on testnet as a new visitor would, and puts the result on the Proof page. It has no keys of ours.
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/proof.yml", "apps/api/scripts/check.ts"]
+
+permissions:
+  contents: write
+
+concurrency: proof
+
+jobs:
+  visitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The results live on a branch of their own, so they never mix with the code.
+      - name: Fetch the earlier runs
+        run: |
+          mkdir -p "$RUNNER_TEMP/robot"
+          if git fetch --depth 1 origin robot; then git show FETCH_HEAD:runs.json > "$RUNNER_TEMP/robot/runs.json"; fi
+      - name: Visit
+        id: visit
+        continue-on-error: true
+        run: node apps/api/scripts/check.ts
+        env:
+          EBB_API: https://api.ebb.eaco1.xyz
+          EBB_REPORT: ${{ runner.temp }}/robot/runs.json
+          EBB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Publish what it found
+        run: |
+          remote="$(git remote get-url origin)"
+          auth="$(git config --get http.https://github.com/.extraheader)"
+          cd "$RUNNER_TEMP/robot"
+          git init -q -b robot
+          git add runs.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Proof run ${{ github.run_id }}"
+          git -c http.https://github.com/.extraheader="$auth" push -f "$remote" robot
+      - name: Fail when the visit did
+        if: steps.visit.outcome == 'failure'
+        run: exit 1

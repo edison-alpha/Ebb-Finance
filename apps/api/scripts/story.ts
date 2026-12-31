@@ -7,7 +7,8 @@ import { join } from "node:path";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
 import { type Attempt, attemptArgs, attempts, type Deployment, Ebb, keySigner, newSecret, RefusedLate, type Sent, toUnits } from "@ebb/sdk";
 import { Address, Asset, Keypair, rpc, SorobanDataBuilder, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { keyOf, secretOf } from "../src/keys.ts";
+import { keyOf, navKeys, secretOf } from "../src/keys.ts";
+import { labPrice } from "../src/nav.ts";
 
 const ebb = new Ebb(deployment as Deployment);
 const { chain } = ebb;
@@ -132,6 +133,32 @@ for (const kind of ["oldPrice", "notApproved", "expiredQuote", "belowMinimum", "
   assert.equal(no.code, attempts[kind], `${kind}, ${no.hash}: ${no.reason}`);
   refused.push({ kind, code: attempts[kind], tx: no.hash });
   console.log(`- refused with ${no.code}: ${kind}, ${no.hash}`);
+}
+
+// The broken fund only keeps something back from the account it is told to. While that is somebody else, the sale can be prepared.
+// Then it is told to keep from Ebb, and the prepared sale goes out.
+{
+  const { leakyFund, seller, stranger } = ebb.at.lab;
+  const admin = keySigner(secretOf("admin"), passphrase);
+  const keepFrom = (who: string) => ebb.actOn("leaky", leakyFund, "short", { who }, admin);
+  await labPrice(ebb, navKeys(), admin);
+  await keepFrom(stranger);
+  let ready;
+  try {
+    const args = await attemptArgs(ebb, "keepsMoney");
+    const tx = new TransactionBuilder(await chain.server.getAccount(seller), { fee: "10000", networkPassphrase: passphrase }).addOperation(chain.call("book", book, "exit", args)).setTimeout(90).build();
+    const sim = await chain.server.simulateTransaction(tx);
+    assert.ok(rpc.Api.isSimulationSuccess(sim), `the good sale failed: ${JSON.stringify(sim)}`);
+    ready = rpc.assembleTransaction(tx, sim).build();
+  } finally {
+    await keepFrom(book);
+  }
+  ready.sign(keyOf("lab"));
+  const no = await chain.submit(ready.toXDR()).then(() => assert.fail("keepsMoney went through"), (e) => e);
+  assert.ok(no instanceof RefusedLate, `keepsMoney: ${no.reason ?? no}`);
+  assert.equal(no.code, attempts.keepsMoney, `keepsMoney, ${no.hash}: ${no.reason}`);
+  refused.push({ kind: "keepsMoney", code: attempts.keepsMoney, tx: no.hash });
+  console.log(`- refused with ${no.code}: keepsMoney, ${no.hash}`);
 }
 
 save({ steps, refused });

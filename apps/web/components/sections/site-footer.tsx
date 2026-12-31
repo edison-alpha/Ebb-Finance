@@ -72,7 +72,7 @@ export function SiteFooter() {
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
           <div className="flex flex-col items-start gap-6">
             <Logo />
-            <p className="max-w-[34ch] text-[15px] leading-[1.55] text-white/70">Every exit is someone’s entry. Ebb matches people leaving a fund with people who want in.</p>
+            <p className="max-w-[34ch] text-[15px] leading-[1.55] text-white/70">Every exit is someone’s entry. Ebb matches people leaving a tokenized fund on Stellar with people who want in.</p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3">
             {footerLinks.map((column) => (
@@ -97,7 +97,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-6 border-t border-white/12 pt-8 text-[13px] leading-[1.6] text-white/60 lg:flex-row lg:justify-between lg:gap-16">
           <p className="max-w-[86ch]">
-            Ebb runs on Stellar’s test network. {stage.long} The fund tokens are our own test versions, and so are their prices. Their issuers are not involved. Third-party names and
+            Ebb runs on Stellar’s test network. {stage.long} The fund tokens are our own test versions, sold at the real funds’ prices. The issuers are not involved. Third-party names and
             marks belong to their owners.
           </p>
           <p className="shrink-0">© 2027 Ebb Finance</p>

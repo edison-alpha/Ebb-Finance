@@ -16,8 +16,8 @@ const say = (text) => console.log(`${((performance.now() - start) / 1000).toFixe
 /** One visitor with a browser of their own. */
 async function visit(job) {
   const page = await (await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
-  // Circle answers 404 until it has seen a payment, and the app then asks again.
-  page.on("console", (m) => m.type() === "error" && !(m.location().url.includes("circle.com") && m.text().includes("404")) && errors.push(`${m.text()} ${m.location().url}`));
+  // Circle answers 404 until it has seen a payment, and the app then asks again. GitHub does until the robot's first run.
+  page.on("console", (m) => m.type() === "error" && !(/circle\.com|robot\/runs\.json/.test(m.location().url) && m.text().includes("404")) && errors.push(`${m.text()} ${m.location().url}`));
   page.on("pageerror", (e) => errors.push(String(e)));
   const shot = (name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
   const button = (name) => page.getByRole("button", { name, exact: false });
@@ -34,9 +34,9 @@ async function visit(job) {
   }
 }
 const long = { timeout: 45_000 };
-/** The shares of a new account, in all funds together. */
+/** What Home says once a new account has its shares. BENJI is always worth $1. */
 const { funds } = JSON.parse(readFileSync(new URL("../../../packages/sdk/src/deployment.json", import.meta.url), "utf8"));
-const everything = (250_000 * funds.length).toLocaleString("en-US");
+const everything = "You hold $250,000";
 
 /** Opens an account without a wallet. */
 async function instant(page, button) {
@@ -103,7 +103,7 @@ async function sendOn(page, button, shot) {
   await page.getByText("Arrived on Base", { exact: true }).waitFor({ timeout: 90_000 });
   await button("Done").click();
   // Back at the sale, which now shows the payment too.
-  await page.getByText("2.00 USDC sent to Base, minus the fee").waitFor(long);
+  await page.getByText(/^1\.\d\d USDC arrived on Base$/).waitFor(long);
   await page.getByText("In your wallet. Nothing to repay.").waitFor(long);
   await shot("2-send-back");
   say("2 USDC sent on to Base");
@@ -123,6 +123,8 @@ async function buyOrder(page, button, days) {
   await page.getByLabel("You spend").fill("1000");
   await button("Ask for a discount").or(page.getByText("Ask for a discount")).first().click(long);
   await openFor(page, button, days);
+  await button("Review order").click(long);
+  await page.getByRole("dialog").getByText("You spend, at most").waitFor(long);
   await button("Place buy order").click(long);
   await page.getByText(/^Your order for .* USDC is open/).waitFor(long);
 }
@@ -153,7 +155,7 @@ async function trade({ page, shot, button, go }) {
   await go("/exit?amount=9000");
   await sellAway(page, button, shot, "Arbitrum");
   await page.getByRole("link", { name: "See the receipt of the sale" }).click();
-  await page.getByText(/USDC sent to Arbitrum, minus the fee/).waitFor(long);
+  await page.getByText(/USDC arrived on Arbitrum$/).waitFor(long);
   await shot("3-receipt-away");
 
   await go("/exit?amount=10000");
@@ -327,7 +329,7 @@ async function safety({ page, shot, button, go }) {
     if (i < 5) await button("Spoil another line").click();
   }
   say("six bad sales refused");
-  await page.getByText("3 of 3 test keys signed").waitFor(long);
+  await page.getByText("3 of 3 signed USTRY").waitFor(long);
   await page.getByText(/^code [0-9a-f]{4}…[0-9a-f]{4}$/).first().waitFor(long);
   await page.getByText("Our server is up").waitFor(long);
   await page.getByText(/Its reserve holds [\d,]+ USDC/).first().waitFor(long);
@@ -396,7 +398,7 @@ async function live({ page, shot, button, go }) {
   await page.getByText("Sold completely: 38").waitFor(long);
   await shot("8-live");
   await go("/home");
-  await page.getByText(/(Right now .* waiting to leave|Nobody is waiting for the real) BENJI/).waitFor(long);
+  await page.getByText(/(Right now .* waiting to leave|In the last five days, .* to leave|everyone who was waiting for) BENJI/).waitFor(long);
   await page.getByRole("link", { name: "See who is waiting" }).click();
   await page.waitForURL("**/live");
   say("the real BENJI line is read");
@@ -421,7 +423,7 @@ async function everyFund({ page, shot, go }) {
   if ((await rows.count()) !== paths.length) errors.push("the search on Funds does not let go");
   for (const path of paths) {
     await go(path);
-    await page.getByText("Full price of one share.").waitFor(long);
+    await page.getByText(/^Full price of one share/).waitFor(long);
     await page.getByRole("heading", { name: /^Market price of the real/ }).waitFor(long);
     if (await page.getByText("We can’t read the real price").isVisible()) errors.push(`${path} has no real price`);
   }
@@ -441,7 +443,7 @@ async function prices({ page, shot, go }) {
   await real("BENJI").getByText("$1.0000").first().waitFor(long);
   for (const code of ["USTBL", "USDY", "CETES", "TESOURO", "USTRY"]) {
     await page.getByRole("region", { name: "Funds" }).getByRole("button", { name: new RegExp(`^${code}`) }).click();
-    await real(code).getByText(/^(Up|Down) [\d.]+% in 1 year$/).waitFor(long);
+    await real(code).getByText(/^(Up|Down) [\d.]+% in 1 year(, in US dollars)?$/).waitFor(long);
     await page.waitForTimeout(300);
     await shot(`10-price-${code}`);
   }

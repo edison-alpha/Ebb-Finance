@@ -57,7 +57,7 @@ export default function FundPage() {
             </h1>
           </div>
           <p className="tabular text-[clamp(44px,6vw,68px)] font-light leading-none tracking-[-0.05em]">{ebb.loaded ? priceText(nav) : <Skeleton className="h-[0.7em] w-[3.6em]" />}</p>
-          <p className="text-[14px] text-muted">Full price of one share. Every sale on Ebb starts from it.</p>
+          <p className="text-[14px] text-muted">Full price of one share, in US dollars. Every sale on Ebb starts from it.</p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto sm:min-w-[300px]">
           <Link href={`/exit?amount=${shares}`} className={`${button} btn-brand bg-brand text-white hover:bg-brand-hover`}>Sell {code}</Link>
@@ -74,10 +74,10 @@ export default function FundPage() {
       </section>
 
       <section aria-label={`${code} on Ebb`} className={`${card} grid *:min-w-0 lg:grid-cols-[minmax(0,1fr)_360px]`}>
-        {here ? <Week shares={shares} /> : <div className="min-h-[380px]" />}
+        {here ? <Week shares={shares} /> : <div className="flex min-h-[380px] flex-col gap-4 px-5 py-5 sm:px-6"><Skeleton className="h-5 w-[260px]" /><Skeleton className="h-10 w-[200px]" /><Skeleton className="w-full flex-1" /></div>}
         <div className="border-line max-lg:border-t lg:border-l">
           <h2 className={`${title} px-5 pt-5 sm:px-6`}>Who is buying {code}</h2>
-          <div className="px-5 py-4 sm:px-6">{here && <Book wait={now === null ? 1 : waitDays(now)} />}</div>
+          <div className="px-5 py-4 sm:px-6">{here ? <Book wait={now === null ? 1 : waitDays(now)} /> : <div className="flex flex-col gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[52px] w-full" />)}</div>}</div>
         </div>
       </section>
 

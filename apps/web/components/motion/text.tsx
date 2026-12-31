@@ -56,33 +56,3 @@ export function BlurText({ as: Tag = "h2", children, className, when = "enter", 
     </Tag>
   );
 }
-
-type CountUpProps = { value: number; decimals?: number; prefix?: string; suffix?: string; className?: string };
-
-/** Counts to its value once, when it scrolls into view. */
-export function CountUp({ value, decimals = 0, prefix = "", suffix = "", className }: CountUpProps) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const format = (n: number) =>
-    prefix + n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
-
-  useGSAP(() => {
-    const el = ref.current!;
-    const mm = gsap.matchMedia();
-    mm.add(MOTION_OK, () => {
-      const state = { n: 0 };
-      gsap.to(state, {
-        n: value,
-        duration: 1.8,
-        ease: "power2.out",
-        onUpdate: () => void (el.textContent = format(state.n)),
-        scrollTrigger: { trigger: el, start: "top 90%", once: true },
-      });
-    });
-  });
-
-  return (
-    <span ref={ref} className={className}>
-      {format(value)}
-    </span>
-  );
-}

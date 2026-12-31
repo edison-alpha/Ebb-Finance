@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { TideEdge } from "@/components/motion/tide-edge";
 import { SectionHeader } from "@/components/ui/primitives";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { links } from "@/lib/site";
 
 type Lane = {
   id: "issuer" | "ebb";
@@ -73,7 +74,7 @@ function LaneCard({ lane }: { lane: Lane }) {
       </ul>
       <div className={`relative mt-auto flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t pt-8 ${ebb ? "border-white/15" : "border-text/15"}`}>
         <p className="tabular whitespace-nowrap text-[clamp(50px,5vw,72px)] font-light leading-none tracking-[-0.04em]">
-          <span data-total>{lane.total}</span> {lane.unit}
+          {lane.total} {lane.unit}
         </p>
         <p className={`max-w-[220px] text-[15px] ${ebb ? "text-white/75" : "text-muted"}`}>{lane.note}</p>
       </div>
@@ -89,21 +90,18 @@ export function Problem() {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         // Same starting gun, two very different finish lines.
-        const race = (id: Lane["id"], total: number, seconds: number) => {
+        const race = (id: Lane["id"], seconds: number) => {
           const $ = gsap.utils.selector(`[data-lane=${id}]`);
-          const label = $("[data-total]")[0];
-          const state = { n: 0 };
           const tl = gsap.timeline({ defaults: { ease: "none" } });
           $("[data-fill]").forEach((bar, i) => {
             tl.from(bar, { scaleX: 0, duration: seconds / 4 }, (i * seconds) / 4);
             tl.from($("[data-step]").slice(i * 2, i * 2 + 2), { opacity: 0.25, duration: 0.3 }, (i * seconds) / 4);
           });
-          tl.to(state, { n: total, duration: seconds, onUpdate: () => void (label.textContent = String(Math.round(state.n))) }, 0);
           return tl;
         };
         gsap.timeline({ scrollTrigger: { trigger: "[data-lanes]", start: "top 62%", once: true } })
-          .add(race("issuer", 88, 6.5), 0)
-          .add(race("ebb", 10, 1.1), 0)
+          .add(race("issuer", 6.5), 0)
+          .add(race("ebb", 1.1), 0)
           .fromTo("[data-lane=ebb]", { boxShadow: "0 0 0 0 #8af0ffb0" }, { boxShadow: "0 0 0 22px #8af0ff00", duration: 1.1 }, 1.1);
 
         gsap.from("[data-lane]", {
@@ -122,7 +120,7 @@ export function Problem() {
       <div className="shell section-pad flex flex-col gap-14">
         <SectionHeader
           title="Funds keep office hours. Your money shouldn’t."
-          body="The same sale on a Friday evening, two ways."
+          body={<><a href={links.sdfReport} target="_blank" rel="noreferrer" className="text-text underline decoration-brand/40 underline-offset-4 hover:decoration-brand">More than $5 billion of real-world assets</a> are on Stellar, and those tokens move at any hour. The funds behind them pay out on business days only. Here is the same sale on a Friday evening, two ways.</>}
         />
         <div data-lanes className="grid gap-6 lg:grid-cols-2">
           {lanes.map((lane) => (

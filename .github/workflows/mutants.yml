@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "17 20 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["contracts/**", ".github/workflows/mutants.yml"]
 
 permissions:
   contents: read
@@ -23,8 +26,12 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-mutants@27.1.0
-      # 2 means that some were not caught. The next job decides whether that is too many.
-      - run: cargo mutants -p ebb-book -p payout-desk -j 2 --shard ${{ matrix.shard }}/8 || [ $? -eq 2 ] || [ $? -eq 3 ]
+      # 2 means that some were not caught, 3 that some never ended. The next job decides whether that is too many.
+      - run: |
+          code=0
+          cargo mutants -p ebb-book -p payout-desk -j 2 --shard ${{ matrix.shard }}/8 || code=$?
+          echo "cargo mutants ended with $code"
+          case "$code" in 0|2|3) ;; *) exit "$code" ;; esac
         working-directory: contracts
       - uses: actions/upload-artifact@v4
         with:

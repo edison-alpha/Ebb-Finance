@@ -7,7 +7,7 @@ import { SearchIcon } from "@moebicon/pro/icons/search";
 import Link from "next/link";
 import { useState } from "react";
 import { DropPick } from "@/components/app/drop-pick";
-import { change, linePath, short, span } from "@/components/app/real-price";
+import { drawn, linePath, moves, short, span } from "@/components/app/real-price";
 import { Figures, Page, Skeleton } from "@/components/app/ui";
 import { FundToken } from "@/components/icons/brand";
 import { money, pctText, priceText } from "@/lib/app/model";
@@ -68,7 +68,7 @@ export default function FundsPage() {
             <ul className="pt-1.5">
               {found.map(({ code, name }) => {
                 const real = prices?.funds[code];
-                const moved = real && real.from !== "fixed" ? change(real.points) : null;
+                const line = real && real.from !== "fixed" ? drawn(real) : null;
                 const unread = !real && (failed || !!prices);
                 const buyers = ebb.loaded ? `$${short(waiting(code))}` : wait;
                 const quiet = (says: string) => <span className="text-[13px] text-muted">{says}</span>;
@@ -90,12 +90,12 @@ export default function FundsPage() {
                         <span aria-hidden className="h-7 w-14 shrink-0">
                           {real && (
                             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full overflow-visible">
-                              <path d={linePath(real.points).line} fill="none" className="stroke-link" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                              <path d={linePath((line ?? real).points).line} fill="none" className="stroke-link" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                             </svg>
                           )}
                         </span>
                         <span className="min-w-0 text-[13px] leading-tight text-muted">
-                          {moved !== null ? <><span className="block whitespace-nowrap text-[14px] text-text">{moved >= 0 ? "Up" : "Down"} {Math.abs(moved).toFixed(2)}%</span>in {span(real!.points, 365)}</> : real ? "Always $1" : unread ? "Not known" : wait}
+                          {line ? <><span className="block whitespace-nowrap text-[14px] text-text">{moves(line.points)}</span>in {span(line.points, 365)}{real!.currency && `, in ${line.currency}`}</> : real ? "Always $1" : unread ? "Not known" : wait}
                         </span>
                       </span>
                       <span className="text-right max-md:hidden">{real?.yieldBps !== undefined ? pctText(Math.round(real.yieldBps)) : real || unread ? quiet("Not known") : wait}</span>
@@ -114,7 +114,7 @@ export default function FundsPage() {
             </div>
           )}
         </div>
-        <p className="text-[13px] text-muted">Ebb’s testnet versions of real funds, at the real price of a share. Their issuers are not involved. The yearly rate is what the real fund pays in its own currency.</p>
+        <p className="text-[13px] text-muted">Ebb’s testnet versions of real funds, at the real price of a share. Their issuers are not involved. The full price is in US dollars. Where a fund is kept in another currency, its own price is shown in the currency named beside it, and the yearly rate is what it pays in its own.</p>
       </section>
     </Page>
   );

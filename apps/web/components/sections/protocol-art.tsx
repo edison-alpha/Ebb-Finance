@@ -8,7 +8,7 @@ import { type PointerEvent, type ReactNode, type RefObject, useEffect, useRef, u
 import { type Chain, ChainIcon } from "@/components/icons/brand";
 import { bidBps, pctText } from "@/lib/app/model";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { usd } from "@/lib/site";
+import { EXAMPLE_OUT, usd } from "@/lib/site";
 import { useMedia } from "@/lib/use-media";
 
 /** True while the element is on screen and motion is welcome. */
@@ -178,9 +178,6 @@ export function Compliance() {
   );
 }
 
-// What 10,000 shares bring at the example bid, right after Friday's close.
-const AMOUNT = 10_000 - bidBps({ base: 1, rate: 300 }, 88 / 24);
-
 const awayTo = Object.keys(networks) as NetworkId[];
 
 /** USDC travelling to where it was asked for: burned and minted for another network,
@@ -191,7 +188,6 @@ export function Route() {
   /** Stays on the right while the money stays on Stellar. */
   const [last, setLast] = useState<NetworkId>("base");
   const away = dest !== "stellar";
-  const amount = useRef<HTMLSpanElement>(null);
 
   useGSAP(
     () => {
@@ -199,15 +195,13 @@ export function Route() {
       mm.add(MOTION_OK, () => {
         const route = ref.current!.querySelector<HTMLElement>("[data-route]")!;
         const span = () => route.offsetWidth - 64;
-        const count = { n: 0 };
-        const write = () => void (amount.current!.textContent = usd(count.n));
         const tl = gsap.timeline({
           repeat: -1,
           repeatDelay: 1.2,
           repeatRefresh: true,
           scrollTrigger: { trigger: route, start: "top bottom", end: "bottom top", toggleActions: "play pause resume pause" },
         });
-        tl.set(count, { n: 0, onComplete: write }).set("[data-token]", { x: 32, opacity: 0, scale: 0.4 });
+        tl.set("[data-token]", { x: 32, opacity: 0, scale: 0.4 });
         if (away) {
           tl.to("[data-token]", { x: () => span() / 2, opacity: 1, scale: 1, duration: 0.8, stagger: 0.12, ease: "power2.in" })
             .to("[data-token]", { opacity: 0, scale: 0.2, duration: 0.15, stagger: 0.12 }, ">-0.2")
@@ -219,8 +213,7 @@ export function Route() {
         }
         const end = away ? "[data-stop='there']" : "[data-stop='stellar']";
         tl.to("[data-token]", { scale: 0.3, opacity: 0, duration: 0.2, stagger: 0.08 }, ">-0.1")
-          .to(end, { scale: 1.12, duration: 0.2, yoyo: true, repeat: 1 }, "<")
-          .to(count, { n: AMOUNT, duration: 0.9, onUpdate: write }, "<");
+          .to(end, { scale: 1.12, duration: 0.2, yoyo: true, repeat: 1 }, "<");
       });
     },
     { scope: ref, dependencies: [dest], revertOnUpdate: true },
@@ -278,7 +271,7 @@ export function Route() {
         ))}
       </div>
       <p className="tabular text-center text-[24px] font-light tracking-[-0.03em]">
-        <span ref={amount}>{usd(AMOUNT)}</span> <span className="text-[14px] text-muted">USDC</span>
+        {usd(EXAMPLE_OUT)} <span className="text-[14px] text-muted">USDC</span>
       </p>
       <p className="text-center text-[13px] text-muted">{away ? `Example: sold on Stellar, paid out on ${label}.` : "Example: sold and paid out on Stellar."}</p>
     </div>
@@ -293,11 +286,11 @@ export function Sdk() {
   const ref = useRef<HTMLDivElement>(null);
   const run = useRef<gsap.core.Timeline | null>(null);
   const lines: ReactNode[] = [
-    <><K>const</K> q = <K>await</K> ebb.quote({"{"}</>,
-    <>{"  "}fund: <S>&apos;BENJI&apos;</S>,</>,
-    <>{"  "}amount: <S>10_000n</S>,</>,
-    <>{"});"}</>,
-    <><K>await</K> ebb.exit(q, {"{"} payout: <S>&apos;base&apos;</S> {"});"}</>,
+    <><K>const</K> ebb = <K>new</K> Ebb(</>,
+    <>{"  "}deployment, <S>&quot;BENJI&quot;</S></>,
+    <>);</>,
+    <><K>const</K> q = <K>await</K> ebb.quote(<S>10_000</S>);</>,
+    <><K>await</K> ebb.exit(me, q, q.out);</>,
   ];
 
   useGSAP(
@@ -342,7 +335,7 @@ export function Sdk() {
         <span data-load className="block h-full origin-left bg-aqua" />
       </div>
       <p data-result className="px-5 pt-2.5 font-mono text-[12px] text-[#6ee7b7]">
-        Example answer: {usd(AMOUNT)} USDC
+        Example answer: {usd(EXAMPLE_OUT)} USDC
       </p>
     </div>
   );

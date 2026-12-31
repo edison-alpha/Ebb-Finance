@@ -4,7 +4,7 @@ import { createRenderer, loadPicture } from "./coin";
 
 /** GSAP tweens these numbers; the shaders only read them. */
 export type LiquidLive = {
-  picture: "path" | "clock" | "wave";
+  picture: "path" | "clock" | "foot";
   /** 0 when the section arrives, 1 when the picture has fully risen. */
   rise: number;
   /** Clock only: hand angle in radians, clockwise from 12. */
@@ -87,34 +87,26 @@ const shaders = {
       gl_FragColor = vec4(color, 1.);
     }`,
 
-  // Porcelain that behaves like water: it swells up, travels and curls.
-  wave: `
+  // The sea heaves along the bottom and up the big wave; the boat rides it out.
+  foot: `
     void main(){
-      vec2 p = vec2(vUv.x, 1. - vUv.y) * size;
-      float floorY = 556.;
-      float lift = max(0., floorY - p.y);
-      float anchor = smoothstep(0., 150., lift);
-      float swell = mix(.12, 1., rise) * (1. + .07 * sin(time * 1.2));
+      // A little overscan, so the swell never pulls the picture's edge into view.
+      vec2 p = mix(vec2(16.), size - 16., vec2(vUv.x, 1. - vUv.y));
+      float sea = max(smoothstep(400., 640., p.y), smoothstep(1840., 2000., p.x));
       vec2 q = p;
-      if (p.y < floorY) {
-        q.y = floorY - lift / swell;
-        q.y += (sin(p.x * .0085 - time * 1.9) * 20. + sin(p.x * .019 - time * 2.7) * 6.) * anchor;
-        q.x += (sin(p.y * .011 + time * 1.3) * 19. + (1. - rise) * 200.) * anchor;
-        // The crest rolls forward and back around its own eye.
-        vec2 eye = vec2(1430., 392.); vec2 r = q - eye;
-        float a = .14 * sin(time * 1.35 + .6) * exp(-dot(r, r) / 42000.) * rise;
-        q = eye + vec2(r.x * cos(a) - r.y * sin(a), r.x * sin(a) + r.y * cos(a));
-        q += ring(p) * 11. * anchor;
-      } else {
-        float depth = p.y - floorY;
-        q.y = floorY + depth / mix(.4, 1., rise);
-        q.x += (sin(depth * .12 - time * 2.) * 5. + sin(depth * .043 + time * 1.2) * 8.) * smoothstep(4., 70., depth);
-        q += ring(p) * vec2(18., 8.);
-      }
-      q = clamp(q, vec2(2.), size - 2.);
-      vec3 color = tex(q);
-      float glaze = smoothstep(.6, .95, color.r) * step(p.y, floorY);
-      color += glaze * .13 * smoothstep(.72, 1., sin(p.x * .0065 + p.y * .009 - time * .9));
+      q.x += (sin(p.y * .012 + time * 1.1) * 9. + sin(p.y * .031 - time * 1.7) * 2.5) * sea;
+      q.y += (sin(p.x * .006 - time * 1.2) * 9. + sin(p.x * .017 - time * 1.9) * 3. - (1. - rise) * 90.) * sea;
+      q += ring(p) * 8. * sea;
+
+      vec2 boat = vec2(1804., 178.); vec2 r = p - boat;
+      float ride = 1. - smoothstep(45., 130., length(r));
+      float a = .07 * sin(time * 1.1) * ride;
+      q += vec2(r.x * cos(a) - r.y * sin(a), r.x * sin(a) + r.y * cos(a)) - r;
+      q.y += sin(time * 1.1 + .8) * 5. * ride;
+
+      vec3 color = tex(clamp(q, vec2(1.), size - 1.));
+      float foam = smoothstep(.35, .9, color.r) * sea;
+      color += foam * .12 * smoothstep(.6, 1., sin(p.x * .007 + p.y * .01 - time * 1.1));
       gl_FragColor = vec4(color, 1.);
     }`,
 };
@@ -122,7 +114,7 @@ const shaders = {
 const files = {
   path: { url: "/art/path.webp", size: [1024, 1280] },
   clock: { url: "/art/clock-plate.webp", size: [1024, 1024] },
-  wave: { url: "/art/wave.webp", size: [1792, 768] },
+  foot: { url: "/art/foot.webp", size: [2172, 724] },
 };
 
 const createLiquid: SceneFactory<LiquidLive> = async (canvas, live) => {

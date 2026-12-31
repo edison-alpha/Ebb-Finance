@@ -2,15 +2,15 @@
 
 <img width="1734" height="907" alt="fb6e367a-66a0-469e-9185-fee6ad42f803 (2)" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
 
-[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
+[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) [![Proof](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
+
 **Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** What no buyer takes, the fund itself pays for when it opens.
 
 Funds only pay you back in office hours. On Ebb you sell on a Friday night, in one signature, and get USDC on Stellar or on six other networks. *No pool, no loan, nothing to repay.*
 
 [**Open the app**](https://ebb-finance-six.vercel.app) · [**Break a sale yourself**](https://ebb-finance-six.vercel.app/proof) (no wallet needed) · [**Real orders on mainnet**](https://ebb-finance-six.vercel.app/live) · [**See the proof**](#proof) · [**Read the code**](contracts/)
+
 ![Ebb: your fund is closed, get paid anyway. A white wave with coins on it.](docs/images/banner.png)
-
-
 
 | [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) |
 | --- | --- | --- | --- | --- |
@@ -409,8 +409,8 @@ You can try six of these yourself on the [Proof page](https://ebb-finance-six.ve
 | Suite | Passing |
 | --- | --- |
 | [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 520 |
-| SDK | 79 |
-| Server | 27 |
+| [SDK](packages/sdk/test) | 80 |
+| [Server](apps/api/test) | 27 |
 | [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 381 of 386 |
 
 [Every run is on GitHub](https://github.com/edison-alpha/Ebb-Finance/actions).
@@ -445,15 +445,18 @@ Three sales of 5,000 shares through the live app, on 31 December 2026:
 
 ### Refused on purpose
 
-The app asks the network first, so a bad sale normally never leaves your browser. These five were sent anyway:
+The app asks the network first, so a bad sale normally never leaves your browser. These six were sent anyway:
 
 | What we tried | Answer | Transaction |
 | --- | --- | --- |
-| Sell at a price from ten days ago | `NavStale #200` | [`b4364f60`](https://stellar.expert/explorer/testnet/tx/b4364f60a0211e13a78e944fea3a40f21d88d33bc159055d606e7f7c923ff90c) |
-| Sell from an account the fund has not approved | `NotEligible #103` | [`25acdfb3`](https://stellar.expert/explorer/testnet/tx/25acdfb3eee63c742457633adfca87a15d6ded1b4d24dc0dcb484e53194759ed) |
-| Use a quote that has run out | `QuoteExpired #300` | [`1600d85d`](https://stellar.expert/explorer/testnet/tx/1600d85dc12e4a123b45f66b051b8a70ba53d68031825d604efd532935d8874f) |
-| Pay the seller less than they agreed to | `Slippage #301` | [`c0c8695f`](https://stellar.expert/explorer/testnet/tx/c0c8695ff6e7e303b888bf0621c0abf0fada612d349d64ec7b53244a26bd664d) |
-| Sell more than the buyers want | `NoLiquidity #303` | [`15758301`](https://stellar.expert/explorer/testnet/tx/15758301eaa371521526e76ccdc36632d2ddfc578c295739f5884fe0371be0aa) |
+| Sell at a price from ten days ago | `NavStale #200` | [`abf2740c`](https://stellar.expert/explorer/testnet/tx/abf2740c08f2dd846809eb96f49116d3068613e27f5a34057fcab2e1beb58fba) |
+| Sell from an account the fund has not approved | `NotEligible #103` | [`2870354f`](https://stellar.expert/explorer/testnet/tx/2870354fb6655afdedb23cb799d99892e1ed1d4b2c4aa438c51572a54e3bd414) |
+| Use a quote that has run out | `QuoteExpired #300` | [`0a1012ed`](https://stellar.expert/explorer/testnet/tx/0a1012edafdee2c784f9cf80058df4cb0c17204855306c4bdac3d708a3643526) |
+| Pay the seller less than they agreed to | `Slippage #301` | [`c4410edc`](https://stellar.expert/explorer/testnet/tx/c4410edc64d653c329ba131ada56c3629488da796c5d79e3fa7cce1b3461dfc4) |
+| Sell more than the buyers want | `NoLiquidity #303` | [`10e22af4`](https://stellar.expert/explorer/testnet/tx/10e22af48ff878564c6045748a013ae7711e6591fd39734ae1d02cac5cd8c44a) |
+| Leave some shares inside Ebb, with a fund that is broken on purpose | `BalanceChanged #500` | [`64c3b27c`](https://stellar.expert/explorer/testnet/tx/64c3b27c801bfa6c97cd0b7880cc9759b16281718e062c1e985b3c2b1e5620bd) |
+
+A robot on GitHub tries all six again [every three hours](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml), after it has opened a new account, sold, bought and sent USDC to Base. The [Proof page](https://ebb-finance-six.vercel.app/proof#robot) shows its last runs, also the failed ones.
 
 ### Paid out on six other networks
 
@@ -514,7 +517,7 @@ As a file: [`deployment.json`](packages/sdk/src/deployment.json), [`story.json`]
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. A payment can be as large as the reserve. On mainnet the pairs would trade Circle's USDC, and the swap and the reserve would go |
 | Prices | Real. Every share trades at what the real fund is worth, and the contract gets it from our server: the issuer's own figure or feed, checked against a second source ([the list](#real-prices)). Sources more than 1% apart are refused. BENJI and WTGX keep a share at $1 by their own rules. Our server reads and signs these prices, so the contract still trusts us for them |
-| Charts | A year of history on Home and on each fund's page: trades on Stellar's main network (USTRY, CETES, TESOURO), or DefiLlama (the others). Younger funds show as many days as there are. For reading only |
+| Charts | A year of history on Home and on each fund's page: trades on Stellar's main network (USTRY, CETES, TESOURO), or DefiLlama (the others). Spiko's funds in euros, pounds and francs are drawn in their own currency, from Spiko's own figures. Younger funds show as many days as there are. For reading only |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
 
 ## Judging map
@@ -526,7 +529,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 | **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet. [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time |
-| **Code quality** | [626 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
+| **Code quality** | [627 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
 
@@ -552,6 +555,7 @@ npm run book -w @ebb/api         # after a change to ebb_book: deploy a new one 
 npm run list -w @ebb/api         # after adding a fund to packages/sdk/src/funds.ts: put it on testnet, next to the others. Restart the API after it
 npm run payout -w @ebb/api       # deploy the desk for payouts on other networks and fill it with Circle's testnet USDC. The API keeps it filled
 npm run story -w @ebb/api        # record the run shown on the Proof page
+npm run lab -w @ebb/api          # give the broken fund a new price, so the last rule on the Proof page can be tried. The API also does this
 npm run api                      # start the API on http://localhost:4100
 npm run check -w @ebb/api        # walk through everything on testnet
 npm run check:payouts -w @ebb/api  # sell and pay out on all six networks. Needs no keys
@@ -579,6 +583,8 @@ apps/api/         signs the prices, keeps demo buyers in line, keeps history
 evidence/         the 120-day replay, with its scripts and data
 docs/             which screen calls what, and all errors
 ```
+
+Each part has its own guide: [contracts](contracts/README.md), [SDK](packages/sdk/README.md), [server](apps/api/README.md), and [how the app talks to the contracts](docs/API-CONTRACT.md).
 
 ## With a real fund
 

@@ -64,7 +64,7 @@ const createCoinFlow: SceneFactory<CoinFlowLive> = async (canvas, live) => {
   const camera = new THREE.OrthographicCamera(0, W, 0, -H, 1, 2000);
   camera.position.z = 1000;
 
-  const env = studio(renderer);
+  const env = studio(renderer, 0x4a4238); // warm, so the old silver does not turn blue
   const kit = createCoinKit(env);
   const key = new THREE.DirectionalLight(0xffffff, 2.4);
   key.position.set(-300, 500, 700);

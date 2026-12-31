@@ -1,15 +1,16 @@
 "use client";
 
-import { type Attempt, arrivalUrl, attempt, codeHashes, type EbbError, lastReport, type NetworkId, networks, payoutReserve } from "@ebb/sdk";
+import { type Attempt, arrivalUrl, attempt, attempts, codeHashes, type EbbError, lastReport, type NetworkId, networks, payoutReserve } from "@ebb/sdk";
 import story from "@ebb/sdk/story.json";
 import { CheckIcon } from "@moebicon/pro/icons/check";
 import { CopyIcon } from "@moebicon/pro/icons/copy";
 import { type ReactNode, useEffect, useState } from "react";
 import { Action, Badge, Hash, Panel } from "@/components/app/ui";
 import { ChainIcon } from "@/components/icons/brand";
+import { Robot } from "@/components/app/robot";
 import { TideRim } from "@/components/motion/tide-edge";
 import { client, sayError, serverHealth } from "@/lib/app/store";
-import { money } from "@/lib/app/model";
+import { money, priceText } from "@/lib/app/model";
 import { useNow } from "@/lib/app/use-now";
 import { links } from "@/lib/site";
 
@@ -58,7 +59,9 @@ function useLoaded<T>(read: () => Promise<T>): Loaded<T> {
   return loaded;
 }
 const readCode = () => codeHashes(client, [at.book, at.guard, at.issuer, at.funds, lab.leakyFund, ...(payout ? [payout.desk] : [])]);
-const readReport = () => lastReport(client);
+/** A fund whose price moves, so there is something to see. */
+const shown = client.in("USTRY");
+const readReport = () => lastReport(shown);
 const readReserve = () => payoutReserve(client);
 
 /** What the live contract answered: a refusal, or that it could not be asked. */
@@ -85,7 +88,8 @@ function BadSale() {
     let got: Answer;
     try {
       const refused = await attempt(client, line.kind);
-      got = refused.code ? { refusal: refused } : { failed: refused.message };
+      // Another rule can stop the sale first. That says nothing about this one.
+      got = refused.code === attempts[line.kind] ? { refusal: refused } : { failed: refused.code ? `The contract refused this sale, but for another reason (${refused.reason}). This rule cannot be tried right now.` : refused.message };
     } catch (e) {
       got = { failed: sayError(e) };
     }
@@ -210,7 +214,7 @@ function PriceSigners() {
   const signed = report.reporters.filter((r) => r.price !== null);
   return (
     <>
-      Always {report.nav.toFixed(2)}. {report.tx ? `${signed.length} of ${report.reporters.length} test keys signed the one for BENJI` : "Signed by our test keys"}{now ? `, ${age(report.asOf, now)} ago` : ""}.
+      The figures are real, the signers are not: these are test keys of our own, not independent sources. {report.tx ? `${signed.length} of ${report.reporters.length} signed` : "They signed"} {shown.fund.code} at {priceText(report.nav)}{now ? `, the price of ${age(report.asOf, now)} ago` : ""}.
       {report.tx && <span className="block pt-3"><Hash value={report.tx} /></span>}
     </>
   );
@@ -345,6 +349,7 @@ export default function ProofPage() {
   return (
     <div className="flex w-full flex-col gap-5">
       <BadSale />
+      <Robot />
       <Waterline />
       <RealFund />
       <FullRun />

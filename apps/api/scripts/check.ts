@@ -1,19 +1,47 @@
 // Walks one new account through everything the app can do, on testnet. The API has to be running.
+// With EBB_REPORT it also adds what it found to that file, for the Proof page. .github/workflows/proof.yml runs it like that.
 import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
-import { attempt, type Attempt, attempts, type Deployment, Ebb, keySigner, MAIN_FUND, newSecret, type Trade } from "@ebb/sdk";
+import { attempt, type Attempt, attempts, delivery, deliveryFee, type Deployment, Ebb, keySigner, MAIN_FUND, type NetworkId, newSecret, sellAndSend, type Trade } from "@ebb/sdk";
 
 const API = process.env.EBB_API ?? "http://localhost:4100";
 const code = process.argv[2] ?? MAIN_FUND;
 const ebb = new Ebb(deployment as Deployment, code);
 const me = keySigner(newSecret(), ebb.at.network.passphrase);
 
+type Step = { name: string; seconds: number; tx?: string; network?: NetworkId; arrived?: string };
+const begun = Date.now();
+const steps: Step[] = [];
+let error: string | undefined;
+
 async function step<T>(name: string, job: () => Promise<T>): Promise<T> {
   const start = performance.now();
   const value = await job();
-  console.log(`ok  ${name} (${((performance.now() - start) / 1000).toFixed(1)} s)`);
+  const seconds = Math.round((performance.now() - start) / 100) / 10;
+  const { hash, tx, network, arrived } = (value ?? {}) as Partial<Step & { hash: string }>;
+  steps.push({ name, seconds, tx: hash ?? tx, network, arrived });
+  console.log(`ok  ${name} (${seconds.toFixed(1)} s)`);
   return value;
 }
+
+/** Also written when something failed: a robot that only reports good days proves nothing. */
+function report() {
+  const file = process.env.EBB_REPORT;
+  if (!file) return;
+  let old: unknown[] = [];
+  try {
+    old = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    // The first run has nothing to add to.
+  }
+  const run = { at: begun, ok: !error, seconds: (Date.now() - begun) / 1000, url: process.env.EBB_RUN_URL, steps, error };
+  writeFileSync(file, `${JSON.stringify([run, ...old].slice(0, 60), null, 1)}\n`);
+}
+process.on("uncaughtExceptionMonitor", (e) => {
+  error = String(e.message).split("\n")[0].slice(0, 200);
+  report();
+});
 async function api<T>(path: string, body?: object): Promise<T> {
   const res = await fetch(API + path, body && { method: "POST", body: JSON.stringify(body) });
   const value = await res.json();
@@ -67,4 +95,22 @@ for (const kind of Object.keys(attempts) as Attempt[]) {
   assert.equal(no.code, attempts[kind], `${kind}: ${no.reason}`);
   console.log(`ok  refused: ${kind} (${no.code} ${no.reason})`);
 }
+steps.push({ name: `${Object.keys(attempts).length} bad sales, each refused for its own reason`, seconds: 0 });
+
+if (ebb.at.payout) {
+  await step("sell 100 shares and send the money to Base", async () => {
+    const network = "base" as const;
+    const [fee, price] = await Promise.all([deliveryFee(network), ebb.quote(100, me.address)]);
+    // Nobody's address. What arrives there is test money.
+    const sent = await sellAndSend(ebb, me, price, price.out * 0.999, { network, to: "0xd6ae3981267d8bc76abb8c5658ac33a8ac7ea196", fee });
+    for (const start = Date.now(); Date.now() - start < 180_000; ) {
+      const { arrived, failed } = await delivery(sent.hash).catch(() => ({ arrived: null, failed: false }));
+      assert.ok(!failed, "Circle could not deliver it");
+      if (arrived) return { hash: sent.hash, network, arrived };
+      await new Promise((r) => setTimeout(r, 2_000));
+    }
+    throw new Error("the money did not arrive on Base within three minutes");
+  });
+}
+report();
 console.log(`\nEverything works. Sale: ${ebb.txUrl(sale.hash)}`);

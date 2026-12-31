@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { markPaths } from "@/components/icons/brand";
 
 export function createRenderer(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -17,7 +18,7 @@ export async function loadPicture(url: string) {
   return texture;
 }
 
-/** A small photo studio: the coin is polished metal, so what it reflects is how it looks. */
+/** A small photo studio: the coin is metal, so what it reflects is how it looks. */
 export function studio(renderer: THREE.WebGLRenderer, ambient = 0x1a0ea0, strength = 1) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(ambient).multiplyScalar(0.9 * strength);
@@ -60,55 +61,117 @@ export const roundDot = () =>
     ctx.fill();
   });
 
-/** The three engraved tide lines from the brand coin. */
-function engraving() {
-  return drawTexture(512, (ctx) => {
-    ctx.fillStyle = "#e2e2e6";
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 260; i++) {
-      ctx.strokeStyle = `rgba(${Math.random() > 0.5 ? "255,255,255" : "0,0,0"},.05)`;
-      ctx.lineWidth = Math.random() * 1.4;
-      ctx.beginPath();
-      ctx.arc(256, 256, Math.random() * 256, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.lineCap = "round";
-    ctx.filter = "blur(1.5px)";
-    for (const dy of [-58, 0, 58]) {
-      ctx.beginPath();
-      ctx.moveTo(78, 256 + dy + 26);
-      ctx.bezierCurveTo(150, 256 + dy + 34, 196, 256 + dy + 14, 256, 256 + dy);
-      ctx.bezierCurveTo(316, 256 + dy - 14, 352, 256 + dy - 46, 434, 256 + dy - 30);
-      ctx.strokeStyle = "#ffffff"; // lit lower lip of the groove
-      ctx.lineWidth = 21;
-      ctx.stroke();
-      ctx.strokeStyle = "#2a2a36";
-      ctx.lineWidth = 14;
-      ctx.stroke();
-    }
-  });
+const FACE = 1024;
+const MID = FACE / 2;
+
+/** The Ebb mark, with the middle of its ink on the middle of the coin. */
+function markShape() {
+  const mark = new Path2D();
+  const place = new DOMMatrix().translate(MID, MID).scale(23).translate(-15.1, -15.3);
+  for (const d of markPaths) mark.addPath(new Path2D(d), place);
+  return mark;
 }
 
-/** Tells the material that the brushing runs in circles, which is what gives
- *  turned metal its cone-shaped highlights. */
-function brushing() {
-  return drawTexture(256, (ctx) => {
-    const image = ctx.createImageData(256, 256);
-    for (let y = 0; y < 256; y++)
-      for (let x = 0; x < 256; x++) {
-        const angle = Math.atan2(127.5 - y, x - 127.5) + Math.PI / 2;
-        const k = (y * 256 + x) * 4;
-        image.data[k] = (Math.cos(angle) * 0.5 + 0.5) * 255;
-        image.data[k + 1] = (Math.sin(angle) * 0.5 + 0.5) * 255;
-        image.data[k + 2] = 255;
-        image.data[k + 3] = 255;
+/** Paints a layer and blurs it once. A filter on the context itself would run again for every stroke. */
+function soft(ctx: CanvasRenderingContext2D, blur: number, paint: (layer: CanvasRenderingContext2D) => void) {
+  const layer = document.createElement("canvas");
+  layer.width = layer.height = FACE;
+  paint(layer.getContext("2d")!);
+  ctx.filter = `blur(${blur}px)`;
+  ctx.drawImage(layer, 0, 0);
+  ctx.filter = "none";
+}
+
+/** The ring of small beads just inside the rim. */
+function beads(ctx: CanvasRenderingContext2D, radius: number, fill: string) {
+  const count = 84;
+  ctx.fillStyle = fill;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(MID + Math.cos(angle) * 456, MID + Math.sin(angle) * 456, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Soft blotches and small dents, the wear of an old coin. */
+function wear(ctx: CanvasRenderingContext2D, count: number, size: number, strength: number) {
+  for (let i = 0; i < count; i++) {
+    ctx.fillStyle = `rgba(${Math.random() > 0.5 ? "255,250,235" : "20,14,6"},${Math.random() * strength})`;
+    ctx.beginPath();
+    ctx.ellipse(Math.random() * FACE, Math.random() * FACE, Math.random() * size + 1, Math.random() * size * 0.5 + 1, Math.random() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Old silver: worn bright where it stands up, dark where dirt settles. */
+function patina() {
+  const texture = drawTexture(FACE, (ctx) => {
+    const mark = markShape();
+    ctx.fillStyle = "#a39a8a";
+    ctx.fillRect(0, 0, FACE, FACE);
+    soft(ctx, 9, (layer) => wear(layer, 260, 60, 0.12));
+    soft(ctx, 12, (layer) => {
+      layer.strokeStyle = "rgba(38,30,20,.85)";
+      layer.lineWidth = 34;
+      layer.stroke(mark);
+      layer.lineWidth = 30;
+      layer.beginPath();
+      layer.arc(MID, MID, 456, 0, Math.PI * 2);
+      layer.stroke();
+    });
+    soft(ctx, 1.5, (layer) => {
+      beads(layer, 9, "#efe6d4");
+      layer.fillStyle = "#e6dcc9";
+      layer.fill(mark);
+    });
+    soft(ctx, 1, (layer) => wear(layer, 1100, 9, 0.2));
+  });
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** The raised mark and beads, painted as heights and turned into a normal map. */
+function relief() {
+  return drawTexture(FACE, (ctx) => {
+    const mark = markShape();
+    ctx.fillStyle = "#404040";
+    ctx.fillRect(0, 0, FACE, FACE);
+    soft(ctx, 2, (layer) => wear(layer, 900, 9, 0.05));
+    // A crisp step up, then a wide blur on top that rounds it like a pillow.
+    soft(ctx, 3, (layer) => {
+      beads(layer, 9, "#8c8c8c");
+      layer.fillStyle = "#6c6c6c";
+      layer.fill(mark);
+    });
+    ctx.save();
+    ctx.clip(mark);
+    soft(ctx, 38, (layer) => {
+      layer.fillStyle = "#ffffff";
+      layer.fill(mark);
+    });
+    ctx.restore();
+
+    const image = ctx.getImageData(0, 0, FACE, FACE);
+    const height = new Float32Array(FACE * FACE);
+    for (let i = 0; i < height.length; i++) height[i] = image.data[i * 4] / 255;
+    for (let y = 0; y < FACE; y++)
+      for (let x = 0; x < FACE; x++) {
+        const row = y * FACE;
+        const nx = (height[row + Math.max(x - 1, 0)] - height[row + Math.min(x + 1, FACE - 1)]) * 16;
+        const ny = (height[Math.min(y + 1, FACE - 1) * FACE + x] - height[Math.max(y - 1, 0) * FACE + x]) * 16;
+        const long = Math.sqrt(nx * nx + ny * ny + 1);
+        const k = (row + x) * 4;
+        image.data[k] = (nx / long * 0.5 + 0.5) * 255;
+        image.data[k + 1] = (ny / long * 0.5 + 0.5) * 255;
+        image.data[k + 2] = (0.5 / long + 0.5) * 255;
       }
     ctx.putImageData(image, 0, 0);
   });
 }
 
 /** One coin of radius 1, lying in the XY plane and facing +Z. */
-export function createCoinKit(envMap: THREE.Texture, { thickness = 0.17, envMapIntensity = 1 } = {}) {
+export function createCoinKit(envMap: THREE.Texture, { thickness = 0.24, envMapIntensity = 1 } = {}) {
   const t = thickness / 2;
   const profile = [
     [0.885, t * 0.74], [0.9, t * 0.95], [0.92, t], [0.965, t], [0.99, t * 0.86], [1, t * 0.6],
@@ -126,13 +189,11 @@ export function createCoinKit(envMap: THREE.Texture, { thickness = 0.17, envMapI
   }
   face.translate(0, 0, t * 0.76);
 
-  const relief = engraving();
-  const brush = brushing();
-  const base = { color: 0xc6c6d0, metalness: 1, envMap, envMapIntensity };
-  const faceMaterial = new THREE.MeshPhysicalMaterial({
-    ...base, roughness: 0.4, map: relief, bumpMap: relief, bumpScale: 3, anisotropy: 0.5, anisotropyMap: brush,
-  });
-  const rimMaterial = new THREE.MeshPhysicalMaterial({ ...base, color: 0xd6d6de, roughness: 0.32 });
+  const colour = patina();
+  const normals = relief();
+  const base = { metalness: 0.85, envMap, envMapIntensity };
+  const faceMaterial = new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, map: colour, normalMap: normals });
+  const rimMaterial = new THREE.MeshStandardMaterial({ ...base, color: 0xc4baa8, roughness: 0.42 });
 
   return {
     make() {
@@ -143,7 +204,7 @@ export function createCoinKit(envMap: THREE.Texture, { thickness = 0.17, envMapI
       return coin;
     },
     dispose() {
-      [rim, face, faceMaterial, rimMaterial, relief, brush].forEach((d) => d.dispose());
+      [rim, face, faceMaterial, rimMaterial, colour, normals].forEach((d) => d.dispose());
     },
   };
 }

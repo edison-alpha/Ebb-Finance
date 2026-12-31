@@ -91,13 +91,15 @@ test("a payment has no limit besides what the reserve holds", async () => {
 
 test("a payment has arrived only once Circle confirms it there", async () => {
   answer({}, 404);
-  assert.deepEqual(await delivery("a"), { signed: false, arrived: null, failed: false });
+  assert.deepEqual(await delivery("a"), { signed: false, arrived: null, got: null, failed: false });
   answer({ messages: [{ status: "pending_confirmations" }] });
-  assert.deepEqual(await delivery("a"), { signed: false, arrived: null, failed: false });
+  assert.deepEqual(await delivery("a"), { signed: false, arrived: null, got: null, failed: false });
   answer({ messages: [{ status: "complete", forwardState: "PENDING", forwardTxHash: "0x1" }] });
-  assert.deepEqual(await delivery("a"), { signed: true, arrived: null, failed: false });
+  assert.deepEqual(await delivery("a"), { signed: true, arrived: null, got: null, failed: false });
   answer({ messages: [{ status: "complete", forwardState: "CONFIRMED", forwardTxHash: "0x1" }] });
-  assert.deepEqual(await delivery("a"), { signed: true, arrived: "0x1", failed: false });
+  assert.deepEqual(await delivery("a"), { signed: true, arrived: "0x1", got: null, failed: false });
+  answer({ messages: [{ status: "complete", forwardState: "COMPLETE", forwardTxHash: "0x1", decodedMessage: { decodedMessageBody: { amount: "4998354009", feeExecuted: "63094" } } }] });
+  assert.equal((await delivery("a")).got, 4_998.290915);
   answer({ messages: [{ status: "complete", forwardState: "FAILED" }] });
   assert.equal((await delivery("a")).failed, true);
 });

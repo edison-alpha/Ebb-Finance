@@ -94,12 +94,16 @@ export async function sellAndSend(ebb: Ebb, signer: Signer, quote: Pick<LiveQuot
   return { ...done, value: { sale: ebb.quoteOf(sale), sent: fromUnits(done.value.sent) } };
 }
 
-/** Where a payout is by now. `arrived` is its transaction on the other network. */
-export type Delivery = { signed: boolean; arrived: string | null; failed: boolean };
-type Message = { status: string; forwardState?: string | null; forwardTxHash?: string | null; destinationMintTxHash?: string | null };
+/** Where a payout is by now. `arrived` is its transaction on the other network, `got` the USDC that came out there after Circle's fee. */
+export type Delivery = { signed: boolean; arrived: string | null; got: number | null; failed: boolean };
+type Message = { status: string; forwardState?: string | null; forwardTxHash?: string | null; destinationMintTxHash?: string | null; decodedMessage?: { decodedMessageBody?: { amount?: string; feeExecuted?: string } | null } | null };
 
 export async function delivery(hash: string): Promise<Delivery> {
   const m = (await circle<{ messages: Message[] }>(`/messages/${STELLAR}?transactionHash=${hash}`))?.messages[0];
   const done = /^(complete|confirmed)$/i.test(m?.forwardState ?? "");
-  return { signed: m?.status === "complete", arrived: (done && (m?.forwardTxHash ?? m?.destinationMintTxHash)) || null, failed: /fail/i.test(m?.forwardState ?? "") };
+  const arrived = (done && (m?.forwardTxHash ?? m?.destinationMintTxHash)) || null;
+  const { amount, feeExecuted } = m?.decodedMessage?.decodedMessageBody ?? {};
+  // Circle counts in millionths. Without its fee the amount is not known, and a guess would be worse than nothing.
+  const got = arrived && amount && feeExecuted ? (Number(amount) - Number(feeExecuted)) / 1e6 : null;
+  return { signed: m?.status === "complete", arrived, got, failed: /fail/i.test(m?.forwardState ?? "") };
 }

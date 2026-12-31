@@ -8,6 +8,7 @@
     "deploy": "node --env-file-if-exists=.env scripts/deploy.ts",
     "book": "node --env-file=.env scripts/book.ts",
     "list": "node --env-file=.env scripts/list.ts",
+    "lab": "node --env-file=.env scripts/lab.ts",
     "prices": "node --env-file=.env scripts/prices.ts",
     "payout": "node --env-file=.env scripts/payout.ts",
     "check:payouts": "node scripts/check-payouts.ts",

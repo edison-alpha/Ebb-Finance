@@ -1,12 +1,13 @@
 import { CoinStack } from "@/components/art/art";
-import { BlurText, CountUp } from "@/components/motion/text";
+import { BlurText } from "@/components/motion/text";
 import { TideEdge } from "@/components/motion/tide-edge";
 import { Button } from "@/components/ui/primitives";
-import { links, market } from "@/lib/site";
+import { links, market, replay } from "@/lib/site";
 
+const small = replay.find((r) => r.size === "$10,000")!;
 const stats = [
-  { figure: <><CountUp value={market.smallFilled} /> of {market.small}</>, text: "waiting sales up to $10,000 could have sold completely, at full price" },
-  { figure: "1%", text: "of all the money waiting had a match. Large sales still need trading firms" },
+  { figure: `${market.smallFilled} of ${market.small}`, text: "waiting sales up to $10,000 could have sold completely, at full price" },
+  { figure: `${small.hours} hours`, text: "earlier than the fund would have paid, for a typical one of those sales" },
 ];
 
 export function ForBuyers() {

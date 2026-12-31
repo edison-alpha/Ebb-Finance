@@ -17,6 +17,6 @@ export const DESKTOP = "(min-width: 1024px)";
 export const PINNED = "(min-width: 1024px) and (min-height: 680px)";
 
 /** Entrances wait until the splash starts to drain away. Zero when it is not showing. */
-export const introDelay = () => (document.documentElement.classList.contains("splash") ? 1.4 : 0);
+export const introDelay = () => (document.documentElement.classList.contains("splash") ? 0.85 : 0);
 
 export { gsap, ScrollTrigger, SplitText, useGSAP };

@@ -38,7 +38,8 @@ export function Splash() {
           .fromTo(right, { x: 32, y: 26, rotation: 150 }, { x: 0, y: 0, rotation: 0, duration: 0.95, ease: "back.out(1.3)" }, 0.21)
           .to([crest, left, right], { opacity: 1, duration: 0.35, stagger: 0.08, ease: "none" }, 0.05)
           .fromTo("[data-word]", { width: 0 }, { width: "auto", opacity: 1, duration: 0.7, ease: "power3.inOut" }, 0.85)
-          .to("[data-water]", { ...drain, stagger: 0.12 }, 1.55);
+          .to("[data-water]", { ...drain, stagger: 0.12 }, 1.55)
+          .timeScale(1.7);
       });
     },
     { scope: root },

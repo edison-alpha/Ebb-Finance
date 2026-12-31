@@ -11,25 +11,25 @@ const MIN_VOLUME = 10;
 const ODD = 0.03;
 
 /** `issuer`: the real token on Stellar. Many copies carry the same ticker, so it is written out here. */
-const funds: Record<string, { issuer?: string; /** Its contract, where the token is not a classic asset. */ contract?: string; from: "trades" | "llama" | "fixed"; /** Its name at DefiLlama. */ coin?: string }> = {
+const funds: Record<string, { issuer?: string; /** Its contract, where the token is not a classic asset. */ contract?: string; from: "trades" | "llama" | "fixed"; /** Its name at DefiLlama. */ coin?: string; /** The currency it is kept in, when that is not the dollar. */ currency?: string }> = {
   BENJI: { issuer: "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5", from: "fixed" },
   USTBL: { contract: "CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO", from: "llama", coin: "spiko-us-t-bills-money-market-fund" },
   // Traded on Stellar too, but so little that single trades move the average by percents.
   USDY: { issuer: "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6", from: "llama", coin: "ondo-us-dollar-yield" },
   USTRY: { issuer: ETHERFUSE, from: "trades" },
-  CETES: { issuer: ETHERFUSE, from: "trades" },
-  TESOURO: { issuer: ETHERFUSE, from: "trades" },
+  CETES: { issuer: ETHERFUSE, from: "trades", currency: "MXN" },
+  TESOURO: { issuer: ETHERFUSE, from: "trades", currency: "BRL" },
   WTGX: { issuer: "GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6", from: "fixed" },
   SAFO: { contract: "CDGSC6BA4TCAOVSFQCUEHDMOIIHYYVNYBT6YEARS4MX3ITAHUINVGQHX", from: "llama", coin: "safo" },
   SPKCC: { contract: "CDS2GCAQTNQINSCJUJIVBJXILKBWP5PU7LOBGHMP3X47QCQBFKPMTCNT", from: "llama", coin: "spiko-digital-assets-cash-carry-fund" },
-  EUTBL: { contract: "CBGV2QFQBBGEQRUKUMCPO3SZOHDDYO6SCP5CH6TW7EALKVHCXTMWDDOF", from: "llama", coin: "eutbl" },
-  UKTBL: { contract: "CDT3KU6TQZNOHKNOHNAFFDQZDURVC3MSTL4ML7TUTZGNOPBZCLABP4FR", from: "llama", coin: "spiko-uk-t-bills-money-market-fund" },
-  eurSAFO: { contract: "CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP", from: "llama", coin: "spiko-amundi-overnight-swap-fund-eur" },
-  gbpSAFO: { contract: "CAGYRRKPFSWKM6SJOE4QAAVYMOSHMDS5WOQ4T5A2E6XNCU7LZZKUNQKP", from: "llama", coin: "spiko-amundi-overnight-swap-fund-gbp" },
-  chfSAFO: { contract: "CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4", from: "llama", coin: "spiko-amundi-overnight-swap-fund-chf" },
-  eurSPKCC: { contract: "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A", from: "llama", coin: "spiko-digital-assets-cash-carry-fund-euro-share-class" },
-  GILTS: { issuer: ETHERFUSE, from: "llama", coin: "etherfuse-gilts" },
-  EUROB: { issuer: ETHERFUSE, from: "llama", coin: "etherfuse-eurob" },
+  EUTBL: { contract: "CBGV2QFQBBGEQRUKUMCPO3SZOHDDYO6SCP5CH6TW7EALKVHCXTMWDDOF", from: "llama", coin: "eutbl", currency: "EUR" },
+  UKTBL: { contract: "CDT3KU6TQZNOHKNOHNAFFDQZDURVC3MSTL4ML7TUTZGNOPBZCLABP4FR", from: "llama", coin: "spiko-uk-t-bills-money-market-fund", currency: "GBP" },
+  eurSAFO: { contract: "CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP", from: "llama", coin: "spiko-amundi-overnight-swap-fund-eur", currency: "EUR" },
+  gbpSAFO: { contract: "CAGYRRKPFSWKM6SJOE4QAAVYMOSHMDS5WOQ4T5A2E6XNCU7LZZKUNQKP", from: "llama", coin: "spiko-amundi-overnight-swap-fund-gbp", currency: "GBP" },
+  chfSAFO: { contract: "CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4", from: "llama", coin: "spiko-amundi-overnight-swap-fund-chf", currency: "CHF" },
+  eurSPKCC: { contract: "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A", from: "llama", coin: "spiko-digital-assets-cash-carry-fund-euro-share-class", currency: "EUR" },
+  GILTS: { issuer: ETHERFUSE, from: "llama", coin: "etherfuse-gilts", currency: "GBP" },
+  EUROB: { issuer: ETHERFUSE, from: "llama", coin: "etherfuse-eurob", currency: "EUR" },
   deJTRSY: { contract: "CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV", from: "llama", coin: "jtrsy-derwa" },
   deJAAA: { contract: "CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL", from: "llama", coin: "defi-janus-henderson-anemoy-aaa-clo-fund" },
 };
@@ -38,8 +38,12 @@ export type Point = [at: number, usd: number];
 export type RealPrice = {
   /** Where the prices come from. A fixed one is $1 by the fund's own rules. */
   from: "trades" | "llama" | "fixed";
-  /** One a day, the oldest first. */
+  /** One a day in US dollars, the oldest first. */
   points: Point[];
+  /** The currency the fund is kept in, when that is not the dollar. Its dollar price then also moves with the exchange rate. */
+  currency?: string;
+  /** The same days in that currency, where the fund's manager publishes them. */
+  own?: Point[];
   /** USDC traded on Stellar in the last 30 days. */
   volume?: number;
   /** Accounts on Stellar that hold the token, and how much there is. */
@@ -92,6 +96,14 @@ async function llama(name: string, now: number) {
   return { points: clean(got.coins[coin].prices.map((p) => ({ at: p.timestamp * 1000, usd: p.price, volume: Infinity }))) };
 }
 
+/** What Spiko itself published for every day, in the fund's own currency. */
+async function ownPrices(code: string, now: number): Promise<Point[]> {
+  const day = (at: number) => new Date(at).toISOString().slice(0, 10);
+  const days = await get<{ day: string; amount: { value: string } }[]>(`https://public-api.spiko.io/v0/net-asset-values/${code}?startDay=${day(now - 365 * DAY)}&endDay=${day(now)}`);
+  // It has published a zero for a day before.
+  return clean(days.map((d) => ({ at: Date.parse(d.day), usd: Number(d.amount.value), volume: Infinity })).sort((a, b) => a.at - b.at));
+}
+
 async function held(code: string, issuer: string) {
   const [a] = (await get<Page<Asset>>(`${HORIZON}/assets?asset_code=${code}&asset_issuer=${issuer}`))._embedded.records;
   const supply = [a.balances.authorized, a.contracts_amount, a.claimable_balances_amount, a.liquidity_pools_amount].reduce((sum, n) => sum + Number(n ?? 0), 0);
@@ -114,17 +126,18 @@ export async function readPrices(now = Date.now()): Promise<RealPrices> {
   const bonds = get<Record<string, { bond_symbol: string; current_basis_points: number }>>("https://api.etherfuse.com/lookup/bonds/cost");
   // Whoever needs it hears of a failure.
   bonds.catch(() => {});
-  const read = await Promise.all(Object.entries(funds).map(async ([code, { issuer, contract, from, coin }]): Promise<[string, RealPrice | null]> => {
+  const read = await Promise.all(Object.entries(funds).map(async ([code, { issuer, contract, from, coin, currency }]): Promise<[string, RealPrice | null]> => {
     try {
-      const [price, token, rate, traded] = await Promise.all([
+      const [price, token, rate, traded, own] = await Promise.all([
         from === "trades" ? trades(code, issuer!, now) : from === "llama" ? llama(coin!, now) : { points: [[now - 365 * DAY, 1], [now, 1]] as Point[] },
         // The price is worth showing without these.
         issuer ? held(code, issuer).catch(() => null) : null,
         yieldOf(code, bonds).catch(() => undefined),
         from === "llama" && issuer ? trades(code, issuer, now).catch(() => null) : null,
+        currency && SPIKO.includes(code) ? ownPrices(code, now).catch(() => null) : null,
       ]);
       if (price.points.length < 2) throw new Error("no prices");
-      return [code, { from, volume: traded?.volume, ...price, ...token, yieldBps: rate, token: issuer ? `https://stellar.expert/explorer/public/asset/${code}-${issuer}` : contract && `https://stellar.expert/explorer/public/contract/${contract}` }];
+      return [code, { from, volume: traded?.volume, ...price, ...token, currency, own: own && own.length > 1 ? own : undefined, yieldBps: rate, token: issuer ? `https://stellar.expert/explorer/public/asset/${code}-${issuer}` : contract && `https://stellar.expert/explorer/public/contract/${contract}` }];
     } catch (e) {
       console.error("price of", code, e);
       return [code, null];

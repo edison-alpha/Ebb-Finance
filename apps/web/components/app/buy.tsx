@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Book, Orders } from "@/components/app/book";
+import { Book, orderDays, Orders } from "@/components/app/book";
 import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
 import { FundPicker, UsdcOn } from "@/components/app/token";
 import { Flip, mainButton, OpenFor, OutBox, PriceOf, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
-import { Action, AmountField, More, Notice, Panel, Segmented } from "@/components/app/ui";
-import { day, MIN_ORDER, money, openButton, pctText, type Trade, waitDays } from "@/lib/app/model";
+import { Action, AmountField, Dialog, More, Notice, Panel, Row, Segmented } from "@/components/app/ui";
+import { day, MIN_ORDER, money, openButton, pctText, priceText, type Trade, waitDays } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
 import { toast } from "@/lib/app/toast";
 import { useNow } from "@/lib/app/use-now";
@@ -85,7 +85,8 @@ export function Buy({ t }: { t: Trading }) {
   const [mode, setMode] = useState<"nav" | "tide">("nav");
   const [base, setBase] = useState<"1" | "3" | "5">("1");
   const { text, setText, days } = t;
-  const act = useAct({ toasts: true });
+  const [review, setReview] = useState(false);
+  const act = useAct();
   const trading = ebb.connected && !ebb.empty && !ebb.opening;
 
   const wait = now === null ? 1 : waitDays(now);
@@ -95,14 +96,18 @@ export function Buy({ t }: { t: Trading }) {
   const gets = !ebb.loaded ? null : amount > 0 && !error ? money(amount / ebb.nav / (1 - bps / 10_000)) : "0";
   const bought = ebb.connected ? ebb.trades.filter((t) => t.side === "buy" && t.fund === code) : [];
 
+  /** What sellers who already wait would hand over at once. Only a full-price order meets them. */
+  const atOnce = bps ? 0 : Math.min(amount, ebb.offered * ebb.nav);
   const change = (raw: string) => {
     setText(raw);
+    act.clear();
   };
   const submit = () =>
     act.run(async () => {
       const { shares, usdc, waiting } = await ebb.placeBid(amount, bps, 0, days);
       const bought = shares > 0 ? `You bought ${money(shares)} ${code} for ${money(usdc)} USDC. ` : "";
       setText("");
+      setReview(false);
       toast("good", bought + (waiting > 0 ? `Your order for ${money(waiting)} USDC is open. The money has not left your wallet.` : ""));
     });
 
@@ -130,8 +135,8 @@ export function Buy({ t }: { t: Trading }) {
       <Reveal show={mode === "tide"} gap={4}><Segmented label="Discount you ask for" value={base} onChange={setBase} options={[{ value: "1", label: "0.01%" }, { value: "3", label: "0.03%" }, { value: "5", label: "0.05%" }]} /></Reveal>
 
       {trading ? (
-        <Action className={mainButton} aria-busy={act.busy} disabled={act.busy || !ebb.counted || !amount || !!error} onClick={submit}>
-          <Fresh text={act.busy ? waitingFor(ebb.wallet) : !amount ? "Enter an amount" : "Place buy order"} />
+        <Action className={mainButton} aria-busy={act.busy} disabled={act.busy || !ebb.counted || !ebb.loaded || !amount || !!error} onClick={() => { act.clear(); setReview(true); }}>
+          <Fresh text={!amount ? "Enter an amount" : "Review order"} />
         </Action>
       ) : (
         <OpenAccount className={`${openButton} ${mainButton}`} />
@@ -146,6 +151,25 @@ export function Buy({ t }: { t: Trading }) {
           <Book wait={wait} />
         </More>
       </div>
+
+      <Dialog open={review} onClose={() => setReview(false)} title="Review order">
+        <div>
+          <p className="text-[14px] text-muted">You get once someone sells</p>
+          <p className="tabular text-[36px] leading-tight tracking-[-0.035em]">{gets} {code}</p>
+        </div>
+        <dl>
+          <Row label="You spend, at most">{money(amount)} USDC</Row>
+          <Row label="Your price">{bps ? `Full price, minus ${pctText(bps)}` : "Full price"}</Row>
+          <Row label="Full price of a share">{priceText(ebb.nav)}</Row>
+          {atOnce >= 0.01 && <Row label="Bought right now">{money(atOnce)} USDC worth</Row>}
+          <Row label={atOnce >= 0.01 ? "Waits for a seller" : "All of it waits for a seller"}>{money(amount - atOnce)} USDC</Row>
+          <Row label="Fee for you">None</Row>
+          <Row label="Stays open for">{orderDays(days)}</Row>
+        </dl>
+        <p className="text-[14px] text-muted">The USDC stays in your wallet until someone sells to you, and you can cancel at any time. A seller is not guaranteed. The full price can change until then, and you buy at the price of that moment.</p>
+        {act.error && <Notice tone="bad">{act.error}</Notice>}
+        <Action className="!min-h-[54px] !text-[16px]" aria-busy={act.busy} disabled={act.busy} onClick={submit}>{act.busy ? waitingFor(ebb.wallet) : "Place buy order"}</Action>
+      </Dialog>
     </TradeCard>
   );
 }

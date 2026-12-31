@@ -2,28 +2,29 @@
 
 import { useRef } from "react";
 import { LiquidArt } from "@/components/art/art";
-import { BlurText, CountUp } from "@/components/motion/text";
+import { BlurText } from "@/components/motion/text";
 import { TideEdge } from "@/components/motion/tide-edge";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { links } from "@/lib/site";
+import { links, market } from "@/lib/site";
 
 const stats = [
   {
-    figure: <CountUp prefix="$" value={5} suffix="B+" />,
+    figure: "$5B+",
     text: "Real-world assets kept on Stellar, passed in early November 2026",
     source: "SDF, Q3 2026 report",
     href: links.sdfReport,
   },
   {
-    figure: <CountUp value={12.7} decimals={1} suffix="%" />,
+    figure: "12.7%",
     text: "Stellar’s share of real-world assets on all blockchains",
     source: "SDF, Q3 2026 report",
     href: links.sdfReport,
   },
   {
-    figure: <CountUp prefix="~" value={0.1} decimals={1} suffix="%" />,
-    text: "Of those assets backed a loan on Stellar in October 2026: $4.2M of $3.56B",
-    source: "RedStone, Oct 2026",
+    figure: `${market.overlapped} of ${market.sellers}`,
+    text: `Sellers who had to wait had a buyer waiting too, in ${market.days} days of real BENJI orders`,
+    source: "Our replay of mainnet orders",
+    href: links.evidence,
   },
   {
     figure: "1 p.m. PT",

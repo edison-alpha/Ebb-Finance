@@ -25,6 +25,17 @@ const sources = {
 /** How far the price moved from the first point to the last, in percent. */
 export const change = (points: Point[]) => (points.at(-1)![1] / points[0][1] - 1) * 100;
 
+const names: Record<string, string> = { EUR: "euros", GBP: "pounds", CHF: "Swiss francs", MXN: "Mexican pesos", BRL: "Brazilian reais" };
+export const currencyName = (code = "") => names[code] ?? code;
+
+/** The line to draw, in the currency the fund is kept in where that is known, and how to write its prices. */
+export const drawn = (price: RealPrice) =>
+  price.own ? { points: price.own, currency: price.currency!, text: (n: number) => `${price.currency} ${money(n, 4)}` } : { points: price.points, currency: "USD", text: usd };
+export const moves = (points: Point[]) => {
+  const moved = change(points);
+  return `${moved >= 0 ? "Up" : "Down"} ${Math.abs(moved).toFixed(2)}%`;
+};
+
 /** The time these points really cover. Some funds are younger than the range that was asked for. */
 export function span(points: Point[], days: number) {
   const real = Math.round((points.at(-1)![0] - points[0][0]) / DAY);
@@ -43,7 +54,7 @@ export function linePath(points: Point[]) {
   return { from, to, low, high, x, y, line: points.map(([at, p], i) => `${i ? "L" : "M"}${x(at).toFixed(2)} ${y(p).toFixed(2)}`).join("") };
 }
 
-function Chart({ points }: { points: Point[] }) {
+function Chart({ points, text }: { points: Point[]; text: (n: number) => string }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const { from, to, low, high, x, y, line } = linePath(points);
@@ -64,7 +75,7 @@ function Chart({ points }: { points: Point[] }) {
         {lines.map((p) => (
           <span key={p} aria-hidden className="absolute inset-x-0 flex -translate-y-1/2 items-center gap-2" style={{ top: `${y(p)}%` }}>
             <span className="flex-1 border-t border-dashed border-line" />
-            <span className="tabular w-12 text-right text-[11px] leading-none text-muted">{usd(p)}</span>
+            <span className="tabular w-12 text-right text-[11px] leading-none text-muted">{text(p).replace(/^[A-Z]+ /, "")}</span>
           </span>
         ))}
         <div className="absolute inset-y-0 left-0 right-14">
@@ -76,7 +87,7 @@ function Chart({ points }: { points: Point[] }) {
             <span className="absolute bottom-0 border-l border-dashed border-link/50" style={{ top: `${y(price)}%` }} />
             <span className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-brand shadow-[0_0_0_4px_#7d70ff47]" style={{ top: `${y(price)}%` }} />
             <span className={`tabular absolute whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1 text-[12px] font-medium text-white ${left < 20 ? "left-0 -translate-x-2" : left > 80 ? "right-0 translate-x-2" : "left-0 -translate-x-1/2"}`} style={{ top: `calc(${y(price)}% - 38px)` }}>
-              {date(at)}, {usd(price)}
+              {date(at)}, {text(price)}
             </span>
           </span>
           <input
@@ -88,7 +99,7 @@ function Chart({ points }: { points: Point[] }) {
             onPointerMove={follow}
             onPointerLeave={() => setHover(null)}
             aria-label="Day of the price"
-            aria-valuetext={`${date(at, true)}, ${usd(price)}`}
+            aria-valuetext={`${date(at, true)}, ${text(price)}`}
             className="absolute inset-0 size-full cursor-crosshair touch-pan-y opacity-0"
           />
         </div>
@@ -111,23 +122,32 @@ export function Detail({ label, children }: { label: string; children: ReactNode
 
 export function Prices({ price }: { price: RealPrice }) {
   const [range, setRange] = useState<Range>("365");
-  const [last, now] = price.points.at(-1)!;
-  const points = price.from === "fixed" ? price.points : price.points.filter(([at]) => at >= last - Number(range) * DAY);
-  const moved = change(points);
+  const line = drawn(price);
+  const cut = (all: Point[]) => (price.from === "fixed" ? all : all.filter(([at]) => at >= all.at(-1)![0] - Number(range) * DAY));
+  const points = cut(line.points);
+  const dollars = cut(price.points);
+  const foreign = price.currency && currencyName(price.currency);
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-2">
         <p className="tabular flex items-baseline gap-3">
-          <span className="text-[34px] leading-none tracking-[-0.035em]">{usd(now)}</span>
-          {price.from !== "fixed" && <span className="text-[14px] text-muted">{moved >= 0 ? "Up" : "Down"} {Math.abs(moved).toFixed(2)}% in {span(points, Number(range))}</span>}
+          <span className="text-[34px] leading-none tracking-[-0.035em]">{line.text(points.at(-1)![1])}</span>
+          {price.from !== "fixed" && <span className="text-[14px] text-muted">{moves(points)} in {span(points, Number(range))}{foreign && `, in ${price.own ? foreign : "US dollars"}`}</span>}
         </p>
         {price.from !== "fixed" && (
           <div className="w-full sm:w-[290px]"><Segmented<Range> label="How far back" value={range} onChange={setRange} options={(Object.keys(ranges) as Range[]).map((value) => ({ value, label: ranges[value] }))} /></div>
         )}
       </div>
+      {foreign && (
+        <p className="tabular pt-2 text-[14px] text-muted">
+          {price.own
+            ? `In US dollars: ${usd(dollars.at(-1)![1])}, ${moves(dollars).toLowerCase()} in ${span(dollars, Number(range))}. The difference is the exchange rate, not the fund.`
+            : `The fund is kept in ${foreign}. Its price here is in US dollars, so it also moves with the exchange rate.`}
+        </p>
+      )}
       {/* A new range starts at today again. */}
-      <Chart key={range} points={points} />
-      <p className="pt-3 text-[13px] text-muted">{sources[price.from]}</p>
+      <Chart key={range} points={points} text={line.text} />
+      <p className="pt-3 text-[13px] text-muted">{price.own ? "Published each day by Spiko, in the fund’s own currency. The dollar price is from DefiLlama." : sources[price.from]}</p>
     </>
   );
 }
@@ -159,21 +179,23 @@ export function PriceChart({ code }: { code: string }) {
 /** What is known about the real fund. A figure nobody publishes is left out. */
 export function Facts({ code, name, all }: { code: string; name: string; /** Also the ones most people can skip. */ all?: boolean }) {
   const price = usePrices().prices?.funds[code];
-  const year = price && price.from !== "fixed" ? price.points.map((p) => p[1]) : null;
+  const line = price && price.from !== "fixed" ? drawn(price) : null;
+  const year = line?.points.map((p) => p[1]);
   const last = price?.points.at(-1)?.[1];
-  const time = year && span(price!.points, 365).replace("1 year", "a year");
+  const time = line && span(line.points, 365).replace("1 year", "a year");
   return (
     <>
       <dl className="pt-2">
         <Detail label="Run by">{name}</Detail>
         <Detail label="Owns">{demoLines[code].owns}</Detail>
+        {price?.currency && <Detail label="Kept in">{currencyName(price.currency).replace(/^./, (c) => c.toUpperCase())}</Detail>}
         {price?.yieldBps !== undefined && <Detail label="Pays a year">{pctText(Math.round(price.yieldBps))}</Detail>}
         {price?.supply !== undefined && last !== undefined && <Detail label="Value on Stellar">${short(price.supply * last)}</Detail>}
         {price?.holders !== undefined && <Detail label="Accounts on Stellar">{money(price.holders, 0)}</Detail>}
         {price?.volume !== undefined && <Detail label="Traded for USDC, 30 days">${short(price.volume)}</Detail>}
         {all && price?.supply !== undefined && <Detail label="Shares on Stellar">{short(price.supply)}</Detail>}
-        {all && year && <Detail label={`Lowest in ${time}`}>{usd(Math.min(...year))}</Detail>}
-        {all && year && <Detail label={`Highest in ${time}`}>{usd(Math.max(...year))}</Detail>}
+        {all && year && <Detail label={`Lowest in ${time}`}>{line!.text(Math.min(...year))}</Detail>}
+        {all && year && <Detail label={`Highest in ${time}`}>{line!.text(Math.max(...year))}</Detail>}
       </dl>
       {all && price?.token && <a href={price.token} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[14px] font-medium text-link hover:underline">See the real token on Stellar</a>}
     </>

@@ -3,6 +3,7 @@
 //
 // hero-plate / clock-plate are the same pictures with the moving parts (coins,
 // clock hand) painted out, because the page draws those parts itself.
+// The hero and coins stills come from scripts/stills.mjs.
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 
@@ -92,7 +93,7 @@ async function hero() {
         const a = px[(y * w + 1536) * 3 + c], b = px[(y * w + 1569) * 3 + c];
         px[(y * w + x) * 3 + c] = a + ((b - a) * (x - 1536)) / 33 + (Math.random() - 0.5) * 3;
       }
-  await Promise.all([save(px, w, h, "hero-plate", 92), save(orig, w, h, "hero", 92)]);
+  await save(px, w, h, "hero-plate", 92);
 
   // The vault wheel turns on the page. Left half: the door without spokes, its
   // shadows kept. Right half: a matte of the turning metal.
@@ -157,4 +158,4 @@ async function grain() {
 }
 
 const plain = (name) => sharp(`${SRC}/${name}.png`).webp({ quality: 90 }).toFile(`${OUT}/${name}.webp`);
-await Promise.all([hero(), clock(), grain(), plain("path"), plain("coins"), plain("wave")]);
+await Promise.all([hero(), clock(), grain(), plain("path"), plain("wave"), plain("foot")]);

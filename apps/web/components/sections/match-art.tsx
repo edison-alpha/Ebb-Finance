@@ -5,7 +5,7 @@ import { ChainIcon, MainToken } from "@/components/icons/brand";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { useLive } from "@/components/sections/protocol-art";
 import { bidBps } from "@/lib/app/model";
-import { usd } from "@/lib/site";
+import { EXAMPLE_OUT, usd } from "@/lib/site";
 
 /** Two people on either side of a closed fund. Their assets sit in their own
  *  wallets, then both change places at once. It plays by itself the first time
@@ -50,8 +50,8 @@ export function Crossing() {
   return (
     <div ref={ref} className="flex flex-col gap-5">
       <div className="relative grid grid-cols-2 gap-2 sm:gap-24 lg:gap-20">
-        {wallet("Leaving the fund", met ? "5,999.40 USDC" : "6,000 BENJI")}
-        {wallet("Joining the fund", met ? "6,000 BENJI" : "6,000 USDC")}
+        {wallet("Leaving the fund", met ? `${usd(EXAMPLE_OUT)} USDC` : "10,000 BENJI")}
+        {wallet("Joining the fund", met ? "10,000 BENJI" : "10,000 USDC")}
         <span aria-hidden className="absolute left-1/4 right-1/4 top-[78px] border-t-2 border-dashed border-brand/25" />
         <span className="absolute left-1/2 top-[78px] hidden -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-brand px-2.5 py-1.5 text-[12px] font-medium text-white sm:block">Full price</span>
         {coin(met ? "79%" : "21%", <MainToken size={36} />)}

@@ -10,6 +10,9 @@ const DAY = 24 * HOUR;
 /** Every demo fund works Monday to Friday, 09:00 to 17:00 WIB. The web app's clock and the contract follow the same hours. */
 export const OFFICE_HOURS = { open: 9 * HOUR, close: 17 * HOUR, offset: WIB, days: 0b11111, settle: BigInt(DAY) };
 
+/** The broken fund of the Proof page closes once a week. Its price then counts for the longest the contract allows, four days. */
+export const LAB_HOURS = { ...OFFICE_HOURS, days: 0b00100 };
+
 /** The last scheduled publication at or before `now`, in seconds. */
 export function lastClose(now: number): number {
   for (let day = Math.floor((now + WIB) / DAY); ; day--) {
@@ -37,11 +40,22 @@ export async function publishNav(ebb: Ebb, fund: string, price: bigint, asOf: bi
 
 export type LastNav = { price: bigint; seq: bigint; as_of: bigint };
 /** The last price the contract took, also when it is too old to trade on and `nav` no longer gives it. */
-export async function lastNav(ebb: Ebb): Promise<LastNav> {
-  const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Nav"), new Address(ebb.fund.token).toScVal()]);
+export async function lastNav(ebb: Ebb, token = ebb.fund.token): Promise<LastNav> {
+  const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Nav"), new Address(token).toScVal()]);
   const { val } = await ebb.chain.server.getContractData(ebb.at.contracts.guard, key, rpc.Durability.Persistent);
   if (val.type !== "contractData") throw new Error("the price could not be read");
   return scValToNative(val.value.val);
+}
+
+/** Says again what the broken fund is worth, after each closing. With an old price Ebb would refuse it for that instead. */
+export async function labPrice(ebb: Ebb, keys: NavKey[], courier: Signer): Promise<boolean> {
+  const { leakyFund } = ebb.at.lab;
+  const last = await lastNav(ebb, leakyFund);
+  const now = Date.now() / 1000;
+  const due = BigInt(lastClose(now));
+  if (last.as_of >= due) return false;
+  await publishNav(ebb, leakyFund, last.price, due, BigInt(Math.floor(now)), keys, courier);
+  return true;
 }
 
 /** The contract refuses a price more than 2% from the last one, so a larger move takes several. */
