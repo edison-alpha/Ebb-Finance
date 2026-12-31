@@ -135,7 +135,7 @@ export function Sell({ t }: { t: Trading }) {
   }, [act.error]);
 
   const buyers =
-    q && valid && q.fills.length > 0 ? (
+    mode === "now" && q && valid && q.fills.length > 0 ? (
       <More label="Who buys your shares" value={`${q.fills.length} ${q.fills.length === 1 ? "buyer" : "buyers"}`}>
         <p className="pb-4 text-[14px] text-muted">People who want the fund go first and pay full price. Trading firms take the rest at a small discount. The numbers are what each one costs you, in USDC.</p>
         <Fills fills={q.fills} fee={q.fee} filled={q.gross - q.short} />
@@ -150,7 +150,7 @@ export function Sell({ t }: { t: Trading }) {
         <Ebbing now={discountBps(q)} atOpening={discountBps(opening!)} />
       </More>
     ) : (
-      // Without an amount there is no sale to show, but the line is there all the same.
+      // Without an amount there is no sale to show, and an order at full price does not go to buyers who want a discount. The line is there all the same.
       <More label={`Who is buying ${code}`}>
         <Book wait={q?.waitDays ?? 1} />
       </More>
@@ -208,7 +208,7 @@ export function Sell({ t }: { t: Trading }) {
           />
           {rest === "soon" && <p className="text-[13px] text-muted">For trying it out. Our test fund takes shares at any hour, a real one only while it is open.</p>}
           {rest !== "nobody" && ebb.loaded && (quiet(code) ? (
-            <p className="text-[13px] text-muted">Nobody is waiting to pay full price for {code} right now, so you can watch the fund pay for all of it.</p>
+            <p className="text-[13px] text-muted">{ebb.bidsOf(code).length ? `Everybody buying ${code} right now wants a discount, and this order gives none.` : `Nobody is buying ${code} right now.`} So you can watch the fund pay for all of it.</p>
           ) : code !== QUIET_FUND && quiet(QUIET_FUND) && (
             <p className="text-[13px] text-muted">
               Want to watch the fund pay for a whole order?{" "}
