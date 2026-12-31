@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { TideEdge } from "@/components/motion/tide-edge";
 import { SectionHeader } from "@/components/ui/primitives";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { links } from "@/lib/site";
 
 type Lane = {
   id: "issuer" | "ebb";
@@ -122,7 +123,7 @@ export function Problem() {
       <div className="shell section-pad flex flex-col gap-14">
         <SectionHeader
           title="Funds keep office hours. Your money shouldn’t."
-          body="The same sale on a Friday evening, two ways."
+          body={<><a href={links.sdfReport} target="_blank" rel="noreferrer" className="text-text underline decoration-brand/40 underline-offset-4 hover:decoration-brand">More than $5 billion of real-world assets</a> are on Stellar, and those tokens move at any hour. The funds behind them pay out on business days only. Here is the same sale on a Friday evening, two ways.</>}
         />
         <div data-lanes className="grid gap-6 lg:grid-cols-2">
           {lanes.map((lane) => (

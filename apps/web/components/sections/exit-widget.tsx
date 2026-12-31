@@ -10,10 +10,11 @@ import { RollingNumber } from "@/components/motion/rolling-number";
 import { Dot } from "@/components/ui/primitives";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useIssuerClock } from "@/lib/issuer-clock";
-import { bidBps, clockWait, pctText, quoteAt, sharesFor } from "@/lib/app/model";
-import { demoBids, NAV, usd } from "@/lib/site";
+import { bidBps, pctText, quoteAt, sharesFor } from "@/lib/app/model";
+import { DEMO_WAIT as wait, demoBids, NAV, usd } from "@/lib/site";
 
-const BALANCE = 25_000;
+/** What a new account in the app gets. */
+const BALANCE = 250_000;
 const action = ["Find buyers", "Review sale", "Confirm sale", "Start over"];
 
 type Side = "sell" | "receive";
@@ -45,8 +46,6 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
   // The visitor types one side and Ebb works out the other. The swap button changes which.
   const [typed, setTyped] = useState<Side>("sell");
   const [amount, setAmount] = useState(10_000);
-  // Priced to the hour, so the figures hold still while someone reads them.
-  const wait = Math.round(clockWait(clock) * 24) / 24;
   const sides: Record<Side, { label: string; token: ReactNode; max: number }> = {
     sell: { label: "You sell", token: <><MainToken size={22} /> BENJI</>, max: BALANCE },
     receive: { label: "You receive", token: <><ChainIcon name="usdc" size={22} /> USDC</>, max: Math.floor(quoteAt(BALANCE, demoBids, wait, NAV).out) },
@@ -178,11 +177,11 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
               <Panel on={inFocus(other)} className="rounded-[16px] border border-line px-4 py-3">
                 <div className="flex justify-between text-[13px] text-muted">
                   <span>{sides[other].label}</span>
-                  <span className="tabular">{quoted ? `Costs ${pctText(quote.bps)}` : "No buyers yet"}</span>
+                  <span className="tabular">{amount > 0 && `Costs ${pctText(quote.bps)}`}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-3">
                   <span className="tabular text-[28px] font-light leading-tight tracking-[-0.03em]">
-                    <RollingNumber value={quoted ? result : 0} format={usd} />
+                    <RollingNumber value={amount > 0 ? result : 0} format={usd} />
                   </span>
                   <span className="flex items-center gap-2 text-[15px] font-medium">{sides[other].token}</span>
                 </div>
@@ -220,9 +219,9 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
             {amount ? action[step] : "Enter an amount"}
           </button>
           <p role="status" className="text-center text-[12px] leading-[18px] text-muted">
-            {step < 2 && "Simulated price. No wallet needed."}
+            {step < 2 && "An example, sold on a Friday evening."}
             {step === 2 && "Shares and USDC change hands together, or not at all."}
-            {step === 3 && `Simulated. ${usd(receive)} USDC received.`}
+            {step === 3 && `An example. ${usd(receive)} USDC received.`}
           </p>
         </div>
 
@@ -246,7 +245,7 @@ export function ExitWidget({ step, goTo }: { step: number; goTo: (step: number) 
           </span>
           <span className="tabular text-[14px] font-medium leading-tight">
             +{usd(receive)} USDC
-            <span className="block text-[12px] font-normal text-muted">Simulated sale</span>
+            <span className="block text-[12px] font-normal text-muted">in this example</span>
           </span>
         </Note>
       </div>

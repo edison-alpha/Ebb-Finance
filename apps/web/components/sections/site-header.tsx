@@ -3,7 +3,7 @@
 import { CloseIcon } from "@moebicon/pro/icons/close";
 import { MenuTwoLineIcon } from "@moebicon/pro/icons/menu-two-line";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { ArrowIcon } from "@/components/icons/brand";
+import { ArrowIcon, GithubIcon } from "@/components/icons/brand";
 import { LiveMark } from "@/components/icons/live-mark";
 import { useScroll } from "@/components/motion/smooth-scroll";
 import { Button } from "@/components/ui/primitives";
@@ -140,17 +140,21 @@ export function SiteHeader() {
               </a>
             ))}
           </nav>
-          <div data-menu-item className="grid" onClickCapture={leave}>
+          <div data-menu-item className="grid gap-2.5" onClickCapture={leave}>
             <Button href={links.app} arrow>
               Open the app
             </Button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button href={links.contract} variant="outline" className="!px-3">See it on Stellar</Button>
+              <Button href={links.source} variant="outline" className="!px-3"><GithubIcon /> GitHub</Button>
+            </div>
           </div>
         </div>
       )}
       <div className="shell relative">
         <div
           className={`relative mx-auto flex items-center justify-between transition-[max-width,height,padding,translate] duration-700 ease-ebb motion-reduce:transition-none ${
-            stuck ? "h-[52px] max-w-full translate-y-3 px-2 lg:max-w-[720px]" : "h-14 max-w-full translate-y-3.5 px-0"
+            stuck ? "h-[52px] max-w-full translate-y-3 px-2 lg:max-w-[900px]" : "h-14 max-w-full translate-y-3.5 px-0"
           }`}
         >
           <div
@@ -187,7 +191,13 @@ export function SiteHeader() {
               </a>
             ))}
           </nav>
-          <div className="relative flex items-center gap-2.5" data-nav-item>
+          <div className="relative flex items-center gap-2" data-nav-item>
+            <Button href={links.source} variant="outline" size="sm" className={`max-lg:hidden ${stuck ? "!min-h-[38px] !rounded-[13px] !px-3" : "!px-4"}`}>
+              <GithubIcon /> <span className={stuck ? "sr-only" : ""}>GitHub</span>
+            </Button>
+            <Button href={links.contract} variant="outline" size="sm" className={`max-xl:hidden !px-4 ${stuck ? "!min-h-[38px] !rounded-[13px]" : ""}`}>
+              See it on Stellar
+            </Button>
             <Button href={links.app} size="sm" arrow className={`max-sm:hidden ${stuck ? "!min-h-[38px] !rounded-[13px] !px-4" : ""}`}>
               Open the app
             </Button>

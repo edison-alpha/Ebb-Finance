@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { Chain, type ContractName, demoLines, type Deployment, Ebb, keySigner, MAIN_FUND, type Signer, spec, toUnits } from "@ebb/sdk";
 import { envName, keyOf, navKeys, navSigner, pqEnvName, type Role, roles, sources } from "../src/keys.ts";
-import { lastClose, OFFICE_HOURS, publishNav } from "../src/nav.ts";
+import { LAB_HOURS, lastClose, OFFICE_HOURS, publishNav } from "../src/nav.ts";
 import { openBook } from "./book.ts";
 import { listFunds } from "./funds.ts";
 
@@ -100,7 +100,7 @@ step("the stand-in issuer runs both tokens");
 
 const signers = navKeys();
 for (const fund of [main, old, leaky]) {
-  await ebb.act("guard", "add_fund", { fund, signers: signers.map(navSigner), hours: OFFICE_HOURS }, admin);
+  await ebb.act("guard", "add_fund", { fund, signers: signers.map(navSigner), hours: fund === leaky ? LAB_HOURS : OFFICE_HOURS }, admin);
 }
 const close = BigInt(lastClose(Date.now() / 1000));
 const par = toUnits(1);

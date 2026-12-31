@@ -6,12 +6,8 @@ import { BlurText } from "@/components/motion/text";
 import { Button, Dot } from "@/components/ui/primitives";
 import { DESKTOP, gsap, introDelay, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useIssuerClock } from "@/lib/issuer-clock";
-import { quoteAt } from "@/lib/app/model";
-import { demoBids, links, NAV, usd } from "@/lib/site";
-
-const COINS_PER_EXIT = 8;
-// What 10,000 shares bring on a Friday evening, with the demo's bids.
-const RECEIVED = quoteAt(10_000, demoBids, 88 / 24, NAV).out;
+import { links } from "@/lib/site";
+import { LastSale } from "./last-sale";
 
 function StoryTag({ dot, children }: { dot: string; children: ReactNode }) {
   return (
@@ -27,24 +23,7 @@ function StoryTag({ dot, children }: { dot: string; children: ReactNode }) {
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
-  const received = useRef<HTMLSpanElement>(null);
   const clock = useIssuerClock();
-
-  // Eight landed coins make one full exit; then the count starts over.
-  const count = useRef({ landed: 0, shown: 0 });
-  const onLand = () => {
-    const c = count.current;
-    if (c.landed === COINS_PER_EXIT) c.landed = c.shown = 0;
-    c.landed++;
-    gsap.to(c, {
-      shown: (RECEIVED / COINS_PER_EXIT) * c.landed,
-      duration: 0.6,
-      overwrite: true,
-      onUpdate: () => {
-        if (received.current) received.current.textContent = usd(c.shown);
-      },
-    });
-  };
 
   useGSAP(
     () => {
@@ -98,7 +77,7 @@ export function Hero() {
         <div data-pan className="aspect-[1440/617] w-[max(100%,740px)] max-lg:-mb-10 lg:w-full">
           {/* Fades into the section's own grain on every side. */}
           <div className="size-full [mask-composite:intersect] [mask-image:linear-gradient(transparent,#000_16%,#000_62%,transparent_98%),linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)]">
-            <CoinFlow onLand={onLand} />
+            <CoinFlow />
           </div>
         </div>
       </div>
@@ -116,7 +95,7 @@ export function Hero() {
         </h1>
         <div data-rise className="mt-5 flex flex-col gap-5 lg:mt-[clamp(12px,2.2*var(--svh),24px)] lg:items-center lg:gap-[clamp(14px,2.2*var(--svh),22px)]">
           <p className="max-w-[42ch] text-balance text-[clamp(17px,1.35vw,20px)] font-light leading-[1.45] text-white/85 lg:max-w-[66ch]">
-            Funds only pay you back in office hours. On Ebb, someone who wants your shares pays you right away. If nobody does, the fund still pays you when it opens.
+            Sell tokenized fund shares on Stellar at any hour. Someone who wants them pays you right away. If nobody does, the fund pays you when it opens.
           </p>
           <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1 max-sm:*:px-4">
             <Button href={links.testSale} arrow>
@@ -129,7 +108,7 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="shell relative flex flex-wrap justify-between gap-x-8 gap-y-2 pb-10 pt-7 lg:absolute lg:inset-x-0 lg:bottom-0 lg:pb-10 lg:pt-0">
+      <div className="shell relative flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pb-10 pt-7 lg:absolute lg:inset-x-0 lg:bottom-0 lg:pb-7 lg:pt-0">
         <StoryTag dot={clock?.open ? "bg-aqua" : "bg-amber"}>
           {clock ? (
             <>
@@ -144,13 +123,7 @@ export function Hero() {
             "Fund hours"
           )}
         </StoryTag>
-        <StoryTag dot="bg-aqua">
-          Example sale{" "}
-          <span className="font-medium text-aqua">
-            +<span ref={received}>{usd(RECEIVED)}</span>
-          </span>{" "}
-          USDC
-        </StoryTag>
+        <LastSale />
       </div>
     </section>
   );

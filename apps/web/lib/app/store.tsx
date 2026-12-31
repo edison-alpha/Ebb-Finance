@@ -21,7 +21,7 @@ const ALL_EVERY = 6;
 const TRACK_EVERY = 4_000;
 
 /** USDC on its way from Stellar to another network, or there already. */
-export type Payout = { tx: string; /** Payments from before there was a choice all went to Base. */ network?: NetworkId; from?: string; /** The sale it came from, if it was sent from one. */ trade?: string; to: string; amount: number; at: number; /** The transaction over there. */ arrived?: string; failed?: boolean };
+export type Payout = { tx: string; /** Payments from before there was a choice all went to Base. */ network?: NetworkId; from?: string; /** The sale it came from, if it was sent from one. */ trade?: string; to: string; amount: number; at: number; /** The transaction over there. */ arrived?: string; /** What came out there after Circle's fee. Null when Circle does not say. */ got?: number | null; failed?: boolean };
 
 type Session = {
   on: boolean;
@@ -149,6 +149,8 @@ type Store = {
   /** Other people's bids in that fund. The visitor's own are in `orders`. */
   bids: Bid[];
   bidsOf: (code: string) => Bid[];
+  /** Shares of the picked fund that others offer at full price right now. */
+  offered: number;
   /** In every fund. */
   orders: Order[];
   trades: Trade[];
@@ -285,12 +287,12 @@ export function EbbProvider({ children }: { children: ReactNode }) {
   }, [here, address, refresh]);
 
   // Payments to other networks are followed on every page, until Circle has delivered them.
-  const travelling = (session?.payouts ?? []).filter((p) => !p.arrived && !p.failed).map((p) => p.tx).join();
+  const travelling = (session?.payouts ?? []).filter((p) => !p.failed && (!p.arrived || p.got === undefined)).map((p) => p.tx).join();
   useEffect(() => {
     if (!travelling) return;
     const look = async (tx: string) => {
-      const { arrived, failed } = await delivery(tx);
-      if (arrived || failed) setSession((s) => s && { ...s, payouts: s.payouts?.map((p) => (p.tx === tx ? { ...p, arrived: arrived ?? undefined, failed } : p)) });
+      const { arrived, got, failed } = await delivery(tx);
+      if (arrived || failed) setSession((s) => s && { ...s, payouts: s.payouts?.map((p) => (p.tx === tx ? { ...p, arrived: arrived ?? undefined, got: arrived ? got : undefined, failed } : p)) });
     };
     // A question that fails is simply asked again.
     const id = setInterval(() => travelling.split(",").forEach((tx) => void look(tx).catch(() => {})), TRACK_EVERY);
@@ -388,6 +390,7 @@ export function EbbProvider({ children }: { children: ReactNode }) {
     usdc,
     bids: bidsOf(fund.code),
     bidsOf,
+    offered: lineOf(fund.code).asks.reduce((sum, a) => sum + (a.owner === address ? 0 : a.shares), 0),
     orders,
     trades,
     opening,

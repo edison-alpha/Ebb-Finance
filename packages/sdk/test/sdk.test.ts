@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type EbbEvent, explain, fromUnits, orderTerms, spec, toTrades, toUnits } from "../src/index.ts";
+import { type EbbEvent, explain, fromUnits, newestSale, orderTerms, spec, toTrades, toUnits } from "../src/index.ts";
 
 test("amounts survive the trip to the chain and back", () => {
   for (const n of [0, 0.01, 0.1 + 0.2, 9_998.1234567, 250_000, 1_000_000_000]) assert.ok(Math.abs(fromUnits(toUnits(n)) - n) < 1e-6, String(n));
@@ -76,6 +76,13 @@ test("meeting two buyers while getting in line is one sale", () => {
   assert.equal(trades.length, 1);
   assert.equal(trades[0].shares, 400);
   assert.ok(Math.abs(trades[0].bps - 1) < 1e-6);
+});
+
+test("the newest sale counts every buyer it met, and nobody else's", () => {
+  const sold = (tx: string, seller: string, shares: number) => event(tx, "sold", { seller, fund: "f", shares: u(shares), gross: u(shares), fee: "0", usdc: u(shares) });
+  const sale = newestSale([sold("t1", "me", 5), sold("t2", "me", 100), sold("t2", "me", 300)], () => "BENJI");
+  assert.deepEqual([sale?.tx, sale?.fund, sale?.shares, sale?.usdc], ["t2", "BENJI", 400, 400]);
+  assert.equal(newestSale([], () => "BENJI"), null);
 });
 
 const bought = (tx: string, shares: number, at: number) => event(tx, "filled", { buyer: "me", seller: "s", shares: u(shares), usdc: u(shares), discount: "0" }, at);

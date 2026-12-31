@@ -1,6 +1,6 @@
 import { type BidRow, demoLines, type Ebb, EbbError, keySigner, MAIN_FUND, payoutReserve, toUnits } from "@ebb/sdk";
 import { navKeys, type Role, secretOf } from "./keys.ts";
-import { lastClose, lastNav, movePrice } from "./nav.ts";
+import { labPrice, lastClose, lastNav, movePrice } from "./nav.ts";
 import { LOW, refill } from "./reserve.ts";
 import { realPrice } from "./sources.ts";
 import type { Store } from "./store.ts";
@@ -134,6 +134,7 @@ export class Keeper {
   private async jobs() {
     const jobs: [string, () => Promise<unknown>][] = [];
     for (const job of ["cash", "price", "bids", "cross"] as const) for (const ebb of this.ebbs) jobs.push([`${job} ${ebb.fund.code}`, () => this[job](ebb)]);
+    jobs.push(["lab price", () => labPrice(this.ebb, navKeys(), this.signer("admin"))]);
     for (const [name, job] of [...jobs, ["index", this.index] as const]) {
       try {
         await this.alone(job);

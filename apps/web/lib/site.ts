@@ -1,4 +1,5 @@
 import deployment from "@ebb/sdk/deployment.json";
+import { demoLines } from "@ebb/sdk/funds";
 
 const onExplorer = (id: string) => `${deployment.network.explorer}/contract/${id}`;
 
@@ -12,11 +13,18 @@ export const links = {
   safety: "#safety",
   protocol: "#protocol",
   clock: "#clock",
+  record: "#proof",
+  funds: "#funds",
   faq: "#faq",
+  allFunds: "/funds",
   buy: "/earn",
   proof: "/proof",
   live: "/live",
   source: "https://github.com/edison-alpha/Ebb-Finance",
+  robot: "https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml",
+  /** What the robot found, on a branch of its own. */
+  robotRuns: "https://raw.githubusercontent.com/edison-alpha/Ebb-Finance/robot/runs.json",
+  sdk: "https://github.com/edison-alpha/Ebb-Finance/tree/main/packages/sdk",
   evidence: "https://github.com/edison-alpha/Ebb-Finance/tree/main/evidence",
   discord: "https://discord.gg/stellardev",
   explorer: deployment.network.explorer,
@@ -42,7 +50,7 @@ export const footerLinks: { title: string; items: { label: string; href: string 
   {
     title: "Use Ebb",
     items: [
-      { label: "All funds", href: "/funds" },
+      { label: "All funds", href: links.allFunds },
       { label: "Sell fund shares", href: "/exit" },
       { label: "Buy fund shares", href: links.buy },
       { label: "Who is waiting now", href: links.live },
@@ -53,8 +61,10 @@ export const footerLinks: { title: string; items: { label: string; href: string 
     items: [
       { label: "Test the rules", href: links.proof },
       { label: "Safety rules", href: links.safety },
+      { label: "Public record", href: links.record },
       { label: "Contracts", href: "/proof#contracts" },
       { label: "Source code", href: links.source },
+      { label: "SDK for developers", href: links.sdk },
     ],
   },
   {
@@ -70,12 +80,15 @@ export const footerLinks: { title: string; items: { label: string; href: string 
 // Demo quote: a fixed NAV of 1.0000 so every figure on the page adds up.
 export const NAV = 1;
 
-/** The bids our test buyers keep in line. The landing page counts with them, the app reads the real line. */
+const { investor, firm_a, firm_b } = demoLines.BENJI;
+/** The bids our test buyers keep in line for BENJI. The landing page counts with them, the app reads the real line. */
 export const demoBids = [
-  { id: "nav", who: "Waiting investors", usdc: 6_000, base: 0, rate: 0 },
-  { id: "a", who: "Trading firm A", usdc: 40_000, base: 1, rate: 300 },
-  { id: "b", who: "Trading firm B", usdc: 120_000, base: 3, rate: 500 },
+  { id: "nav", who: "Waiting investors", ...investor! },
+  { id: "a", who: "Trading firm A", ...firm_a },
+  { id: "b", who: "Trading firm B", ...firm_b },
 ];
+/** The example on the landing page is always sold on a Friday evening: 88 hours before the fund would have paid. */
+export const DEMO_WAIT = 88 / 24;
 
 /** Four months of BENJI orders on Stellar mainnet, read by the scripts in /evidence. */
 export const market = { sellers: 98, buyers: 162, overlapped: 76, small: 70, smallFilled: 38, days: 120 } as const;

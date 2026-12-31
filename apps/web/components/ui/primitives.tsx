@@ -32,7 +32,7 @@ export function Button({ href, variant = "white", size = "md", arrow, className 
   );
 }
 
-type SectionHeaderProps = { title: ReactNode; body: string; tone?: "light" | "dark" };
+type SectionHeaderProps = { title: ReactNode; body: ReactNode; tone?: "light" | "dark" };
 
 export function SectionHeader({ title, body, tone = "dark" }: SectionHeaderProps) {
   const light = tone === "light";

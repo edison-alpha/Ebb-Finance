@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { change, linePath, span } from "@/components/app/real-price";
+import { drawn, linePath, moves, span } from "@/components/app/real-price";
 import { FundToken } from "@/components/icons/brand";
 import { pctText, priceText } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
@@ -50,8 +50,7 @@ export function PriceHover({ code, below, className = "", children }: { code: st
     return () => removeEventListener("scroll", hide, { capture: true });
   }, [at]);
 
-  const points = real && real.from !== "fixed" ? real.points.slice(-90) : null;
-  const moved = points && change(points);
+  const points = real && real.from !== "fixed" ? drawn(real).points.slice(-90) : null;
   return (
     <div
       ref={box}
@@ -75,7 +74,7 @@ export function PriceHover({ code, below, className = "", children }: { code: st
           </div>
           <p className="tabular flex items-baseline justify-between gap-2 pt-3">
             <span className="text-[24px] leading-none tracking-[-0.03em]">{ebb.priceOf(code) ? priceText(ebb.navOf(code)) : "…"}</span>
-            <span className="text-[12px] text-muted">{moved === null || moved === undefined ? (real ? "Always $1 a share" : "") : `${moved >= 0 ? "Up" : "Down"} ${Math.abs(moved).toFixed(2)}% in ${span(points!, 90)}`}</span>
+            <span className="text-[12px] text-muted">{points ? `${moves(points)} in ${span(points, 90)}${real!.currency ? `, in ${drawn(real!).currency}` : ""}` : real ? "Always $1 a share" : ""}</span>
           </p>
           <div className="h-[72px] py-3">
             {real && (

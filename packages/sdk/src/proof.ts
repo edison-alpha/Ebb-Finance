@@ -1,6 +1,6 @@
 import { Address, Contract, scValToNative, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { Ebb } from "./ebb.ts";
-import { readEvent } from "./trades.ts";
+import { type EbbEvent, readEvent } from "./trades.ts";
 import { fromUnits } from "./units.ts";
 
 /** What the network itself says about Ebb, for people who would rather check than believe. */
@@ -73,4 +73,42 @@ async function signatures(ebb: Ebb, hash: string): Promise<Map<string, number>> 
   const sigs = scValToNative(op.func.value.args[2]) as { signer: Uint8Array; price: bigint }[];
   for (const s of sigs) signed.set(StrKey.encodeEd25519PublicKey(s.signer), fromUnits(s.price));
   return signed;
+}
+
+const WINDOW = 8_000;
+export type LastSale = { tx: string; at: number; fund: string; shares: number; usdc: number };
+
+/** The newest sale of all, or null if the network no longer keeps one. It keeps about 7 days. */
+export async function lastSale(ebb: Ebb): Promise<LastSale | null> {
+  const { server } = ebb.chain;
+  const { latestLedger, oldestLedger } = await server.getHealth();
+  const filters = [{ type: "contract" as const, contractIds: [ebb.at.contracts.book] }];
+  const oldest = Math.max(oldestLedger + 10, ebb.at.since);
+  // Backwards, half a day at a time: the newest sale is most often a few minutes old.
+  for (let to = latestLedger; to > oldest; to -= WINDOW) {
+    const startLedger = Math.max(oldest, to - WINDOW);
+    const sold: EbbEvent[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 30; page++) {
+      const got = await server.getEvents(cursor ? { filters, cursor, limit: 1_000 } : { filters, startLedger, limit: 1_000 });
+      for (const e of got.events) {
+        const event = readEvent("book", e);
+        if (event?.name === "sold") sold.push(event);
+      }
+      if (got.cursor === cursor || Number(BigInt(got.cursor.split("-")[0]) >> 32n) >= to) break;
+      cursor = got.cursor;
+    }
+    const sale = newestSale(sold, ebb.codeOf);
+    if (sale) return sale;
+  }
+  return null;
+}
+
+/** Someone who waits in line can meet several buyers in one transaction. That is one sale. */
+export function newestSale(sold: EbbEvent[], codeOf: (token: unknown) => string): LastSale | null {
+  const last = sold.at(-1);
+  if (!last) return null;
+  const same = sold.filter((e) => e.tx === last.tx && e.data.fund === last.data.fund && e.data.seller === last.data.seller);
+  const sum = (key: string) => fromUnits(same.reduce((total, e) => total + BigInt(e.data[key] as string), 0n));
+  return { tx: last.tx, at: last.at, fund: codeOf(last.data.fund), shares: sum("shares"), usdc: sum("usdc") };
 }

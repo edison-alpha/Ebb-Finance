@@ -13,14 +13,14 @@ const createCoinStack: SceneFactory<CoinStackLive> = async (canvas, live) => {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 60);
   const env = studio(renderer, 0x05041c, 0.6);
-  const kit = createCoinKit(env, { thickness: 0.36, envMapIntensity: 0.85 });
+  const kit = createCoinKit(env, { thickness: 0.36, envMapIntensity: 0.6 });
 
   // Blue rim light from the right and behind, as in the illustration.
   const blue = new THREE.SpotLight(0x2a3bff, 160, 0, 0.9, 0.8);
   blue.position.set(4.5, 1.6, -2.2);
   const blueLow = new THREE.PointLight(0x1f2cff, 26, 9);
   blueLow.position.set(2.4, 0.2, 0.6);
-  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  const key = new THREE.DirectionalLight(0xffffff, 0.8);
   key.position.set(-3, 5, 4);
   scene.add(blue, blue.target, blueLow, key);
   blue.target.position.set(0, 1.2, 0);
@@ -76,8 +76,8 @@ const createCoinStack: SceneFactory<CoinStackLive> = async (canvas, live) => {
         } else {
           const h = live.hover;
           holder.visible = h > 0.01;
-          holder.position.set(0.16, step * STACK + 0.78 + Math.sin(time * 1.15) * 0.09 + (1 - h) * 3.6, 0.1);
-          holder.rotation.set(0.78 + Math.sin(time * 0.8) * 0.1, time * 0.55, -0.42 + Math.cos(time * 0.65) * 0.08);
+          holder.position.set(0.16, step * STACK + 0.95 + Math.sin(time * 1.15) * 0.09 + (1 - h) * 3.6, 0.1);
+          holder.rotation.set(0.5 + Math.sin(time * 0.8) * 0.1, time * 0.55, -0.3 + Math.cos(time * 0.65) * 0.08);
         }
       });
 

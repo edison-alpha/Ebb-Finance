@@ -124,7 +124,7 @@ function Arrival({ network, tx }: { network: NetworkId; tx?: string }) {
 /** A payment drawn as the trip it makes, followed until Circle has delivered it. */
 function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain?: () => void; onClose: () => void }) {
   const now = useNow();
-  const { tx, to, amount, at, arrived, failed, trade } = payout;
+  const { tx, to, amount, at, arrived, got, failed, trade } = payout;
   const network = networkOf(payout);
   const there = chainName(network);
   const slow = !!now && now - at > SLOW;
@@ -133,11 +133,11 @@ function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain?: () => vo
       <div role="status" className="flex flex-col items-center gap-3 text-center">
         <Hose to={network} state={arrived ? "arrived" : failed ? "failed" : "travels"} />
         <div className="flex flex-col gap-1">
-          <p className="tabular text-[32px] leading-tight tracking-[-0.035em]">{money(amount)} USDC</p>
+          <p className="tabular text-[32px] leading-tight tracking-[-0.035em]">{money(got ?? amount)} USDC</p>
           <p className="text-[15px] font-medium"><Fresh text={arrived ? `Arrived on ${there}` : failed ? "Not delivered" : `On its way to ${there}`} /></p>
           <p className="text-[14px] text-muted">
             {arrived
-              ? "Circle has taken its fee from this amount."
+              ? got ? `${money(amount)} USDC left Stellar. Circle kept ${money(amount - got, 3)} for the delivery.` : "Circle has taken its fee from this amount."
               : failed
                 ? "It left Stellar, but Circle could not deliver it. The transaction below is your proof."
                 : slow
@@ -342,7 +342,7 @@ export function PayoutRow({ trade, onOpen }: { trade: Trade; onOpen: () => void 
       )}
       {sent.map((p) => (
         <p key={p.tx} role="status" className="tabular flex min-h-11 items-center justify-between gap-3 px-3 text-[14px]">
-          <span>{money(p.amount)} USDC {p.arrived ? `sent to ${chainName(networkOf(p))}, minus the fee` : p.failed ? "was not delivered" : `is on its way to ${chainName(networkOf(p))}`}</span>
+          <span>{money(p.got ?? p.amount)} USDC {p.arrived ? (p.got ? `arrived on ${chainName(networkOf(p))}` : `sent to ${chainName(networkOf(p))}, minus the fee`) : p.failed ? "was not delivered" : `is on its way to ${chainName(networkOf(p))}`}</span>
           {p.arrived ? (
             <a href={arrivalUrl(networkOf(p), p.arrived)} target="_blank" rel="noreferrer" className="relative text-link underline underline-offset-3 after:absolute after:-inset-x-2 after:-inset-y-3">See it</a>
           ) : (
