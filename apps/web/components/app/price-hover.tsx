@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { change, linePath } from "@/components/app/real-price";
+import { change, linePath, span } from "@/components/app/real-price";
 import { FundToken } from "@/components/icons/brand";
 import { pctText, priceText } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
@@ -74,8 +74,8 @@ export function PriceHover({ code, below, className = "", children }: { code: st
             </span>
           </div>
           <p className="tabular flex items-baseline justify-between gap-2 pt-3">
-            <span className="text-[24px] leading-none tracking-[-0.03em]">{ebb.loaded ? priceText(ebb.navOf(code)) : "…"}</span>
-            <span className="text-[12px] text-muted">{moved === null || moved === undefined ? (real ? "Always $1 a share" : "") : `${moved >= 0 ? "Up" : "Down"} ${Math.abs(moved).toFixed(2)}% in 3 months`}</span>
+            <span className="text-[24px] leading-none tracking-[-0.03em]">{ebb.priceOf(code) ? priceText(ebb.navOf(code)) : "…"}</span>
+            <span className="text-[12px] text-muted">{moved === null || moved === undefined ? (real ? "Always $1 a share" : "") : `${moved >= 0 ? "Up" : "Down"} ${Math.abs(moved).toFixed(2)}% in ${span(points!, 90)}`}</span>
           </p>
           <div className="h-[72px] py-3">
             {real && (
@@ -86,7 +86,7 @@ export function PriceHover({ code, below, className = "", children }: { code: st
           </div>
           <dl className="tabular flex flex-col gap-1.5 text-[13px]">
             <div className="flex justify-between gap-3"><dt className="text-muted">Pays a year</dt><dd>{real?.yieldBps ? pctText(real.yieldBps) : "Not known"}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">You hold</dt><dd>{ebb.counted && ebb.loaded ? `$${(ebb.sharesOf(code) * ebb.navOf(code)).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "Not connected"}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muted">You hold</dt><dd>{ebb.counted && ebb.priceOf(code) ? `$${(ebb.sharesOf(code) * ebb.navOf(code)).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "Not connected"}</dd></div>
           </dl>
         </div>
       )}

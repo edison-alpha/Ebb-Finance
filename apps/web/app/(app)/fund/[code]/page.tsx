@@ -22,22 +22,22 @@ const button = "btn flex min-h-12 flex-1 items-center justify-center rounded-[14
 export default function FundPage() {
   const ebb = useEbb();
   const now = useNow();
-  const wanted = String(useParams().code).toUpperCase();
-  const fund = ebb.funds.find((f) => f.code === wanted);
-  const here = ebb.fund.code === wanted;
+  const wanted = String(useParams().code).toLowerCase();
+  const fund = ebb.funds.find((f) => f.code.toLowerCase() === wanted);
+  const here = ebb.fund.code === fund?.code;
   const { ready, pick } = ebb;
   // The rest of the app follows, so Sell and Buy open with this fund.
   useEffect(() => {
-    if (ready && fund && !here) pick(wanted);
+    if (ready && fund && !here) pick(fund.code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, wanted]);
 
   const back = (
-    <Link href="/home" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-link">
+    <Link href="/funds" className="-mb-2 flex min-h-11 items-center gap-1.5 self-start text-[15px] text-muted hover:text-link">
       <ArrowLeftIcon size={17} /> All funds
     </Link>
   );
-  if (!fund) return <Page back={back} title="Fund not found" body="Ebb does not trade a fund with this name. Pick one on Home.">{null}</Page>;
+  if (!fund) return <Page back={back} title="Fund not found" body="Ebb does not trade a fund with this name. Pick one from the list of all funds.">{null}</Page>;
 
   const { code, name, token } = fund;
   const price = ebb.priceOf(code);

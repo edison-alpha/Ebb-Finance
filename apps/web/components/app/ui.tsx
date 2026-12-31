@@ -153,7 +153,7 @@ export function Dialog({ open, onClose, title, cover, wide, children }: { open: 
       onClose={(e) => e.target === ref.current && onClose()}
       onClick={(e) => e.target === ref.current && onClose()}
       data-lenis-prevent
-      className={`surface m-auto ${wide ? "w-[min(520px,calc(100vw-24px))]" : "w-[min(440px,calc(100vw-24px))]"} rounded-[28px] border border-line bg-card p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm`}
+      className={`surface m-auto ${wide ? "w-[min(520px,calc(100vw-24px))]" : "w-[min(440px,calc(100vw-24px))]"} rounded-[20px] border border-line bg-card p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm`}
     >
       {open && (
         <>

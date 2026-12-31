@@ -40,6 +40,12 @@ export const UsdcOn = ({ chain }: { chain: Chain }) => (
 
 type Option<T> = { value: T; icon: (size: number) => ReactNode; code: string; /** Its name in the window, when the code is not enough. */ title?: string; chain: Chain; name: string; /** What a search can also find it by. */ also?: string; note?: ReactNode };
 
+/** Opens a long list where the picked row is. */
+const toPicked = (list: HTMLUListElement | null) => {
+  const row = list?.querySelector<HTMLElement>("[aria-pressed=true]")?.closest("li");
+  if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+};
+
 /** The token inside an amount box. It opens a window with everything that can stand there. */
 function TokenPicker<T extends string>({ label, title, value, options, onPick, search, hover }: { label: string; title: string; value: T; options: Option<T>[]; onPick: (value: T) => void; search?: string; /** Shows a fund's price while the mouse is on it. */ hover?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -60,7 +66,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
         <Face icon={picked.icon(28)} code={picked.code} chain={picked.chain} />
         <ChevronDownIcon size={16} className="shrink-0 text-muted" />
       </button>, "shrink-0")}
-      <Dialog open={open} onClose={() => setOpen(false)} title={title}>
+      <Dialog open={open} onClose={() => setOpen(false)} title={title} wide={!!search}>
         {search && (
           <label className="flex min-h-12 items-center gap-3 rounded-[14px] bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-link">
             <SearchIcon size={18} className="shrink-0 text-muted" />
@@ -68,14 +74,15 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
             <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={search} autoComplete="off" spellCheck={false} className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
           </label>
         )}
-        <ul className={`-mx-3 -mb-2 flex flex-col gap-0.5 ${search ? "min-h-[330px]" : ""}`}>
+        {/* The search stays, and only the list moves. Its height does not follow what is found. */}
+        <ul ref={toPicked} data-lenis-prevent className={`-mx-3 -mb-2 flex flex-col gap-0.5 ${search ? "scroller relative h-[min(334px,46svh)] overflow-y-auto overscroll-contain" : ""}`}>
           {found.map((o) => (
             <li key={o.value}>
               {priced(o, <button
                 type="button"
                 aria-pressed={o.value === value}
                 onClick={() => { onPick(o.value); setOpen(false); }}
-                className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[16px] px-3 py-2 text-left transition-colors ${o.value === value ? "bg-link/14" : "hover:bg-paper"}`}
+                className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[12px] px-3 py-2 text-left transition-colors ${o.value === value ? "bg-link/14" : "hover:bg-paper"}`}
               >
                 <Badged icon={o.icon(36)} chain={o.chain} large />
                 <span className="min-w-0 flex-1">
@@ -112,7 +119,7 @@ export function FundPicker() {
         chain: "stellar" as const,
         name: `${name}, ${shortAddress(token)}`,
         also: `${token} ${demoLines[code].owns}`,
-        note: <>{ebb.loaded ? priceText(ebb.navOf(code)) : <Skeleton className="h-3 w-[56px]" />}{ebb.counted && <span className="block text-[12px] text-muted">{money(ebb.sharesOf(code), 0)} held</span>}</>,
+        note: <>{ebb.priceOf(code) ? priceText(ebb.navOf(code)) : <Skeleton className="h-3 w-[56px]" />}{ebb.counted && <span className="block text-[12px] text-muted">{money(ebb.sharesOf(code), 0)} held</span>}</>,
       }))}
     />
   );

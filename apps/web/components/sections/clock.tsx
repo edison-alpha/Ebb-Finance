@@ -82,7 +82,7 @@ function FundTicker({ className = "" }: { className?: string }) {
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        const drift = gsap.to("[data-track]", { xPercent: -50, duration: 42, ease: "none", repeat: -1 });
+        const drift = gsap.to("[data-track]", { xPercent: -50, duration: 7 * funds.length, ease: "none", repeat: -1 });
         const el = ref.current!;
         let held = false;
         const hold = () => void (held = true);

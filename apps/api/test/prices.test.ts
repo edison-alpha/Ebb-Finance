@@ -1,9 +1,34 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { nextStep } from "../src/nav.ts";
-import { agreed } from "../src/sources.ts";
+import { demoLines, priceSources } from "@ebb/sdk";
+import { agreed, sources } from "../src/sources.ts";
 
 const is = (n: number) => async () => n;
+
+test("every fund has a price, and a second source wherever the app says so", () => {
+  assert.deepEqual(Object.keys(sources).sort(), Object.keys(demoLines).sort());
+  for (const [code, { second }] of Object.entries(sources)) assert.equal(!!second, !!priceSources[code].check, code);
+});
+
+test("a price from Spiko or Centrifuge that is too old does not count, and euros are turned into dollars", async (t) => {
+  let day = new Date(Date.now() - 86_400_000).toISOString();
+  let tokens = 1;
+  const answers = (url: string) => {
+    if (url.includes("spiko.io")) return { day, amount: { value: "1.05", currency: "EUR" } };
+    if (url.includes("frankfurter")) return { rates: { USD: 1.1 } };
+    return { data: { tokens: { items: Array(tokens).fill({ tokenPrice: "1046259713754210000", tokenPriceComputedAt: String(Date.parse(day)) }) } } };
+  };
+  t.mock.method(globalThis, "fetch", async (url: string) => Response.json(answers(String(url))));
+  assert.ok(Math.abs((await sources.EUTBL.first()) - 1.155) < 1e-9);
+  assert.equal(await sources.deJTRSY.first(), 1.04625971375421);
+  tokens = 2;
+  await assert.rejects(sources.deJTRSY.first(), /2 tokens/);
+  tokens = 1;
+  day = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  await assert.rejects(sources.EUTBL.first(), /too old/);
+  await assert.rejects(sources.deJTRSY.first(), /too old/);
+});
 
 test("a price moves at most as far as the contract allows, and ends exactly on the real one", () => {
   for (const real of [10_853_970n, 598_690n, 2_267_260n, 10_000_001n, 10_000_000n]) {

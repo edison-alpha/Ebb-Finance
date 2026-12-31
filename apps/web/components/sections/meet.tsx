@@ -34,7 +34,7 @@ export function Meet() {
         <div className="border-t border-line pt-8 lg:col-span-2 lg:pt-10">
           <h3 className="text-[clamp(22px,2vw,28px)] tracking-[-0.03em] text-text">What is a fund share?</h3>
           <p className="max-w-[72ch] pt-2 text-[16px] leading-[1.55] text-muted">
-            Many people put money into one pot, and the pot buys things like US government debt. A share is your part of the pot. On Stellar, that share is a token in your wallet, and these six are in the app. They are testnet versions made by us, and the real issuers are not involved.
+            Many people put money into one pot, and the pot buys things like US government debt. A share is your part of the pot. On Stellar, that share is a token in your wallet, and these {Object.keys(demoLines).length} are in the app. They are testnet versions made by us, and the real issuers are not involved.
           </p>
           <ul className="grid gap-x-8 gap-y-6 pt-7 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(demoLines).map(([code, { name, owns }]) => (

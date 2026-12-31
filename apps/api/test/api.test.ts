@@ -53,13 +53,22 @@ function pretend(code: string, bids: { id: bigint; owner: string; usdc: number; 
   return { ebb: ebb as unknown as Ebb, did };
 }
 
+test("the buyers of every fund can take all that a new account holds of it", async () => {
+  // Prices of 31 December 2026, rounded up. A sale reaches four buyers, and ours are three.
+  const dear: Record<string, number> = { USTBL: 1.12, USDY: 1.17, USTRY: 1.1, CETES: 0.07, TESOURO: 0.24, SAFO: 1.05, SPKCC: 1.05, EUTBL: 1.15, UKTBL: 1.34, eurSAFO: 1.1, gbpSAFO: 1.33, chfSAFO: 1.17, eurSPKCC: 1.08, GILTS: 1.39, EUROB: 1.11, deJTRSY: 1.06, deJAAA: 1.08 };
+  for (const [code, { investor, firm_a, firm_b }] of Object.entries(demoLines)) {
+    const depth = (investor?.usdc ?? 0) + firm_a.usdc + firm_b.usdc;
+    assert.ok(depth >= 250_000 * (dear[code] ?? 1), `${code}: ${depth}`);
+  }
+});
+
 test("our investor leaves the quiet fund, and stays in line everywhere else", async () => {
   const keys = { investor: Keypair.random(), firm_a: Keypair.random(), firm_b: Keypair.random() };
   for (const [role, key] of Object.entries(keys)) process.env[envName(role as keyof typeof keys)] = key.secret();
   const later = Date.now() + 5 * 86_400_000;
   const run = async (code: string) => {
     const { ebb, did } = pretend(code, [
-      { id: 1n, owner: keys.investor.publicKey(), usdc: 6_000, expiresAt: later },
+      { id: 1n, owner: keys.investor.publicKey(), usdc: demoLines[MAIN_FUND].investor!.usdc, expiresAt: later },
       { id: 2n, owner: "a visitor", usdc: 500, expiresAt: later },
     ]);
     await new Keeper(ebb, new Store(":memory:"))["bids"](ebb);

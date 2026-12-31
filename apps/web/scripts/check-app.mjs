@@ -34,6 +34,9 @@ async function visit(job) {
   }
 }
 const long = { timeout: 45_000 };
+/** The shares of a new account, in all funds together. */
+const { funds } = JSON.parse(readFileSync(new URL("../../../packages/sdk/src/deployment.json", import.meta.url), "utf8"));
+const everything = (250_000 * funds.length).toLocaleString("en-US");
 
 /** Opens an account without a wallet. */
 async function instant(page, button) {
@@ -129,7 +132,7 @@ async function trade({ page, shot, button, go }) {
   await instant(page, button);
   await page.getByText("Setting up your account").first().waitFor();
   await shot("1-opening");
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   say("account opened");
 
   // The account menu closes with Escape, copies, and can add money again.
@@ -209,7 +212,7 @@ async function trade({ page, shot, button, go }) {
 async function turning({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   // The amount survives a turn to the other side and back, and so does the keyboard's place.
   await go("/exit?amount=1234");
   await button("Switch to buying").click(long);
@@ -241,7 +244,7 @@ async function turning({ page, shot, button, go }) {
 async function toTheFund({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   await go("/exit?amount=100000");
   await page.getByText("Full price", { exact: true }).click(long);
   await button("In 2 minutes").click(long);
@@ -267,7 +270,7 @@ async function toTheFund({ page, shot, button, go }) {
 async function otherFund({ page, shot, button, go }) {
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   await page.getByRole("region", { name: "Funds" }).getByRole("button", { name: /^CETES/ }).click();
   await page.getByText("Who is buying CETES").waitFor(long);
   await shot("7-home-crf");
@@ -355,7 +358,7 @@ async function lagging({ page, button, go }) {
   });
   await go("/home");
   await instant(page, button);
-  await page.getByText("1,500,000").first().waitFor(long);
+  await page.getByText(everything).first().waitFor(long);
   await go("/exit?amount=6000");
   await button("Review sale").click(long);
   await button("Confirm sale").waitFor(long);
@@ -400,6 +403,33 @@ async function live({ page, shot, button, go }) {
   await phone(page, shot, go, ["/live", "/proof"]);
 }
 
+/** The list of every fund, and the page behind each row. */
+async function everyFund({ page, shot, go }) {
+  await go("/funds");
+  const rows = page.getByRole("region", { name: "All funds" }).getByRole("listitem");
+  await rows.first().waitFor(long);
+  await page.waitForFunction(() => /[1-9]\d*(\.\d)?K/.test(document.querySelector("section[aria-label='All funds'] li")?.textContent ?? ""), null, long);
+  const paths = await rows.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  await shot("11-funds");
+  const text = await rows.allInnerTexts();
+  for (const row of text) {
+    if (/\d{4,}\.\d\d%/.test(row)) errors.push(`an impossible change in the price: ${row.replace(/\s+/g, " ")}`);
+    if (/\$0(?![\d.])/.test(row)) errors.push(`nobody is buying ${row.split("\n")[0]}`);
+  }
+  await page.getByRole("searchbox", { name: "Search funds" }).fill("nothing like this");
+  await page.getByRole("button", { name: "Show every fund" }).click(long);
+  if ((await rows.count()) !== paths.length) errors.push("the search on Funds does not let go");
+  for (const path of paths) {
+    await go(path);
+    await page.getByText("Full price of one share.").waitFor(long);
+    await page.getByRole("heading", { name: /^Market price of the real/ }).waitFor(long);
+    if (await page.getByText("We can’t read the real price").isVisible()) errors.push(`${path} has no real price`);
+  }
+  await shot("11-last-fund");
+  say(`${paths.length} funds listed, and each has its page`);
+  await phone(page, shot, go, ["/funds", paths.at(-1)]);
+}
+
 /** The real price of every fund, its chart, and what happens when it cannot be read. */
 async function prices({ page, shot, go }) {
   await page.route("**/api/prices", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ funds: {}, readAt: Date.now() }) }));
@@ -438,7 +468,7 @@ async function phone(page, shot, go, paths) {
 }
 
 const only = process.env.EBB_ONLY?.split(",");
-await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live, prices].filter((job) => !only || only.includes(job.name)).map(visit));
+await Promise.all([trade, otherFund, turning, toTheFund, lagging, safety, live, everyFund, prices].filter((job) => !only || only.includes(job.name)).map(visit));
 await browser.close();
 console.log(errors.length ? `\nProblems:\n${[...new Set(errors)].join("\n")}` : "\nNo problems.");
 process.exitCode = errors.length ? 1 : 0;

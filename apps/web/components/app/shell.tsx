@@ -1,5 +1,6 @@
 "use client";
 
+import { BankIcon } from "@moebicon/pro/icons/bank";
 import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
 import { HandshakeIcon } from "@moebicon/pro/icons/handshake";
 import { HomeIcon } from "@moebicon/pro/icons/home";
@@ -22,14 +23,15 @@ import { stage } from "@/lib/site";
 
 const nav = [
   { href: "/home", label: "Home", icon: HomeIcon },
+  { href: "/funds", label: "Funds", icon: BankIcon },
   { href: "/exit", label: "Trade", icon: CoinSwapIcon },
   { href: "/live", label: "Live", icon: HandshakeIcon },
   { href: "/claims", label: "Activity", icon: ReceiptIcon },
   { href: "/proof", label: "Proof", icon: ShieldCheckIcon },
 ];
 
-/** Trade has an address for each side. */
-const isOn = (href: string, path: string) => path.startsWith(href) || (href === "/exit" && path.startsWith("/earn"));
+/** Trade has an address for each side, and every fund has its own. */
+const isOn = (href: string, path: string) => path.startsWith(href) || (href === "/exit" && path.startsWith("/earn")) || (href === "/funds" && path.startsWith("/fund/"));
 
 function IssuerStatus() {
   const clock = useIssuerClock();

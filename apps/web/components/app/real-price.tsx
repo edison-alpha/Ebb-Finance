@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 const ranges = { "30": "1 month", "90": "3 months", "365": "1 year" };
 type Range = keyof typeof ranges;
 
-const short = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+export const short = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 const date = (at: number, year = false) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: year ? "numeric" : undefined, timeZone: "UTC" }).format(at);
 
 const sources = {
@@ -24,6 +24,12 @@ const sources = {
 
 /** How far the price moved from the first point to the last, in percent. */
 export const change = (points: Point[]) => (points.at(-1)![1] / points[0][1] - 1) * 100;
+
+/** The time these points really cover. Some funds are younger than the range that was asked for. */
+export function span(points: Point[], days: number) {
+  const real = Math.round((points.at(-1)![0] - points[0][0]) / DAY);
+  return real < days * 0.9 ? `${real} days` : ranges[String(days) as Range];
+}
 
 /** Points as a line in a box of 100 by 100. */
 export function linePath(points: Point[]) {
@@ -113,7 +119,7 @@ export function Prices({ price }: { price: RealPrice }) {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-2">
         <p className="tabular flex items-baseline gap-3">
           <span className="text-[34px] leading-none tracking-[-0.035em]">{usd(now)}</span>
-          {price.from !== "fixed" && <span className="text-[14px] text-muted">{moved >= 0 ? "Up" : "Down"} {Math.abs(moved).toFixed(2)}% in {ranges[range]}</span>}
+          {price.from !== "fixed" && <span className="text-[14px] text-muted">{moved >= 0 ? "Up" : "Down"} {Math.abs(moved).toFixed(2)}% in {span(points, Number(range))}</span>}
         </p>
         {price.from !== "fixed" && (
           <div className="w-full sm:w-[290px]"><Segmented<Range> label="How far back" value={range} onChange={setRange} options={(Object.keys(ranges) as Range[]).map((value) => ({ value, label: ranges[value] }))} /></div>
@@ -155,6 +161,7 @@ export function Facts({ code, name, all }: { code: string; name: string; /** Als
   const price = usePrices().prices?.funds[code];
   const year = price && price.from !== "fixed" ? price.points.map((p) => p[1]) : null;
   const last = price?.points.at(-1)?.[1];
+  const time = year && span(price!.points, 365).replace("1 year", "a year");
   return (
     <>
       <dl className="pt-2">
@@ -165,8 +172,8 @@ export function Facts({ code, name, all }: { code: string; name: string; /** Als
         {price?.holders !== undefined && <Detail label="Accounts on Stellar">{money(price.holders, 0)}</Detail>}
         {price?.volume !== undefined && <Detail label="Traded for USDC, 30 days">${short(price.volume)}</Detail>}
         {all && price?.supply !== undefined && <Detail label="Shares on Stellar">{short(price.supply)}</Detail>}
-        {all && year && <Detail label="Lowest in a year">{usd(Math.min(...year))}</Detail>}
-        {all && year && <Detail label="Highest in a year">{usd(Math.max(...year))}</Detail>}
+        {all && year && <Detail label={`Lowest in ${time}`}>{usd(Math.min(...year))}</Detail>}
+        {all && year && <Detail label={`Highest in ${time}`}>{usd(Math.max(...year))}</Detail>}
       </dl>
       {all && price?.token && <a href={price.token} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[14px] font-medium text-link hover:underline">See the real token on Stellar</a>}
     </>
