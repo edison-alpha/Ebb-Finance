@@ -181,7 +181,7 @@ struct NavReading { price: i128, seq: u64, as_of: u64, valid_until: u64 }
 | Kode | Nama | Kontrak | Kalimat di layar |
 | --- | --- | --- | --- |
 | 100 | `NotRegistered` | semua | This fund is not listed on Ebb. |
-| 102 | `NotFound` | book | This order is already gone. |
+| 102 | `NotFound` | book | This order was already filled or cancelled. |
 | 103 | `NotEligible` | book | The fund has not approved this account. |
 | 200 | `NavStale` | guard, book | The fund's price is too old. Selling is paused until the next one. |
 | 201 | `NavStep` | guard | tidak tampil ke pengguna |
