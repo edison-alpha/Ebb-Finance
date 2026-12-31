@@ -20,6 +20,7 @@ export const links = {
   allFunds: "/funds",
   buy: "/earn",
   proof: "/proof",
+  lend: "/proof#lend",
   docs: "https://github.com/edison-alpha/Ebb-Finance/blob/main/README.md",
   live: "/live",
   source: "https://github.com/edison-alpha/Ebb-Finance",

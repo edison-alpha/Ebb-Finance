@@ -38,6 +38,11 @@ pub struct World<'a> {
 }
 
 pub fn world<'a>() -> World<'a> {
+    world_with(false)
+}
+
+/// With `clawback`, the fund can also take shares back out of a wallet. Our funds on testnet cannot.
+pub fn world_with<'a>(clawback: bool) -> World<'a> {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().with_mut(|l| l.sequence_number = 1_000);
@@ -47,6 +52,9 @@ pub fn world<'a>() -> World<'a> {
         sac.issuer().set_flag(IssuerFlags::RevocableFlag);
         if required {
             sac.issuer().set_flag(IssuerFlags::RequiredFlag);
+            if clawback {
+                sac.issuer().set_flag(IssuerFlags::ClawbackEnabledFlag);
+            }
         }
         sac.address()
     };

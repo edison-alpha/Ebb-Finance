@@ -1,4 +1,4 @@
-# cargo mutants -p ebb-book -p payout-desk      (from the contracts folder; results in ../MUTANTS.md)
+# cargo mutants -p ebb-book -p payout-desk -p lend-demo      (from the contracts folder; results in ../MUTANTS.md)
 # The tests of every contract sit in one package of their own.
 test_package = ["ebb-tests"]
 minimum_test_timeout = 120

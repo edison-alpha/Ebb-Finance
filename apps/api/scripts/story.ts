@@ -1,14 +1,16 @@
 // Leaves proof on testnet: one full run of the product, and bad sales that the network itself refused.
 // Writes the transactions to packages/sdk/src/story.json, which the safety page links to.
 // `npm run story -- refused` keeps the run from last time and only sends the bad sales again.
+// `npm run story -- lend` keeps all of that, and only runs a loan and a sale past a frozen buyer again.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import deployment from "@ebb/sdk/deployment.json" with { type: "json" };
-import { type Attempt, attemptArgs, attempts, type Deployment, Ebb, keySigner, newSecret, RefusedLate, type Sent, toUnits } from "@ebb/sdk";
+import { type Attempt, attemptArgs, attempts, type Deployment, Ebb, keySigner, type Liquidation, newSecret, RefusedLate, sellPastFrozen, type Sent, toUnits } from "@ebb/sdk";
 import { Address, Asset, Keypair, rpc, SorobanDataBuilder, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { keyOf, navKeys, secretOf } from "../src/keys.ts";
 import { labPrice } from "../src/nav.ts";
+import { loanGoneBad } from "./loan.ts";
 
 const ebb = new Ebb(deployment as Deployment);
 const { chain } = ebb;
@@ -17,9 +19,9 @@ const { book } = ebb.at.contracts;
 const { main } = ebb.at.tokens;
 
 type Refused = { kind: Attempt; code: number; tx: string };
-type Story = { book: string; at: string; steps: { title: string; tx: string }[]; refused: Refused[] };
+type Story = { book: string; at: string; steps: { title: string; tx: string }[]; refused: Refused[]; /** A sale past a buyer the fund froze. */ passedOver?: string; /** A loan that went bad, and how it ended. */ loan?: { borrowed: string; tx: string; at: number; liquidation: Liquidation } };
 const file = join(import.meta.dirname, "../../../packages/sdk/src/story.json");
-const save = (story: Pick<Story, "steps" | "refused">) => writeFileSync(file, `${JSON.stringify({ book, at: new Date().toISOString(), ...story }, null, 2)}\n`);
+const save = (story: Omit<Story, "book" | "at">) => writeFileSync(file, `${JSON.stringify({ book, at: new Date().toISOString(), ...story }, null, 2)}\n`);
 
 const steps: Story["steps"] = [];
 async function step<T>(title: string, job: Promise<Sent<T>>) {
@@ -37,8 +39,9 @@ async function run() {
 
   await step("A new holder gets approved and funded", ebb.openAccount(me));
   const quote = await ebb.quote(10_000, me.address);
-  await step("They sell 10,000 BENJI, to a waiting investor and a trading firm", ebb.exit(me, quote, quote.out * 0.999));
-  const ask = await step("They offer 9,000 more and wait for full price", ebb.placeAsk(me, 9_000));
+  const firms = quote.fills.some((f) => f.bps > 0) ? " and trading firms" : "";
+  await step(`They sell 10,000 BENJI, to a waiting investor${firms}`, ebb.exit(me, quote, quote.out * 0.999));
+  const ask = await step("They offer 9,000 more at the full price", ebb.placeAsk(me, 9_000));
   if (ask.waiting > 0) await step("An investor buys the waiting shares", ebb.placeBid(buyer, ask.waiting, 0, 0));
   const order = await step("They place an order to buy for 2,000 USDC", ebb.placeBid(me, 2_000, 0, 0));
   const filled = order.waiting > 0 ? await step("Someone else sells, and that fills the order", ebb.placeAsk(seller, 2_000)) : order;
@@ -50,6 +53,25 @@ async function run() {
   await step("Nobody else came, so the fund pays for the rest", ebb.cashIn(buyer, last.id));
 }
 
+/** What lenders and the last line of the slip need to show. */
+async function lending(): Promise<Pick<Story, "passedOver" | "loan">> {
+  const me = keySigner(newSecret(), passphrase);
+  await labPrice(ebb, navKeys(), keySigner(secretOf("admin"), passphrase));
+  await ebb.openAccount(me);
+  const past = await sellPastFrozen(ebb, me);
+  console.log(`- sold past a frozen buyer: ${past.hash}`);
+  const { opened, end } = await loanGoneBad(ebb, me);
+  assert.equal(end.liquidation.badDebt, 0, "the loan was not paid back in full");
+  console.log(`- a loan was liquidated: ${end.hash}`, end.liquidation);
+  return { passedOver: past.hash, loan: { borrowed: opened.hash, tx: end.hash, at: end.at, liquidation: end.liquidation } };
+}
+
+if (process.argv.includes("lend")) {
+  const last: Story = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(last.book, book, "the last run was on another deployment");
+  save({ steps: last.steps, refused: last.refused, ...(await lending()) });
+  process.exit();
+}
 if (process.argv.includes("refused")) {
   const last: Story = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(last.book, book, "the last run was on another deployment");
@@ -161,5 +183,5 @@ for (const kind of ["oldPrice", "notApproved", "expiredQuote", "belowMinimum", "
   console.log(`- refused with ${no.code}: keepsMoney, ${no.hash}`);
 }
 
-save({ steps, refused });
+save({ steps, refused, ...(await lending()) });
 console.log("Wrote packages/sdk/src/story.json");

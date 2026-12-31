@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["types", "ebb_book", "nav_guard", "mock_issuer", "mock_funds", "leaky_fund", "payout_desk", "tests"]
+members = ["types", "ebb_book", "nav_guard", "mock_issuer", "mock_funds", "leaky_fund", "payout_desk", "lend_demo", "tests"]
 
 [workspace.package]
 version = "0.1.0"

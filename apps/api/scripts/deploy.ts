@@ -72,7 +72,6 @@ step(`tokens: ${MAIN_FUND} ${main}, test USDC ${usdc}`);
 
 const guard = await deploy("guard", "nav_guard", { admin: admin.address });
 const issuer = await deploy("issuer", "mock_issuer", { admin: admin.address, guard, fund: main, usdc });
-const leaky = await deploy("leaky", "leaky_fund", null);
 
 // Without `payout`: the desk takes this deployment's own test USDC, so `npm run payout` makes a new one.
 const deployment: Deployment = {
@@ -89,7 +88,7 @@ const deployment: Deployment = {
     [address("buyer")]: "A new investor",
     [address("seller")]: "A seller leaving early",
   },
-  lab: { seller: address("lab"), stranger: address("stranger"), staleFund: old, leakyFund: leaky },
+  lab: { seller: address("lab"), stranger: address("stranger"), staleFund: old, leakyFund: "" },
 };
 const ebb = new Ebb(deployment);
 
@@ -99,13 +98,10 @@ await chain.send(chain.tokenCall(usdc, "trust", address("treasury")), signer("tr
 step("the stand-in issuer runs both tokens");
 
 const signers = navKeys();
-for (const fund of [main, old, leaky]) {
-  await ebb.act("guard", "add_fund", { fund, signers: signers.map(navSigner), hours: fund === leaky ? LAB_HOURS : OFFICE_HOURS }, admin);
-}
+for (const fund of [main, old]) await ebb.act("guard", "add_fund", { fund, signers: signers.map(navSigner), hours: OFFICE_HOURS }, admin);
 const close = BigInt(lastClose(Date.now() / 1000));
 const par = toUnits(1);
 await publishNav(ebb, main, par, close, 1n, signers, admin);
-await publishNav(ebb, leaky, par, close, 1n, signers, admin);
 // A price from ten days ago, so the lab can show that Ebb refuses it.
 await publishNav(ebb, old, par, close - 864_000n, 1n, signers, admin);
 step(`price signed by 3 test accounts, as of ${new Date(Number(close) * 1000).toISOString()}`);
@@ -115,6 +111,5 @@ await ebb.act("issuer", "open_account", { user: lab.address }, lab);
 await ebb.act("issuer", "grant", { to: lab.address, shares: toUnits(10_000_000), usdc: 0n }, admin);
 await chain.send(chain.tokenCall(old, "trust", lab.address), lab);
 await chain.send(chain.tokenCall(old, "mint", lab.address, toUnits(1_000)), usdcIssuer);
-await ebb.actOn("leaky", leaky, "give", { to: lab.address, amount: toUnits(1_000) }, admin);
 await ebb.act("issuer", "open_account", { user: address("firm_a") }, signer("firm_a"));
 await openBook(await listFunds(deployment));

@@ -7,7 +7,7 @@ mod math;
 mod settle;
 mod types;
 
-use ebb_types::{Error, GuardClient, NavReading, UNIT};
+use ebb_types::{Depth, Error, GuardClient, NavReading, UNIT};
 use soroban_sdk::{contract, contractimpl, token::StellarAssetClient, token::TokenClient, Address, Env, MuxedAddress, Vec};
 use types::Key;
 
@@ -290,7 +290,27 @@ impl EbbBook {
         }
         let desk = Desk::open(&env, &fund)?;
         let mut book = desk.load();
-        desk.fill(&mut book, shares, seller.as_ref(), false)
+        desk.fill(&mut book, shares, seller.as_ref(), u32::MAX, false)
+    }
+
+    /// What `shares` would fetch right now, counting only buyers who ask for at most `max_discount_bps`
+    /// off the full price. It reaches as many buyers as one sale does, so `exit` can really do this.
+    pub fn depth(env: Env, fund: Address, shares: i128, max_discount_bps: u32) -> Result<Depth, Error> {
+        if shares <= 0 {
+            return Err(Error::BadInput);
+        }
+        let desk = Desk::open(&env, &fund)?;
+        let mut book = desk.load();
+        let q = desk.fill(&mut book, shares, None, max_discount_bps, false)?;
+        Ok(Depth {
+            shares,
+            sellable: shares - q.short,
+            at_nav: q.crossed,
+            discounted: q.out + q.fee - q.crossed,
+            out: q.out,
+            nav: q.nav,
+            wait: q.wait,
+        })
     }
 
     /// Sells every share now, cheapest buyers first, or changes nothing.
@@ -318,7 +338,7 @@ impl EbbBook {
         let mut book = desk.load();
         let before = desk.held();
         desk.fund.transfer(&seller, &desk.me, &shares);
-        let mut sale = desk.fill(&mut book, shares, Some(&seller), true)?;
+        let mut sale = desk.fill(&mut book, shares, Some(&seller), u32::MAX, true)?;
         if sale.short > 0 {
             return Err(Error::NoLiquidity);
         }

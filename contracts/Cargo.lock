@@ -632,6 +632,7 @@ dependencies = [
  "ebb-types",
  "ed25519-dalek",
  "leaky-fund",
+ "lend-demo",
  "ml-dsa",
  "mock-funds",
  "mock-issuer",
@@ -1172,6 +1173,14 @@ dependencies = [
 name = "leaky-fund"
 version = "0.1.0"
 dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "lend-demo"
+version = "0.1.0"
+dependencies = [
+ "ebb-types",
  "soroban-sdk",
 ]
 

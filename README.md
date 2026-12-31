@@ -16,6 +16,8 @@ Funds only pay you back in office hours. On Ebb you sell on a Friday night, in o
 | --- | --- | --- | --- | --- |
 | Paid in seconds, day or night. You see the cost before you sign | Wait for a buyer until a time you pick. After that the fund pays, without a fee | Get in at full price, or ask for a discount. Your USDC stays in your wallet until someone sells | One signature sells the shares and pays you on Base, Ethereum and four more | 19 funds at what they are really worth, each with a chart and its source |
 
+**Ebb is the exit layer lenders call.** Other exits keep a pool of dollars waiting for sellers. Ebb keeps a line of people waiting to buy. So a lender can see, before it lends, exactly who would buy the collateral on a Sunday, and when the loan goes bad it is repaid from that line, at the full price when a full-price buyer is there. [How lenders use this](#how-lenders-use-this), shown on testnet with a lending market of our own.
+
 **Why it works:** people who leave and people who join wait at the same time, for the same fund. Ebb introduces them in one transaction, so nobody has to set money aside in advance.
 
 Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
@@ -27,18 +29,19 @@ Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
 3. [The solution](#the-solution)
 4. [Architecture](#architecture)
 5. [Features, flow by flow](#features-flow-by-flow)
-6. [Why a sale is safe](#why-a-sale-is-safe)
-7. [Proof](#proof)
-8. [Honest status: real and simulated](#honest-status-real-and-simulated)
-9. [Judging map](#judging-map)
-10. [Run it](#run-it)
-11. [Project structure](#project-structure)
-12. [With a real fund](#with-a-real-fund)
-13. [Questions we get](#questions-we-get)
-14. [Known limits](#known-limits)
-15. [Roadmap](#roadmap)
-16. [How it was built](#how-it-was-built)
-17. [Licence](#licence)
+6. [How lenders use this](#how-lenders-use-this)
+7. [Why a sale is safe](#why-a-sale-is-safe)
+8. [Proof](#proof)
+9. [Honest status: real and simulated](#honest-status-real-and-simulated)
+10. [Judging map](#judging-map)
+11. [Run it](#run-it)
+12. [Project structure](#project-structure)
+13. [With a real fund](#with-a-real-fund)
+14. [Questions we get](#questions-we-get)
+15. [Known limits](#known-limits)
+16. [Roadmap](#roadmap)
+17. [How it was built](#how-it-was-built)
+18. [Licence](#licence)
 
 ## Check it in three minutes
 
@@ -47,6 +50,14 @@ Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
 3. Open [Live](https://ebb-finance-six.vercel.app/live). **You see** how many real BENJI orders wait on Stellar mainnet at this moment, and what they are worth. Just after the fund has paid, the line can be empty; the page then shows the last five days.
 4. Open [Trade](https://ebb-finance-six.vercel.app/exit?amount=100), press **Connect wallet**, then **Instant account**, and sell 100 BENJI. **You see** the cost before you confirm, and the USDC in your account a few seconds later, with the transaction.
 5. Sell 100 BENJI again, but pick **Base** under "You receive". Any address of yours will do. **You see** "Arrived on Base" within about 20 seconds, with a transaction on each network.
+
+### And in one more minute: a loan that repays itself
+
+1. Open [Lend against it](https://ebb-finance-six.vercel.app/proof#lend). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract.
+2. Press **Borrow against 100 BENJI**. **You see** the debt grow at a DEMO rate of 1% a minute.
+3. After about a minute the debt passes its limit, and **Liquidate it** lights up. Press it. **You see** who bought the shares, that the debt is repaid, and what went back to the borrower.
+4. Open the transaction. The same figures stand in its `liquidated` event.
+5. At the top of the page, pick the last line of the slip, **Buyer: frozen by the fund**. **You see** "Still sold": the contract passes over the frozen buyer.
 
 With two more minutes, watch the fund pay. In Trade pick **USTRY**, where none of our test buyers bids the full price, then **Full price** and **In 2 minutes**. The order counts down, and Activity then shows "Paid by the fund. Full price, no fee". You sign once.
 
@@ -386,6 +397,54 @@ While one of the two sources is silent, the other counts alone. The server publi
 
 The contract keeps only a hash of each ML-DSA key, because the key itself is 1,952 bytes. The key travels with the price.
 
+## How lenders use this
+
+A lender that takes fund shares as security has one worry: on a Sunday the fund is closed, so who buys them when the loan goes bad? Ebb answers that before the loan is made.
+
+```mermaid
+sequenceDiagram
+  actor O as Borrower
+  actor A as Anybody
+  participant L as Lending market (our DEMO)
+  participant B as ebb_book
+  participant P as People who want in
+
+  O->>L: borrow, with 100 shares as security
+  L->>B: depth: what would these fetch right now?
+  B-->>L: At full price, from trading firms, and in total
+  L-->>O: USDC, at most 90% of the full price<br/>and never more than Ebb can sell the shares for
+  Note over L: Interest runs until the debt is over the limit
+  A->>L: liquidate
+  L->>B: exit, all the shares or none
+  B->>P: Shares
+  P-->>B: USDC
+  B-->>L: USDC, minus the 0.01% fee
+  L-->>O: Whatever is left after the debt
+```
+
+*Figure 9. One loan, from start to end.*
+
+| | |
+| --- | --- |
+| **One question** | [`depth(fund, shares, max_discount_bps)`](contracts/ebb_book/src/lib.rs) reads the live line. Any contract can call it |
+| **One sale** | `exit`, the same call every seller uses. The lender needs no permission from us, only the fund's approval to hold its shares |
+| **Too few buyers** | The whole liquidation fails and changes nothing. The loan stays open, and anybody can try again later. It never sells in parts, and never below the market's own limit |
+
+We ran it on testnet: a loan of our own went bad, and [this one transaction](https://stellar.expert/explorer/testnet/tx/610257ad517c5f631cf0be549ce7c894f295d2943a85e08ea882f09ab41a2796) sold 100 BENJI, 100.00 USDC of it at the full price, repaid 90.14 USDC and sent 9.85 back to the borrower. Bad debt: 0.
+
+**What is real and what is not**
+
+| Part | Status |
+| --- | --- |
+| `depth` and `exit` in `ebb_book` | **Real** contract on testnet, with tests |
+| A sale past a buyer the fund has frozen | **Real** transaction on testnet: [`e6801ee2`](https://stellar.expert/explorer/testnet/tx/e6801ee20fbfdb23f9c51d9fdc341d076aab8b2e08f07d9f9e682d86a57ba4f1) |
+| `lend_demo`, its USDC and its 1% a minute | **Demo.** A small market of our own, to show the calls. Not a product |
+| Blend or another live lending market using `depth` | **Story only.** Nothing is built, and nobody has agreed to it |
+| Loans that pay out on another network | **Story only.** Payouts of sales are real, loans are not connected to them |
+| Real lenders, real issuers | **Story only.** There are none yet |
+
+**The limits.** Orders are promises, so a buyer can cancel between the loan and the liquidation. Two loans at the same time count on the same buyers. And a loan that nobody liquidates in time can still end with bad debt, which the receipt then shows. [More in the contracts guide](contracts/README.md#for-lenders).
+
 ## Why a sale is safe
 
 | What could go wrong | What stops it | Where |
@@ -398,18 +457,21 @@ The contract keeps only a hash of each ML-DSA key, because the key itself is 1,9
 | Somebody the fund has not approved | Refused, `NotEligible #103` | [`ebb_book`](contracts/ebb_book/src/lib.rs) |
 | Money stays behind in Ebb | The contract compares what it holds before and after, `BalanceChanged #500` | [`settle.rs`](contracts/ebb_book/src/settle.rs) |
 | The fund pays too little | What arrived is measured. Under 99% everything is undone, `FundRefused #308` | [`settle.rs`](contracts/ebb_book/src/settle.rs) |
+| The fund freezes a buyer | Ebb passes over them and sells to the next one. It holds nobody's shares or USDC, so nothing is stuck | [`freeze.rs`](contracts/tests/src/freeze.rs) |
 | A payment to an address or network that cannot receive it | `BadRecipient #602` for the zero address, `BadNetwork #603` for a network we do not serve | [`payout_desk`](contracts/payout_desk/src/lib.rs) |
 
 ![Proof: a sale at a price from ten days ago is refused by the live contract with error 200, NavStale.](docs/images/proof.png)
 
-You can try six of these yourself on the [Proof page](https://ebb-finance-six.vercel.app/proof). All error codes are in [the contract guide](docs/API-CONTRACT.md#5-errors).
+The funds we made on testnet can freeze a wallet, but do not use clawback (taking shares back) yet. The five tests in [`freeze.rs`](contracts/tests/src/freeze.rs) run Ebb against a fund that does.
+
+You can try seven rules yourself on the [Proof page](https://ebb-finance-six.vercel.app/proof). All error codes are in [the contract guide](docs/API-CONTRACT.md#5-errors).
 
 ### Tests
 
 | Suite | Passing |
 | --- | --- |
-| [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 520 |
-| [SDK](packages/sdk/test) | 80 |
+| [Contracts](contracts/tests/src), some against copies of eight real mainnet tokens | 549 |
+| [SDK](packages/sdk/test) | 87 |
 | [Server](apps/api/test) | 27 |
 | [Mutants](contracts/MUTANTS.md): the contracts broken in one place at a time, and a test notices | 381 of 386 |
 
@@ -433,15 +495,22 @@ Three sales of 5,000 shares through the live app, on 31 December 2026:
 
 | What happened | Transaction |
 | --- | --- |
-| A new holder gets approved and funded | [`c0339f23`](https://stellar.expert/explorer/testnet/tx/c0339f2361cd0a363f78aa5959b2af724273e998c20453aaf74dbc084edca0ae) |
-| They sell 10,000 BENJI, to a waiting investor and a trading firm | [`253663bb`](https://stellar.expert/explorer/testnet/tx/253663bbb0bdad0dfb753f918cbf20bd8384f79c4e5435e9ed018a073ec6614c) |
-| They offer 9,000 more and wait for full price | [`e766eae4`](https://stellar.expert/explorer/testnet/tx/e766eae41f2009313eccb1e3745ebe1ae8aee481fe7807c087e46eb7a3367d91) |
-| An investor buys the waiting shares | [`f6d3434c`](https://stellar.expert/explorer/testnet/tx/f6d3434c0669ee2a3544a6c6e60f747f008620c67fd7c18dcf917c9742959107) |
-| They place an order to buy for 2,000 USDC | [`62c6bde5`](https://stellar.expert/explorer/testnet/tx/62c6bde5a3dc165522895dcae3008da2a671beea66bd7d573a60b1969e6de313) |
-| Someone else sells, and that fills the order | [`da77a4d6`](https://stellar.expert/explorer/testnet/tx/da77a4d6ce1751c26acac7a43be3ad7bae187d9ae9386c3ea2ab6beaa1f7e2e8) |
-| They redeem those shares at the fund | [`988c1215`](https://stellar.expert/explorer/testnet/tx/988c121584c3ea3dc7d434fdc7ed53bab5473b48108cd0bc45d3e6bb2f3d3577) |
-| They offer 5,000 to buyers until a set time, and to the fund after that | [`30d9aeee`](https://stellar.expert/explorer/testnet/tx/30d9aeee289fc173695c5e9f870015efe6a46b69a5982826e35d600a41b7952c) |
-| Nobody else came, so the fund pays for the rest | [`24599ece`](https://stellar.expert/explorer/testnet/tx/24599ece2c5c5436d33aa1cbd12d5363ea50d72dddc046601c7289bde781e974) |
+| A new holder gets approved and funded | [`ffe4e92c`](https://stellar.expert/explorer/testnet/tx/ffe4e92cd90059d7e2430a4f16c21ac2e20af3488d0c6228095660efd04eb5e7) |
+| They sell 10,000 BENJI, to a waiting investor | [`0edf04a9`](https://stellar.expert/explorer/testnet/tx/0edf04a9889c5d628a154396e9f6d6bd7afdb6606a6549577b78149891e8cf82) |
+| They offer 9,000 more at the full price | [`3a347c65`](https://stellar.expert/explorer/testnet/tx/3a347c65c9825a1461343641bee9ed05d2b4149d9092b555d608393261225903) |
+| They place an order to buy for 2,000 USDC | [`f3902760`](https://stellar.expert/explorer/testnet/tx/f3902760671f775955b7d76cae68d0acb135d156dee5e6e37c6d2f0ede70461b) |
+| Someone else sells, and that fills the order | [`76859548`](https://stellar.expert/explorer/testnet/tx/76859548801a4990b8ce0f67b2ef7a5b96f2934af3a0c2cd993b1b4dd3eb08d4) |
+| They redeem those shares at the fund | [`c652ec5a`](https://stellar.expert/explorer/testnet/tx/c652ec5a3fb77ab8f6b1926b44a11bdc2407cd141be5ea3fc6d8884c68013b26) |
+| They offer 5,000 to buyers until a set time, and to the fund after that | [`701fbf50`](https://stellar.expert/explorer/testnet/tx/701fbf5058814089065e20b615ae4ad01710c4cfaafc2daf918ebb93946c0958) |
+| Nobody else came, so the fund pays for the rest | [`f94764ec`](https://stellar.expert/explorer/testnet/tx/f94764ec62be3df70124af0357eb412b2d164c5fc2778697a6dc5916ca765b13) |
+
+### A loan that went bad
+
+| What happened | Transaction |
+| --- | --- |
+| A test account borrows against 100 BENJI on our DEMO market | [`761108a2`](https://stellar.expert/explorer/testnet/tx/761108a23f26847938eaa3f1781d966fc297a796df4bc4a47a79f292d6245ecd) |
+| The debt passes its limit, and the shares are sold through Ebb. Bad debt: 0 | [`610257ad`](https://stellar.expert/explorer/testnet/tx/610257ad517c5f631cf0be549ce7c894f295d2943a85e08ea882f09ab41a2796) |
+| 100 shares are sold past a buyer the fund has frozen | [`e6801ee2`](https://stellar.expert/explorer/testnet/tx/e6801ee20fbfdb23f9c51d9fdc341d076aab8b2e08f07d9f9e682d86a57ba4f1) |
 
 ### Refused on purpose
 
@@ -449,14 +518,14 @@ The app asks the network first, so a bad sale normally never leaves your browser
 
 | What we tried | Answer | Transaction |
 | --- | --- | --- |
-| Sell at a price from ten days ago | `NavStale #200` | [`abf2740c`](https://stellar.expert/explorer/testnet/tx/abf2740c08f2dd846809eb96f49116d3068613e27f5a34057fcab2e1beb58fba) |
-| Sell from an account the fund has not approved | `NotEligible #103` | [`2870354f`](https://stellar.expert/explorer/testnet/tx/2870354fb6655afdedb23cb799d99892e1ed1d4b2c4aa438c51572a54e3bd414) |
-| Use a quote that has run out | `QuoteExpired #300` | [`0a1012ed`](https://stellar.expert/explorer/testnet/tx/0a1012edafdee2c784f9cf80058df4cb0c17204855306c4bdac3d708a3643526) |
-| Pay the seller less than they agreed to | `Slippage #301` | [`c4410edc`](https://stellar.expert/explorer/testnet/tx/c4410edc64d653c329ba131ada56c3629488da796c5d79e3fa7cce1b3461dfc4) |
-| Sell more than the buyers want | `NoLiquidity #303` | [`10e22af4`](https://stellar.expert/explorer/testnet/tx/10e22af48ff878564c6045748a013ae7711e6591fd39734ae1d02cac5cd8c44a) |
-| Leave some shares inside Ebb, with a fund that is broken on purpose | `BalanceChanged #500` | [`64c3b27c`](https://stellar.expert/explorer/testnet/tx/64c3b27c801bfa6c97cd0b7880cc9759b16281718e062c1e985b3c2b1e5620bd) |
+| Sell at a price from ten days ago | `NavStale #200` | [`f4b35a80`](https://stellar.expert/explorer/testnet/tx/f4b35a80bf6a048f84b78bbc81d15fdf4dae10240b5828d0b5f28887ff35ae38) |
+| Sell from an account the fund has not approved | `NotEligible #103` | [`d07bf80b`](https://stellar.expert/explorer/testnet/tx/d07bf80b85127e1a1dbab4ba0ecc651388e5f48d1bd56980ce6ef5f41cabdaeb) |
+| Use a quote that has run out | `QuoteExpired #300` | [`ff47509d`](https://stellar.expert/explorer/testnet/tx/ff47509d91ef86590e50c1fc5a6410d2512f70aae8157d7527b75c7e3e50fb51) |
+| Pay the seller less than they agreed to | `Slippage #301` | [`eaabaa32`](https://stellar.expert/explorer/testnet/tx/eaabaa329f727375cd34b2b1569ee6951d82b38e8b5b6ea47dc054ebf8126669) |
+| Sell more than the buyers want | `NoLiquidity #303` | [`e751a6fd`](https://stellar.expert/explorer/testnet/tx/e751a6fd2e8de216ad1dfd3510f0ebbb1880cb1fcf2878d9442c1b731c2940e0) |
+| Leave some shares inside Ebb, with a fund that is broken on purpose | `BalanceChanged #500` | [`30d416d7`](https://stellar.expert/explorer/testnet/tx/30d416d725e587cf5168d0d2d91b9df7534521e266e52f3e718f58f2e6e88eb4) |
 
-A robot on GitHub tries all six again [every three hours](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml), after it has opened a new account, sold, bought and sent USDC to Base. The [Proof page](https://ebb-finance-six.vercel.app/proof#robot) shows its last runs, also the failed ones.
+A robot on GitHub tries all six again [every three hours](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml), after it has opened a new account, sold, bought and sent USDC to Base. It also sells past a frozen buyer, and borrows until a loan goes bad and is liquidated. The [Proof page](https://ebb-finance-six.vercel.app/proof#robot) shows its last runs, also the failed ones.
 
 ### Paid out on six other networks
 
@@ -475,12 +544,13 @@ Six sales of 5,000 BENJI on 31 December 2026, one per network, at the same momen
 
 | Contract | Job | Address |
 | --- | --- | --- |
-| ebb_book | Orders, matching, settlement, `cash_in` | [`CBCIZJQ2R366IZBR2HBJYUZKZ6ESVWMWDOUO2JLPXNOFOANVQM73TTOI`](https://stellar.expert/explorer/testnet/contract/CBCIZJQ2R366IZBR2HBJYUZKZ6ESVWMWDOUO2JLPXNOFOANVQM73TTOI) |
+| ebb_book | Orders, matching, settlement, `cash_in`, and `depth` for lenders | [`CBNMY6JFMUFCFEEQCRBHY53PQCFM6VVJHY4B72HICNIUXWPWK3XG6GQO`](https://stellar.expert/explorer/testnet/contract/CBNMY6JFMUFCFEEQCRBHY53PQCFM6VVJHY4B72HICNIUXWPWK3XG6GQO) |
 | nav_guard | Checks who signed a price, how old it is and how far it moved | [`CCIOLEKR4J35Y7HGO2XNYDPISRRQX3H2SUJXI2RRFN2MUIGGFT6CBSV7`](https://stellar.expert/explorer/testnet/contract/CCIOLEKR4J35Y7HGO2XNYDPISRRQX3H2SUJXI2RRFN2MUIGGFT6CBSV7) |
-| payout_desk | Sells and pays out on another network in one transaction | [`CAI3KHMBK3Y4IAMXTCB65MZXQC3MEB33MBOFZHONVT7CYQA3JBT4CAW3`](https://stellar.expert/explorer/testnet/contract/CAI3KHMBK3Y4IAMXTCB65MZXQC3MEB33MBOFZHONVT7CYQA3JBT4CAW3) |
+| payout_desk | Sells and pays out on another network in one transaction | [`CDEJERCLNXYBJP4IAT5LJ4QXKBVPUHUNRQLL4PILK3GTHLXPTJJSB2PL`](https://stellar.expert/explorer/testnet/contract/CDEJERCLNXYBJP4IAT5LJ4QXKBVPUHUNRQLL4PILK3GTHLXPTJJSB2PL) |
 | mock_issuer | Stand-in for the company behind BENJI, and for our test USDC | [`CDAYVUAM4J55VKAJWKWFJZRH7QY6RAI3WPZKLRBQNLHDQBWK6EIT7SL2`](https://stellar.expert/explorer/testnet/contract/CDAYVUAM4J55VKAJWKWFJZRH7QY6RAI3WPZKLRBQNLHDQBWK6EIT7SL2) |
 | mock_funds | Stand-in for the other 18 funds | [`CBGCO2CJWNSW3ODPCYFC6L76SIVXPXYEPZRDIH3V7UMZVRXAH7ESEZSB`](https://stellar.expert/explorer/testnet/contract/CBGCO2CJWNSW3ODPCYFC6L76SIVXPXYEPZRDIH3V7UMZVRXAH7ESEZSB) |
-| mock_funds, for BENJI | Where `cash_in` hands back BENJI | [`CCSMOZXZXV644T6P2EEG6Y4URYTREDCCKSTK5CIJ5SSUNAPH2CFIUXTG`](https://stellar.expert/explorer/testnet/contract/CCSMOZXZXV644T6P2EEG6Y4URYTREDCCKSTK5CIJ5SSUNAPH2CFIUXTG) |
+| lend_demo (DEMO) | A small lending market of our own, to show how a lender uses Ebb | [`CDJAATC5FL7JMIJF7EC3MP2CT6YYRVCCLLMR5DICFXIOV3VFQJIH6ABI`](https://stellar.expert/explorer/testnet/contract/CDJAATC5FL7JMIJF7EC3MP2CT6YYRVCCLLMR5DICFXIOV3VFQJIH6ABI) |
+| mock_funds, for BENJI | Where `cash_in` hands back BENJI | [`CBR2PH3CQC5JTEQYAHBGRWXLQHGP2KI2EKSWVQX6URUGDKIOQSLXMIKK`](https://stellar.expert/explorer/testnet/contract/CBR2PH3CQC5JTEQYAHBGRWXLQHGP2KI2EKSWVQX6URUGDKIOQSLXMIKK) |
 | BENJI | Our test version of the fund by Franklin Templeton | [`CCUYGQCECHBUS4M5XMXTN22S34CT2QYAH7KSRR5BG7REYUI7ERYTFWC2`](https://stellar.expert/explorer/testnet/contract/CCUYGQCECHBUS4M5XMXTN22S34CT2QYAH7KSRR5BG7REYUI7ERYTFWC2) |
 | USTBL | Our test version of the fund by Spiko | [`CC726B5L6KE2FB3WBEZHWCH6QMGVIKQAFGISLKI542KUVB2CDFDUKKU6`](https://stellar.expert/explorer/testnet/contract/CC726B5L6KE2FB3WBEZHWCH6QMGVIKQAFGISLKI542KUVB2CDFDUKKU6) |
 | USDY | Our test version of the fund by Ondo Finance | [`CD2VD7MOOGVIMOSIPUG7WNXHBP6S2YLLSLZYL2BZLZCAE34IW4XWJJTM`](https://stellar.expert/explorer/testnet/contract/CD2VD7MOOGVIMOSIPUG7WNXHBP6S2YLLSLZYL2BZLZCAE34IW4XWJJTM) |
@@ -514,6 +584,7 @@ As a file: [`deployment.json`](packages/sdk/src/deployment.json), [`story.json`]
 | The BENJI orders on the Live page and the 120-day numbers | Real, from mainnet. The live reader is [`packages/sdk/src/orders.ts`](packages/sdk/src/orders.ts), the scripts and data of the replay are in `evidence/` |
 | The 19 funds and their issuers (`mock_issuer`, `mock_funds`) | Our own testnet versions, with the tickers, logos and prices of real funds on Stellar. The real issuers are not involved. Stand-ins approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
 | Contract tests against real tokens | The tests also run Ebb against copies of eight real funds from mainnet (BENJI, USDY, USTRY, CETES, TESOURO, KTB, GILTS, EUROB), with Circle's real USDC, their issuers' real rules and real holders' balances. Only the signatures and the place where the fund takes shares back are pretended. See [`contracts/tests/src/mainnet.rs`](contracts/tests/src/mainnet.rs) |
+| Lending (`lend_demo`) | A DEMO market of our own, with test USDC and a made-up interest rate. The loans, the sales and the repayments are real testnet transactions. [What is only a story](#how-lenders-use-this) |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. A payment can be as large as the reserve. On mainnet the pairs would trade Circle's USDC, and the swap and the reserve would go |
 | Prices | Real. Every share trades at what the real fund is worth, and the contract gets it from our server: the issuer's own figure or feed, checked against a second source ([the list](#real-prices)). Sources more than 1% apart are refused. BENJI and WTGX keep a share at $1 by their own rules. Our server reads and signs these prices, so the contract still trusts us for them |
@@ -529,7 +600,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 | **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet. [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time |
-| **Code quality** | [627 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
+| **Code quality** | [663 tests, 381 of 386 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
 
@@ -554,8 +625,9 @@ npm run deploy -w @ebb/api       # deploy, make accounts, write deployment.json
 npm run book -w @ebb/api         # after a change to ebb_book: deploy a new one and list the funds in it. Run payout with "-- --new" next
 npm run list -w @ebb/api         # after adding a fund to packages/sdk/src/funds.ts: put it on testnet, next to the others. Restart the API after it
 npm run payout -w @ebb/api       # deploy the desk for payouts on other networks and fill it with Circle's testnet USDC. The API keeps it filled
+npm run lend -w @ebb/api         # deploy the DEMO lending market and the fund that froze a buyer. After every `book`
 npm run story -w @ebb/api        # record the run shown on the Proof page
-npm run lab -w @ebb/api          # give the broken fund a new price, so the last rule on the Proof page can be tried. The API also does this
+npm run lab -w @ebb/api          # give the two test funds on the Proof page a new price, so their rules can be tried. The API also does this
 npm run api                      # start the API on http://localhost:4100
 npm run check -w @ebb/api        # walk through everything on testnet
 npm run check:payouts -w @ebb/api  # sell and pay out on all six networks. Needs no keys
@@ -574,6 +646,7 @@ contracts/
   payout_desk/    sell and pay out on another network
   mock_issuer/    stand-in for the first fund
   mock_funds/     stand-in for the other funds
+  lend_demo/      a DEMO lending market that uses Ebb
   leaky_fund/     a broken fund token, to show that Ebb refuses it
   types/          what the contracts share, with all error codes
   tests/          the contract tests
@@ -613,6 +686,7 @@ This part is a design. No issuer has agreed to it yet.
 - **The issuers are stand-ins.** `mock_issuer` and `mock_funds` play the companies behind the funds. No real issuer is involved.
 - **The first buyers are our test accounts.** `apps/api` keeps them in line, so that a visitor always finds somebody.
 - **On testnet, a payment to another network cannot be more than our reserve holds.** The rest can be received on Stellar.
+- **Lending is a demo.** `lend_demo` is our own small market. No lender uses Ebb yet.
 - **Not audited.** Do not use this with real money.
 - **Regulation is the largest risk.** The BENJI prospectus says transfers between holders are not a public market. Trading at the fund's own price avoids part of the problem, but introducing buyers and sellers can still need a licence.
 - **A real fund has to agree.** BENJI only moves between approved wallets, so its transfer agent would have to approve Ebb's contract, and to take shares back from it for `cash_in`.

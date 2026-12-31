@@ -1,5 +1,7 @@
 "use client";
 
+import { BankIcon } from "@moebicon/pro/icons/bank";
+import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import Link from "next/link";
 import { useState } from "react";
 import { ActivityRows, useActivity } from "@/components/app/activity";
@@ -13,6 +15,7 @@ import { Week } from "@/components/app/week";
 import { quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
+import { links } from "@/lib/site";
 
 /** What every price on this page is for, in USDC. */
 const VALUE = 10_000;
@@ -51,6 +54,12 @@ export default function HomePage() {
       <RealPriceCard />
 
       <LiveStrip />
+
+      <Link href={links.lend} className={`${card} group flex min-h-[72px] items-center gap-4 px-5 py-4 sm:px-6`}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised"><BankIcon size={20} /></span>
+        <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug">Lenders: see how a loan against fund shares is repaid in full</span>
+        <ChevronRightIcon size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+      </Link>
 
       {recent.length > 0 && (
         <section className={card}>

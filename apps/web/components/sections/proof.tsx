@@ -12,14 +12,19 @@ const tried: Record<Attempt, string> = {
   tooMuch: "Sell more than the buyers want",
   keepsMoney: "Leave some shares inside Ebb",
 };
-/** Steps of the recorded run, by their place in it. */
-const done: [name: string, note: string, step: number][] = [
-  ["Sell 10,000 BENJI", "To an investor and a trading firm, at once", 1],
-  ["Offer 9,000 more", "And wait for the full price", 2],
-  ["An investor buys them", "The seller signs nothing more", 3],
-  ["Order 2,000 USDC of BENJI", "The other way round", 4],
-  ["Someone sells, and that fills the order", "At full price", 5],
-  ["Nobody came, so the fund pays", "At the time the seller chose", 8],
+/** A step of the recorded run, by how its title begins. How many there are depends on who was in line that day. */
+const step = (title: string) => {
+  const found = story.steps.find((s) => s.title.startsWith(title));
+  if (!found) throw new Error(`story.json has no step "${title}"`);
+  return found.tx;
+};
+const done = [
+  { name: "Sell 10,000 BENJI", note: "To buyers in line, at once", tx: step("They sell 10,000") },
+  { name: "Offer 9,000 more", note: "At the full price only", tx: step("They offer 9,000") },
+  { name: "Order 2,000 USDC of BENJI", note: "The other way round", tx: step("They place an order") },
+  { name: "Someone sells, and that fills the order", note: "At full price", tx: step("Someone else sells") },
+  { name: "Nobody came, so the fund pays", note: "At the time the seller chose", tx: step("Nobody else came") },
+  { name: "A loan goes bad, and is repaid in full", note: "On our demo lending market", tx: story.loan.tx },
 ];
 
 function List({ title, rows }: { title: string; rows: { name: string; note: string; tx: string }[] }) {
@@ -57,7 +62,7 @@ export function Proof() {
       <div className="shell section-pad flex flex-col gap-12">
         <SectionHeader title="See it on the public record." body="Each line is a transaction on Stellar’s test network. Open any of them, also the ones the contract refused." />
         <div className="grid gap-5 lg:grid-cols-2">
-          <List title="These went through" rows={done.map(([name, note, i]) => ({ name, note, tx: story.steps[i].tx }))} />
+          <List title="These went through" rows={done} />
           <List title="These were refused" rows={story.refused.map((r) => ({ name: tried[r.kind as Attempt], note: `Error ${r.code}, ${refusals[r.code as keyof typeof refusals][0]}`, tx: r.tx }))} />
         </div>
         <dl className="grid gap-x-10 gap-y-8 border-t border-line pt-10 md:grid-cols-3">

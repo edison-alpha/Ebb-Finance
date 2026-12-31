@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://ebb-finance-six.vercel.app"),
   title,
   description,
-  icons: { icon: "/icons/favicon.svg" },
+  icons: { icon: "/icons/favicon.svg", apple: "/brand/ebb-icon.png" },
   openGraph: { type: "website", siteName: "Ebb Finance", locale: "en_US", title, description },
   twitter: { card: "summary_large_image", title, description },
 };

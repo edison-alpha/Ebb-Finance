@@ -7,6 +7,8 @@ mod desk;
 #[cfg(test)]
 mod edges;
 #[cfg(test)]
+mod freeze;
+#[cfg(test)]
 mod funds;
 #[cfg(test)]
 mod guard;
@@ -14,6 +16,8 @@ mod guard;
 mod issuer;
 #[cfg(test)]
 mod leaky;
+#[cfg(test)]
+mod lend;
 #[cfg(test)]
 mod mainnet;
 #[cfg(test)]

@@ -8,7 +8,7 @@ You pass 100 shares and get 99.99 USDC back. The SDK does the 7 decimals, the to
 
 | [Read](#read) | [Trade](#trade) | [Send](#pay-out-on-another-network) | [Check](#check-instead-of-believe) |
 | --- | --- | --- | --- |
-| Prices, quotes, lines, balances. Nothing is signed | One signature per action | USDC on Base, Ethereum and four more | Who signed a price, and six bad sales to try |
+| Prices, quotes, lines, balances. Nothing is signed | One signature per action | USDC on Base, Ethereum and four more | Who signed a price, and seven rules to try |
 
 It is a package inside this repository, `@ebb/sdk`, and not on npm.
 
@@ -19,11 +19,12 @@ It is a package inside this repository, `@ebb/sdk`, and not on npm.
 3. [Read](#read)
 4. [Trade](#trade)
 5. [Pay out on another network](#pay-out-on-another-network)
-6. [When Ebb says no](#when-ebb-says-no)
-7. [Check instead of believe](#check-instead-of-believe)
-8. [What you can import](#what-you-can-import)
-9. [Run it](#run-it)
-10. [Folder structure](#folder-structure)
+6. [For lenders](#for-lenders)
+7. [When Ebb says no](#when-ebb-says-no)
+8. [Check instead of believe](#check-instead-of-believe)
+9. [What you can import](#what-you-can-import)
+10. [Run it](#run-it)
+11. [Folder structure](#folder-structure)
 
 ## Sell in ten lines
 
@@ -131,6 +132,25 @@ const where = await delivery(sold.hash);                     // ask again until 
 | `delivery(hash)` | Whether it has arrived, with the transaction on the other network |
 | `evmAddress(text)` | The address as bytes, or `null` when it has a typo |
 
+## For lenders
+
+```ts
+import { depth } from "@ebb/sdk";
+
+const now = await depth(ebb, 10_000, 50);                    // at most 0.5% off
+console.log(now.sellable, now.atNav, now.out);               // shares that would sell, USDC at full price, what you get
+```
+
+The rest talks to our **DEMO** lending market, which lives on testnet only:
+
+| Call | What it does |
+| --- | --- |
+| `lendTerms(ebb)`, `borrowLimit(ebb, shares)` | The market's rules, and the most it lends right now |
+| `borrow(ebb, signer, shares, usdc)` | Leaves the shares with the market. The value is the loan's number |
+| `loanOf(ebb, id)`, `isHealthy(ebb, id)` | The loan, or `null` once it has ended, and whether it is still within its limit |
+| `repay(ebb, signer, id, max)` | Pays it back. What is left of `max` comes back at once |
+| `liquidate(ebb, signer, id)` | Sells a bad loan's shares through Ebb. Anybody may sign |
+
 ## When Ebb says no
 
 Every refusal is an `EbbError`. The message is ready to show to a visitor.
@@ -159,6 +179,7 @@ All codes are in [the contract guide](../../docs/API-CONTRACT.md#5-errors), all 
 | `codeHashes(ebb, ids)` | The fingerprint of the program each contract runs |
 | `lastSale(ebb)` | The newest sale of all |
 | `attempt(ebb, kind)` | Runs one of six bad sales against the live contract, without sending it, and returns the refusal |
+| `tryPastFrozen(ebb)`, `sellPastFrozen(ebb, signer)` | Sells while the first buyer in line is frozen by the fund, as a test or for real. It throws if the frozen one bought |
 
 ## What you can import
 
@@ -177,7 +198,7 @@ Needs Node 26. There is no build step. From the root of the repository:
 
 ```sh
 npm ci
-npm test -w @ebb/sdk             # 80 tests, without a network
+npm test -w @ebb/sdk             # 87 tests, without a network
 npm run typecheck -w @ebb/sdk
 ```
 
@@ -195,7 +216,8 @@ src/
   funds.ts        the 19 funds, and what the demo buyers bid
   orders.ts       real BENJI orders on mainnet
   proof.ts        what the network itself says
-  lab.ts          the six bad sales
+  lab.ts          the six bad sales, and the frozen buyer
+  lend.ts         depth, and the demo lending market
   units.ts        from numbers to 7 decimals and back
 test/
 ```
