@@ -696,6 +696,7 @@ contracts/
 packages/sdk/     every call the app and the server make to the contracts
 apps/web/         the site and the app (Next.js)
 apps/api/         signs the prices, keeps demo buyers in line, keeps history
+apps/docs/        the documentation site
 evidence/         the 120-day replay, with its scripts and data
 docs/             which screen calls what, and all errors
 ```

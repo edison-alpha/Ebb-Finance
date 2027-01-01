@@ -157,7 +157,7 @@ export function DepthCheck() {
     <section aria-label="Depth check" className="overflow-hidden rounded-[28px] border border-line bg-card">
       <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-10 lg:p-8">
         <div className="flex min-w-0 flex-col">
-          <h1 className="display max-w-[14ch] text-[clamp(38px,4.6vw,60px)]">Who would buy this on a Sunday?</h1>
+          <h1 className="display max-w-[14ch] text-[clamp(38px,4.6vw,60px)]">Who would buy the collateral on a Sunday?</h1>
           <p className="max-w-[52ch] pt-3 text-[16px] leading-[1.5] text-muted">Before you lend against fund shares, ask Ebb what they would fetch right now. The answer comes straight from the contract.</p>
 
           <div className="mt-6 rounded-[20px] bg-ink p-4 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-link sm:p-5">

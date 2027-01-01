@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 // The hours of our test funds: Monday to Friday, 09:00 to 17:00 WIB (UTC+7, no DST).
+// No holidays: the hours in `nav_guard` only know days of the week, and the two have to agree.
 const WIB = 7 * 3_600_000;
 const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;

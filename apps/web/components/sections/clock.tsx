@@ -65,7 +65,7 @@ function Countdown() {
         ))}
       </div>
       <p className="tabular min-h-6 text-[15px] text-amber">
-        {clock && `Until our test funds ${clock.open ? "close" : "open"}, ${clock.at} WIB`}
+        {clock && `Until our test funds ${clock.open ? "close" : "open"}, ${clock.at} WIB. They do not close for holidays.`}
       </p>
     </div>
   );
