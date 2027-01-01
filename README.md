@@ -3,6 +3,7 @@
 <p align="center"><b>Your fund is closed until Monday. Sell tonight, if a buyer is there.</b></p>
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=DBXgy0oNJh8"><b>Watch the video</b></a> &nbsp;·&nbsp;
   <a href="https://ebb-finance-six.vercel.app"><b>Try the app</b></a> &nbsp;·&nbsp;
   <a href="https://ebb-finance-six.vercel.app/proof"><b>Attack a sale</b></a> (no wallet) &nbsp;·&nbsp;
   <a href="https://ebb-finance-six.vercel.app/live"><b>Watch mainnet orders</b></a> &nbsp;·&nbsp;
@@ -672,7 +673,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 
 | Criterion | Where to look |
 | --- | --- |
-| **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#evidence-on-chain), and [what is simulated](#real-and-simulated) |
+| **Working product** | [The video](https://www.youtube.com/watch?v=DBXgy0oNJh8). [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#evidence-on-chain), and [what is simulated](#real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time, and 40 could have been filled completely. [What the issuer gains](#what-the-issuer-gains) |
 | **Code quality** | [664 tests, 490 of 496 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
