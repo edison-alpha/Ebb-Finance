@@ -49,7 +49,16 @@ async function api<T>(path: string, body?: object): Promise<T> {
   assert.ok(res.ok, `${path}: ${JSON.stringify(value)}`);
   return value as T;
 }
-const near = (a: number, b: number, by = 0.01) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+/** The keeper refills its buyers on its own clock, and may take a waiting order before we ask. That order was met all the same. */
+async function meet(side: "sell" | "buy", id: string) {
+  try {
+    return await api<{ tx: string }>("/demo/meet", { side, id, fund: code });
+  } catch (e) {
+    // 102: the order is no longer in line.
+    if (!(e as Error).message.includes('"code":102')) throw e;
+  }
+}
+const near =(a: number, b: number, by = 0.01) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
 await step("open an account", () => ebb.openAccount(me));
 let has = await ebb.balances(me.address);
@@ -67,12 +76,12 @@ near((await ebb.balances(ebb.at.contracts.book)).usdc, 0, 0);
 const inLine = (await ebb.line()).bids.filter((b) => b.base + b.rate === 0).reduce((sum, b) => sum + b.usdc, 0);
 const ask = await step("stand in line to sell", async () => ebb.placeAsk(me, 9_000 + Math.ceil(inLine / (await ebb.price()).nav)));
 assert.ok(ask.value.id, "nothing is waiting");
-await step("a test buyer takes it", () => api("/demo/meet", { side: "sell", id: ask.value.id, fund: code }));
+await step("a test buyer takes it", () => meet("sell", ask.value.id!));
 assert.ok(!(await ebb.line()).asks.some((a) => a.id === ask.value.id));
 
 const bid = await step("stand in line to buy", () => ebb.placeBid(me, 2_000, 0, 0));
 assert.ok(bid.value.id, "nothing is waiting");
-await step("a test seller takes it", () => api("/demo/meet", { side: "buy", id: bid.value.id, fund: code }));
+await step("a test seller takes it", () => meet("buy", bid.value.id!));
 
 const read = () => api<Trade[]>(`/trades?account=${me.address}`);
 const bought = (await step("read the history", read)).find((t) => t.side === "buy");
