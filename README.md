@@ -47,13 +47,27 @@ Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
 
 Our test fund pays at once. A real one would take about a business day, would have to approve Ebb first, and could refuse.
 
-| You want to | Go to |
-| --- | --- |
-| Understand the idea | [The problem](#the-problem) · [How Ebb answers it](#how-ebb-answers-it) |
-| Use it | [Try it in three minutes](#try-it-in-three-minutes) · [What you can do](#what-you-can-do) · [Lending against fund shares](#lending-against-fund-shares) |
-| Check it | [Why a sale is safe](#why-a-sale-is-safe) · [Under the hood](#under-the-hood) · [Evidence on chain](#evidence-on-chain) · [Real and simulated](#real-and-simulated) |
-| Judge it | [For judges](#for-judges) |
-| Build on it | [Run it](#run-it) · [What comes next](#what-comes-next) |
+## Contents
+
+1. [The problem](#the-problem)
+2. [How Ebb answers it](#how-ebb-answers-it)
+3. [Try it in three minutes](#try-it-in-three-minutes)
+4. [What you can do](#what-you-can-do)
+5. [Lending against fund shares](#lending-against-fund-shares)
+6. [Why a sale is safe](#why-a-sale-is-safe)
+7. [Under the hood](#under-the-hood)
+8. [Evidence on chain](#evidence-on-chain)
+9. [Real and simulated](#real-and-simulated)
+   - [Known limits](#known-limits)
+10. [For judges](#for-judges)
+11. [Run it](#run-it)
+    - [Project structure](#project-structure)
+12. [What comes next](#what-comes-next)
+    - [With a real fund](#with-a-real-fund)
+    - [Roadmap](#roadmap)
+    - [Questions we get](#questions-we-get)
+13. [How it was built](#how-it-was-built)
+14. [Licence](#licence)
 
 ## The problem
 
@@ -755,7 +769,15 @@ This part is a design. No issuer has agreed to it yet.
 
 ## How it was built
 
-The first commit in this repository is from 30 December 2026. We used AI coding assistants for parts of the code, the tests and the documents, and checked the result on testnet.
+| Layer | Built with |
+| --- | --- |
+| Contracts | Rust, Soroban SDK 30.1 |
+| SDK and server | TypeScript 7, Stellar JavaScript SDK 17.5, Node 26 |
+| Web app | Next.js 16, React 19, Tailwind CSS 4 |
+| Motion and 3D | Motion, GSAP, Lenis, three.js |
+| Payouts | Circle CCTP V2 |
+
+The first commit in this repository is from 30 December 2026, and there are more than 70 since. We used AI coding assistants for parts of the code, the tests and the documents, and checked the result on testnet.
 
 ## Licence
 
