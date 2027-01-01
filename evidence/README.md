@@ -21,7 +21,7 @@ If waiting orders had met at NAV, first come first served, partial fills allowed
 | Up to $100,000 | 91 | 41 (45%) | 28 | 32.0% |
 | All | 98 | 40 (41%) | 27 | 1.0% |
 
-Each row is a separate run that leaves larger sellers out, so a row can fill more sellers than the row below it. One sale of $25 million is 86% of all waiting value.
+Each row is a separate run that leaves larger sellers out, so a row can fill more sellers than the row below it. When larger sellers stay in the same line, sales up to $1,000 fill 26 of 45 (58.2% of value) and sales up to $10,000 fill 35 of 70 (44.9%). One sale of $25 million is 86% of all waiting value.
 
 ## Limits
 

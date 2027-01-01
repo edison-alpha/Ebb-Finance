@@ -4,9 +4,9 @@
 
 [![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) [![Proof](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
 
-**It is Friday night, and your fund is closed until Monday. With Ebb you still get paid.**
+**It is Friday night, and your fund is closed until Monday. With Ebb you can sell tonight, if a buyer is there.**
 
-**Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** What no buyer takes, the fund itself pays for when it opens.
+**Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** If you choose, the fund pays for what no buyer takes, once it opens.
 
 Funds only pay you back in office hours. On Ebb you sell at any hour, in one signature, and get USDC on Stellar or on six other networks. *No pool, no loan, nothing to repay.*
 
@@ -25,6 +25,15 @@ Everything here serves that one sale:
 **Why it works:** people who leave and people who join wait at the same time, for the same fund. Ebb introduces them in one transaction, so nobody has to set money aside in advance.
 
 Live on Stellar testnet with test money. Built for Stellar Hacks: Full Orbit.
+
+**One order, two payers.** A test seller offered 5,000 BENJI at the full price:
+
+| Who paid | Shares | The seller received | Transaction |
+| --- | ---: | ---: | --- |
+| A buyer in line | 4,000 | 3,999.60 USDC, after the 0.40 fee | [`701fbf50`](https://stellar.expert/explorer/testnet/tx/701fbf5058814089065e20b615ae4ad01710c4cfaafc2daf918ebb93946c0958) |
+| The fund, 75 seconds later, with no fee | 1,000 | 1,000.00 USDC | [`f94764ec`](https://stellar.expert/explorer/testnet/tx/f94764ec62be3df70124af0357eb412b2d164c5fc2778697a6dc5916ca765b13) |
+
+Our test fund pays at once. A real one would take about a business day, would have to approve Ebb first, and could refuse.
 
 ## Contents
 
@@ -71,7 +80,7 @@ A tokenized fund share moves at any hour, but the fund only settles on business 
 
 You can watch it happen. The app's **Live** page reads Franklin Templeton's BENJI from Stellar mainnet and shows who is waiting at this moment. Our replay of about 120 days ([method and limits](evidence/README.md)) says how often it matters:
 
-- 98 sellers had to wait. **76 of them waited at the same time as a buyer.**
+- 98 sellers had to wait. **76 of them waited at the same time as a buyer.** That is not 76 sales: 40 could have been filled completely, 27 of them at once.
 - 38 of the 70 sales up to $10,000 could have been filled completely, at full price.
 - By value it is only 1%, because one $25 million sale outweighs the rest. Ebb is for small and medium sales first.
 
@@ -126,7 +135,7 @@ flowchart TD
 
 Ebb needs the fund's approval, so the issuer has to want this too.
 
-- **Fewer orders to settle.** When somebody who leaves meets somebody who joins, the shares change owner and neither order reaches the fund. In our [replay](evidence/README.md) of sales up to $10,000, that would have covered 47.5% of the waiting value.
+- **Fewer orders to settle.** When somebody who leaves meets somebody who joins, the shares change owner and neither order reaches the fund. In our [replay](evidence/README.md) of sales up to $10,000, that would have covered 47.5% of the waiting value, or 44.9% when larger sellers stand in the same line.
 - **The rules stay the fund's.** Only wallets it has approved can trade, at its own price. If it freezes a buyer, Ebb passes over them.
 - **Shares that are easier to hold.** Holders can leave on a weekend when a buyer is waiting, and a lender can see the buyers before it accepts the shares as security.
 
@@ -633,7 +642,7 @@ Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-
 | --- | --- |
 | **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
-| **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time. [What the issuer gains](#what-the-issuer-gains) |
+| **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time, and 40 could have been filled completely. [What the issuer gains](#what-the-issuer-gains) |
 | **Code quality** | [664 tests, 490 of 496 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
 
 ## Run it
@@ -705,7 +714,7 @@ This part is a design. No issuer has agreed to it yet.
 
 **Who really pays in `cash_in`?** The fund, by redeeming the shares as it does for any holder. Ebb only delivers them, and for that the issuer has to approve its contract.
 
-**Are there real buyers?** Not on Ebb yet: the buyers on testnet are ours. The [Live page](https://ebb-finance-six.vercel.app/live) shows real people waiting to buy BENJI on mainnet. In our replay of sales up to $10,000, they would have covered 47.5% of the value, and a typical seller who sold completely would have been paid 33 hours earlier.
+**Are there real buyers?** Not on Ebb yet: the buyers on testnet are ours. The [Live page](https://ebb-finance-six.vercel.app/live) shows real people waiting to buy BENJI on mainnet. In our replay of sales up to $10,000, they would have covered 47.5% of the value (44.9% when larger sellers stand in the same line), and a typical seller who sold completely would have been paid 33 hours earlier.
 
 **Where does the cross-chain reserve come from in production?** There is none. It only exists because our test dollar is not Circle's USDC.
 
