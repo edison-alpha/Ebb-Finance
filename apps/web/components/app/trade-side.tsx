@@ -9,10 +9,11 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { orderDays } from "@/components/app/book";
 import { Drop, ease, Fresh, Pill } from "@/components/app/moves";
 import { Prices } from "@/components/app/real-price";
-import { amountSize, More, Segmented, Skeleton } from "@/components/app/ui";
+import { amountSize, Dialog, More, Segmented, Skeleton } from "@/components/app/ui";
 import { useDismiss } from "@/components/app/use-dismiss";
 import { priceText } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
+import { useMedia } from "@/lib/use-media";
 import { usePrices } from "@/lib/use-prices";
 
 export type Side = "sell" | "buy";
@@ -82,7 +83,7 @@ function Setting({ title, body, children }: { title: string; body: string; child
   );
 }
 
-/** Drops down under the gear. Every choice counts at once, so there is nothing to confirm. */
+/** Drops down under the gear, or comes up as a sheet on a phone. Every choice counts at once, so there is nothing to confirm. */
 function Settings({ t }: { t: Trading }) {
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -91,19 +92,31 @@ function Settings({ t }: { t: Trading }) {
   useEffect(() => {
     if (t.settings) panel.current?.focus();
   }, [t.settings]);
+  const phone = useMedia("(max-width: 639.98px)");
+  const choices = (
+    <>
+      <Setting title="Price protection" body="A sale is cancelled if the payout falls by more than this before it settles.">
+        <Segmented label="Price protection" value={t.slip} onChange={t.setSlip} options={[{ value: "0.05", label: "0.05%" }, { value: "0.1", label: "0.1%" }, { value: "0.5", label: "0.5%" }]} />
+      </Setting>
+      <Setting title="Order stays open for" body="An order that waits ends by itself after this. You can cancel it at any time.">
+        <Segmented label="Order stays open for" value={String(t.days)} onChange={(v) => t.setDays(Number(v) as OrderDays)} options={ORDER_DAYS.map((d) => ({ value: String(d), label: orderDays(d) }))} />
+      </Setting>
+    </>
+  );
   return (
     <div ref={box} className="relative">
       <button type="button" aria-label="Trade settings" title="Trade settings" aria-expanded={t.settings} aria-controls={t.settings ? "trade-settings" : undefined} onClick={() => t.setSettings(!t.settings)} className={`grid size-11 place-items-center rounded-full transition-colors hover:bg-raised hover:text-text ${t.settings ? "bg-raised text-text" : "text-muted"}`}>
         <motion.span animate={{ rotate: t.settings ? 90 : 0 }} transition={{ duration: 0.35, ease }}><SettingsIcon size={22} /></motion.span>
       </button>
-      <Drop open={t.settings} from="right" ref={panel} id="trade-settings" role="group" aria-label="Trade settings" tabIndex={-1} className="z-20 flex w-[min(340px,calc(100vw-32px))] flex-col gap-5 p-4 !outline-none">
-          <Setting title="Price protection" body="A sale is cancelled if the payout falls by more than this before it settles.">
-            <Segmented label="Price protection" value={t.slip} onChange={t.setSlip} options={[{ value: "0.05", label: "0.05%" }, { value: "0.1", label: "0.1%" }, { value: "0.5", label: "0.5%" }]} />
-          </Setting>
-          <Setting title="Order stays open for" body="An order that waits ends by itself after this. You can cancel it at any time.">
-            <Segmented label="Order stays open for" value={String(t.days)} onChange={(v) => t.setDays(Number(v) as OrderDays)} options={ORDER_DAYS.map((d) => ({ value: String(d), label: orderDays(d) }))} />
-          </Setting>
-      </Drop>
+      {phone ? (
+        <Dialog open={t.settings} onClose={() => t.setSettings(false)} title="Trade settings">
+          <div id="trade-settings" className="flex flex-col gap-5">{choices}</div>
+        </Dialog>
+      ) : (
+        <Drop open={t.settings} from="right" ref={panel} id="trade-settings" role="group" aria-label="Trade settings" tabIndex={-1} className="z-20 flex w-[min(340px,calc(100vw-32px))] flex-col gap-5 p-4 !outline-none">
+          {choices}
+        </Drop>
+      )}
     </div>
   );
 }

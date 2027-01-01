@@ -684,6 +684,7 @@ Needs Node 26. For the contracts also Rust with the `wasm32v1-none` target and t
 ```sh
 npm ci
 npm run dev                      # the web app, on http://localhost:4000
+npm run dev -w @ebb/docs         # the documentation site, on http://localhost:4200
 
 npm run test:contracts           # contract tests, also against copies of real mainnet tokens
 npm run test:mutants             # break the contracts in hundreds of places and see that a test notices. Needs cargo-mutants

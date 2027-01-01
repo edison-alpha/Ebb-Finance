@@ -20,6 +20,7 @@ import { TideRim } from "@/components/motion/tide-edge";
 import { money } from "@/lib/app/model";
 import { client, useEbb } from "@/lib/app/store";
 import { connectors, shortAddress } from "@/lib/app/wallets";
+import { useMedia } from "@/lib/use-media";
 
 const act = "btn flex min-h-11 items-center justify-center gap-2 rounded-[13px] px-3 py-1.5 text-[14px] font-medium leading-tight transition-colors";
 
@@ -38,7 +39,7 @@ function Recent({ onTrip, onClose }: { onTrip: (tx: string) => void; onClose: ()
   );
 }
 
-/** What hangs under the account button once an account is connected: what it holds, what to do with it, what moved last. */
+/** What opens from the account button once an account is connected: what it holds, what to do with it, what moved last. */
 function Menu({ onSend, onTrip, onLeave, onClose }: { onSend: () => void; onTrip: (tx: string) => void; onLeave: () => void; onClose: () => void }) {
   const ebb = useEbb();
   const [copied, setCopied] = useState(false);
@@ -122,6 +123,16 @@ export function AccountButton() {
 
   useDismiss(box, menu, () => setOpen(false));
 
+  const phone = useMedia("(max-width: 639.98px)");
+  const inside = (
+    <Menu
+      onClose={() => setOpen(false)}
+      onSend={() => { setOpen(false); setSending(true); }}
+      onTrip={(tx) => { setOpen(false); setTrip(tx); }}
+      onLeave={() => { setOpen(false); setLeaving(true); }}
+    />
+  );
+
   return (
     <div ref={box} className="relative">
       <Action
@@ -137,14 +148,15 @@ export function AccountButton() {
         <span className="whitespace-nowrap">{ebb.opening ? "Setting up…" : !ebb.connected ? "Connect" : ebb.wallet ? shortAddress(ebb.wallet.address) : "Account"}</span>
         {ebb.connected && <ChevronDownIcon size={16} className={`transition-transform ${menu ? "rotate-180" : ""}`} />}
       </Action>
-      <Drop open={menu} from="right" id="account-menu" className="scroller z-40 max-h-[calc(100*var(--dvh)-172px)] lg:max-h-[calc(100*var(--dvh)-92px)] w-[min(316px,calc(100*var(--vw)-32px))] overflow-y-auto overscroll-contain !rounded-[20px]">
-        <Menu
-          onClose={() => setOpen(false)}
-          onSend={() => { setOpen(false); setSending(true); }}
-          onTrip={(tx) => { setOpen(false); setTrip(tx); }}
-          onLeave={() => { setOpen(false); setLeaving(true); }}
-        />
-      </Drop>
+      {phone ? (
+        <Dialog open={menu} onClose={() => setOpen(false)} title="Your account">
+          <div id="account-menu" className="-mx-4 -mb-4 -mt-3">{inside}</div>
+        </Dialog>
+      ) : (
+        <Drop open={menu} from="right" id="account-menu" className="scroller z-40 max-h-[calc(100*var(--dvh)-172px)] lg:max-h-[calc(100*var(--dvh)-92px)] w-[min(316px,calc(100*var(--vw)-32px))] overflow-y-auto overscroll-contain !rounded-[20px]">
+          {inside}
+        </Drop>
+      )}
       <PayoutDialog open={sending && ebb.connected} onClose={() => setSending(false)} />
       <PayoutDialog tx={trip ?? undefined} open={!!trip && ebb.connected} onClose={() => setTrip(null)} />
       <LeaveDialog open={leaving && ebb.connected} onClose={() => setLeaving(false)} />

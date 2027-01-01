@@ -274,6 +274,17 @@ html.lenis body {
     transform: translateY(24px);
   }
 }
+/* The phone's sheet travels its whole height, so it is seen to come from the edge. */
+@media (max-width: 639.98px) {
+  .surface[open] {
+    animation-name: sheet;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
 
 /* Ultramarine grain, as in the Figma background. */
 @utility grain {
