@@ -153,7 +153,8 @@ export function Dialog({ open, onClose, title, cover, wide, children }: { open: 
       onClose={(e) => e.target === ref.current && onClose()}
       onClick={(e) => e.target === ref.current && onClose()}
       data-lenis-prevent
-      className={`surface m-auto ${wide ? "w-[min(520px,calc(100vw-24px))]" : "w-[min(440px,calc(100vw-24px))]"} rounded-[20px] border border-line bg-card p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm`}
+      // On a phone it is a sheet against the bottom edge, where the thumb is.
+      className={`surface m-auto ${wide ? "w-[min(520px,calc(100vw-24px))]" : "w-[min(440px,calc(100vw-24px))]"} rounded-[20px] border border-line bg-card p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm max-sm:mx-0 max-sm:mb-0 max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-none max-sm:overscroll-contain max-sm:rounded-b-none max-sm:rounded-t-[24px] max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]`}
     >
       {open && (
         <>

@@ -1,26 +1,39 @@
-# Ebb
+<h1 align="center">Ebb</h1>
+
+<p align="center"><b>Your fund is closed until Monday. Sell tonight, if a buyer is there.</b></p>
+
+<p align="center">
+  <a href="https://ebb-finance-six.vercel.app"><b>Try the app</b></a> &nbsp;·&nbsp;
+  <a href="https://docs-taupe-ten.vercel.app"><b>Read the docs</b></a> &nbsp;·&nbsp;
+  <a href="https://ebb-finance-six.vercel.app/proof"><b>Attack a sale</b></a> (no wallet) &nbsp;·&nbsp;
+  <a href="https://ebb-finance-six.vercel.app/live"><b>Watch mainnet orders</b></a> &nbsp;·&nbsp;
+  <a href="#evidence-on-chain"><b>Check the evidence</b></a> &nbsp;·&nbsp;
+  <a href="contracts/"><b>Browse the contracts</b></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/network-Stellar%20testnet-4a34f0" alt="Network: Stellar testnet">
+  <a href="https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml"><img src="https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml"><img src="https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg" alt="Mutants"></a>
+  <a href="https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml"><img src="https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg" alt="Proof"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4a34f0" alt="License: MIT"></a>
+</p>
 
 <img width="1734" height="907" alt="Ebb Finance: a wave, and a small sailing boat" src="https://github.com/user-attachments/assets/786289c6-d351-4483-a808-aeb603a85be4" />
-
-[![Tests](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/tests.yml) [![Mutants](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/mutants.yml) [![Proof](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml/badge.svg)](https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-4a34f0) [![License: MIT](https://img.shields.io/badge/license-MIT-4a34f0)](LICENSE)
-
-**It is Friday night, and your fund is closed until Monday. With Ebb you can sell tonight, if a buyer is there.**
 
 **Ebb lets people who leave a tokenized fund swap with people who join it, at the fund's own price, at any hour.** If you choose, the fund pays for what no buyer takes, once it opens.
 
 Funds only pay you back in office hours. On Ebb you sell at any hour, in one signature, and get USDC on Stellar or on six other networks. *No pool, no loan, nothing to repay.*
 
-[**Open the app**](https://ebb-finance-six.vercel.app) · [**Break a sale yourself**](https://ebb-finance-six.vercel.app/proof) (no wallet needed) · [**Real orders on mainnet**](https://ebb-finance-six.vercel.app/live) · [**See the proof**](#proof) · [**Read the code**](contracts/)
-
 [![The landing page: your fund is closed, get paid anyway. Coins fly from a closed vault into a bowl.](docs/images/banner.png)](https://ebb-finance-six.vercel.app)
 
 Everything here serves that one sale:
 
-| [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) | [For lenders](#how-lenders-use-this) |
+| [Sell now](#sell-now) | [Full price](#full-price-the-fund-pays-for-the-rest) | [Buy](#buy) | [Send](#paid-out-on-another-network) | [Real prices](#real-prices) | [For lenders](#lending-against-fund-shares) |
 | --- | --- | --- | --- | --- | --- |
 | Paid in seconds, day or night. You see the cost before you sign | Wait for a buyer until a time you pick. After that the fund pays, without a fee | Get in at full price, or ask for a discount. Your USDC stays in your wallet until someone sells | One signature sells the shares and pays you on Base, Ethereum and four more | 19 funds at what they are really worth, each with a chart and its source | See who would buy the collateral right now, before you lend |
 
-**Ebb is the exit layer lenders call.** Other exits keep a pool of dollars waiting for sellers. Ebb keeps a line of people waiting to buy. So a lender can see, before it lends, exactly who would buy the collateral on a Sunday, and when the loan goes bad it is repaid from that line, at the full price when a full-price buyer is there. [How lenders use this](#how-lenders-use-this), shown on testnet with a lending market of our own.
+**Ebb is the exit layer lenders call.** Other exits keep a pool of dollars waiting for sellers. Ebb keeps a line of people waiting to buy. So a lender can see, before it lends, exactly who would buy the collateral on a Sunday, and when the loan goes bad it is repaid from that line, at the full price when a full-price buyer is there. [How lenders use it](#lending-against-fund-shares), shown on testnet with a lending market of our own.
 
 **Why it works:** people who leave and people who join wait at the same time, for the same fund. Ebb introduces them in one transaction, so nobody has to set money aside in advance.
 
@@ -37,42 +50,25 @@ Our test fund pays at once. A real one would take about a business day, would ha
 
 ## Contents
 
-1. [Check it in three minutes](#check-it-in-three-minutes)
-2. [The problem](#the-problem)
-3. [The solution](#the-solution)
-4. [Architecture](#architecture)
-5. [Features, flow by flow](#features-flow-by-flow)
-6. [How lenders use this](#how-lenders-use-this)
-7. [Why a sale is safe](#why-a-sale-is-safe)
-8. [Proof](#proof)
-9. [Honest status: real and simulated](#honest-status-real-and-simulated)
-10. [Judging map](#judging-map)
+1. [The problem](#the-problem)
+2. [How Ebb answers it](#how-ebb-answers-it)
+3. [Try it in three minutes](#try-it-in-three-minutes)
+4. [What you can do](#what-you-can-do)
+5. [Lending against fund shares](#lending-against-fund-shares)
+6. [Why a sale is safe](#why-a-sale-is-safe)
+7. [Under the hood](#under-the-hood)
+8. [Evidence on chain](#evidence-on-chain)
+9. [Real and simulated](#real-and-simulated)
+   - [Known limits](#known-limits)
+10. [For judges](#for-judges)
 11. [Run it](#run-it)
-12. [Project structure](#project-structure)
-13. [With a real fund](#with-a-real-fund)
-14. [Questions we get](#questions-we-get)
-15. [Known limits](#known-limits)
-16. [Roadmap](#roadmap)
-17. [How it was built](#how-it-was-built)
-18. [Licence](#licence)
-
-## Check it in three minutes
-
-1. Open [Proof](https://ebb-finance-six.vercel.app/proof). It lists the contracts, what is real and what we made up. **You see** the reserve for other networks and "Our server is up".
-2. On the same page, press **Try this bad sale**. **You see** the live contract refuse it, with its reason. Nothing is signed.
-3. Open [Live](https://ebb-finance-six.vercel.app/live). **You see** how many real BENJI orders wait on Stellar mainnet at this moment, and what they are worth. Just after the fund has paid, the line can be empty; the page then shows the last five days.
-4. Open [Trade](https://ebb-finance-six.vercel.app/exit?amount=100), press **Connect wallet**, then **Instant account**, and sell 100 BENJI. **You see** the cost before you confirm, and the USDC in your account a few seconds later, with the transaction.
-5. Sell 100 BENJI again, but pick **Base** under "You receive". Any address of yours will do. **You see** "Arrived on Base" within about 20 seconds, with a transaction on each network.
-
-### And in one more minute: a loan that repays itself
-
-1. Open [For lenders](https://ebb-finance-six.vercel.app/lenders). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract. Move the slider or pick another fund, and the tank fills or empties.
-2. Further down, press **Borrow against 100 BENJI**. **You see** the debt grow at a DEMO rate of 1% a minute.
-3. After about a minute the debt passes its limit, and **Liquidate it** lights up. Press it. **You see** who bought the shares, that the debt is repaid, and what went back to the borrower.
-4. Open the transaction. The same figures stand in its `liquidated` event.
-5. On [Proof](https://ebb-finance-six.vercel.app/proof), pick the last line of the slip, **Buyer: frozen by the fund**. **You see** "Still sold": the contract passes over the frozen buyer.
-
-With two more minutes, watch the fund pay. In Trade pick **USTRY**, where none of our test buyers bids the full price, then **Full price** and **In 2 minutes**. The order counts down, and Activity then shows "Paid by the fund. Full price, no fee". You sign once.
+    - [Project structure](#project-structure)
+12. [What comes next](#what-comes-next)
+    - [With a real fund](#with-a-real-fund)
+    - [Roadmap](#roadmap)
+    - [Questions we get](#questions-we-get)
+13. [How it was built](#how-it-was-built)
+14. [Licence](#licence)
 
 ## The problem
 
@@ -86,7 +82,7 @@ You can watch it happen. The app's **Live** page reads Franklin Templeton's BENJ
 
 **Who feels it:** somebody with cash in a tokenized fund who needs dollars on a Friday night, and would have to wait until Monday.
 
-## The solution
+## How Ebb answers it
 
 | | Exit pool | Loan against shares | Ebb |
 | --- | --- | --- | --- |
@@ -155,75 +151,25 @@ You can check every figure in the app with these. 1 bps is 0.01%.
 
 Somebody who wants in at the full price has a discount of 0, so 10,000 BENJI then bring 9,999.00 USDC. The code is in [`math.rs`](contracts/ebb_book/src/math.rs) and [`lend_demo`](contracts/lend_demo/src/lib.rs).
 
-## Architecture
+## Try it in three minutes
 
-The app talks to the contracts directly. The server signs prices and runs the demo buyers, and never touches a visitor's money.
+1. Open [Proof](https://ebb-finance-six.vercel.app/proof). It lists the contracts, what is real and what we made up. **You see** the reserve for other networks and "Our server is up".
+2. On the same page, press **Try this bad sale**. **You see** the live contract refuse it, with its reason. Nothing is signed.
+3. Open [Live](https://ebb-finance-six.vercel.app/live). **You see** how many real BENJI orders wait on Stellar mainnet at this moment, and what they are worth. Just after the fund has paid, the line can be empty; the page then shows the last five days.
+4. Open [Trade](https://ebb-finance-six.vercel.app/exit?amount=100), press **Connect wallet**, then **Instant account**, and sell 100 BENJI. **You see** the cost before you confirm, and the USDC in your account a few seconds later, with the transaction.
+5. Sell 100 BENJI again, but pick **Base** under "You receive". Any address of yours will do. **You see** "Arrived on Base" within about 20 seconds, with a transaction on each network.
 
-```mermaid
-flowchart TB
-  V([Visitor with a wallet or an instant account])
-  WEB["Web app<br/>apps/web"]
-  SDK["SDK<br/>packages/sdk"]
-  API["Server<br/>apps/api"]
-  SRC["Real prices<br/>Etherfuse, Chainlink, Ondo<br/>Reflector, DefiLlama"]
-  MAIN["Stellar mainnet<br/>real BENJI orders, trades"]
+### And in one more minute: a loan that repays itself
 
-  subgraph T["Stellar testnet"]
-    BOOK["ebb_book<br/>orders, matching, settlement"]
-    GUARD["nav_guard<br/>checks and keeps each price"]
-    DESK["payout_desk<br/>sells and sends in one go"]
-    FUNDS["mock_issuer, mock_funds<br/>stand-ins for the real funds"]
-  end
+1. Open [For lenders](https://ebb-finance-six.vercel.app/lenders). No wallet needed. **You see** what 10,000 BENJI would fetch right now, read from the contract. Move the slider or pick another fund, and the tank fills or empties.
+2. Further down, press **Borrow against 100 BENJI**. **You see** the debt grow at a DEMO rate of 1% a minute.
+3. After about a minute the debt passes its limit, and **Liquidate it** lights up. Press it. **You see** who bought the shares, that the debt is repaid, and what went back to the borrower.
+4. Open the transaction. The same figures stand in its `liquidated` event.
+5. On [Proof](https://ebb-finance-six.vercel.app/proof), pick the last line of the slip, **Buyer: frozen by the fund**. **You see** "Still sold": the contract passes over the frozen buyer.
 
-  CIRCLE["Circle CCTP V2"]
-  OTHER["Base, Ethereum, Arbitrum<br/>Optimism, Polygon, Avalanche"]
+With two more minutes, watch the fund pay. In Trade pick **USTRY**, where none of our test buyers bids the full price, then **Full price** and **In 2 minutes**. The order counts down, and Activity then shows "Paid by the fund. Full price, no fee". You sign once.
 
-  V --> WEB --> SDK
-  SDK -->|signed by the visitor| BOOK
-  SDK -->|signed by the visitor| DESK
-  WEB -.->|history, test buyer or seller| API
-  WEB -.->|reads only| MAIN
-  SRC --> API
-  API -->|signed prices| GUARD
-  API -->|demo bids, cash_in| BOOK
-  BOOK -->|asks for the price| GUARD
-  BOOK -->|redeems what nobody bought| FUNDS
-  FUNDS -->|asks for the price| GUARD
-  DESK -->|exit| BOOK
-  DESK -->|burns USDC| CIRCLE --> OTHER
-```
-
-*Figure 2. The parts and who calls whom.* If the server is down, selling, buying, cancelling and redeeming still work, as long as the last price is fresh and buyers are in line. History then comes straight from the network and goes back a few days.
-
-```mermaid
-stateDiagram-v2
-  [*] --> Waiting: Placed, what is left after the first match
-  [*] --> Done: Filled at once
-  Waiting --> Waiting: Partly filled
-  Waiting --> Done: Filled
-  Waiting --> Cancelled: The owner cancels
-  Waiting --> Ended: Time is up
-  Ended --> PaidByFund: cash_in, for a sale meant for the fund
-  Ended --> Removed: Cleared from the line
-  Waiting --> Removed: No money or shares behind it
-  Done --> [*]
-  Cancelled --> [*]
-  PaidByFund --> [*]
-  Removed --> [*]
-
-  PaidByFund: Paid by the fund
-```
-
-*Figure 3. The life of an order. The contract enforces every step, not the app.*
-
-### Why Stellar
-
-- **Real funds are here.** BENJI, USDY, USTRY, CETES and TESOURO are Stellar assets. Our tests run against copies of them, with their issuers' own rules.
-- **A sale is one transaction.** Shares, money, fee and even the payment to another network happen together or not at all.
-- **Quantum-safe signatures in contracts.** Since Protocol 30 a contract can check ML-DSA-65 ([guide](https://developers.stellar.org/docs/build/quantum-readiness)). Every price on Ebb needs one.
-- **Circle's own bridge.** CCTP V2 runs on Stellar, so USDC goes to other networks without a wrapped token.
-
-## Features, flow by flow
+## What you can do
 
 ### Sell now
 
@@ -258,7 +204,7 @@ sequenceDiagram
   W-->>S: Receipt with the transaction
 ```
 
-*Figure 4. Selling now.*
+*Figure 2. Selling now.*
 
 ### Full price, the fund pays for the rest
 
@@ -297,7 +243,7 @@ sequenceDiagram
   Note over B: Undone if the fund paid less than 99% of the price
 ```
 
-*Figure 5. One order, first for buyers and then for the fund.*
+*Figure 3. One order, first for buyers and then for the fund.*
 
 ### Buy
 
@@ -319,7 +265,7 @@ flowchart TD
   I --> K
 ```
 
-*Figure 6. Buying.*
+*Figure 4. Buying.*
 
 ### Where the liquidity comes from
 
@@ -354,7 +300,7 @@ sequenceDiagram
   N-->>S: USDC at the seller's address
 ```
 
-*Figure 7. Sold on Stellar, paid out on Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche.*
+*Figure 5. Sold on Stellar, paid out on Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche.*
 
 - **No gas and no second wallet** on the other side: Circle delivers and takes its fee from the amount. The app shows the least that will arrive.
 - **No limit of its own.** On testnet a payment cannot be more than the reserve holds. The server refills it and shows it at [`/health`](https://api.ebb.eaco1.xyz/health).
@@ -419,7 +365,7 @@ flowchart LR
   P -->|Next price is overdue| Z([Nobody can trade on it])
 ```
 
-*Figure 8. From the source to the contract.*
+*Figure 6. From the source to the contract.*
 
 While one of the two sources is silent, the other counts alone. The server publishes after each closing, or when the real price has moved by 0.5%. A larger move takes several steps of 2%. All three signing keys are ours, so on testnet they show how the check works, not that the price is independent.
 
@@ -434,7 +380,7 @@ While one of the two sources is silent, the other counts alone. The server publi
 
 The contract keeps only a hash of each ML-DSA key, because the key itself is 1,952 bytes. The key travels with the price.
 
-## How lenders use this
+## Lending against fund shares
 
 ![Lenders: 10,000 BENJI would bring 9,999.00 USDC right now. A tank of water with fish shows that all of it has a buyer.](docs/images/lenders.png)
 
@@ -461,7 +407,7 @@ sequenceDiagram
   L-->>O: Whatever is left after the debt
 ```
 
-*Figure 9. One loan, from start to end.*
+*Figure 7. One loan, from start to end.*
 
 | | |
 | --- | --- |
@@ -520,7 +466,75 @@ You can try seven rules yourself on the [Proof page](https://ebb-finance-six.ver
 
 [Every run is on GitHub](https://github.com/edison-alpha/Ebb-Finance/actions).
 
-## Proof
+## Under the hood
+
+The app talks to the contracts directly. The server signs prices and runs the demo buyers, and never touches a visitor's money.
+
+```mermaid
+flowchart TB
+  V([Visitor with a wallet or an instant account])
+  WEB["Web app<br/>apps/web"]
+  SDK["SDK<br/>packages/sdk"]
+  API["Server<br/>apps/api"]
+  SRC["Real prices<br/>Etherfuse, Spiko, Centrifuge<br/>Chainlink, Ondo<br/>Reflector, DefiLlama"]
+  MAIN["Stellar mainnet<br/>real BENJI orders, trades"]
+
+  subgraph T["Stellar testnet"]
+    BOOK["ebb_book<br/>orders, matching, settlement"]
+    GUARD["nav_guard<br/>checks and keeps each price"]
+    DESK["payout_desk<br/>sells and sends in one go"]
+    FUNDS["mock_issuer, mock_funds<br/>stand-ins for the real funds"]
+  end
+
+  CIRCLE["Circle CCTP V2"]
+  OTHER["Base, Ethereum, Arbitrum<br/>Optimism, Polygon, Avalanche"]
+
+  V --> WEB --> SDK
+  SDK -->|signed by the visitor| BOOK
+  SDK -->|signed by the visitor| DESK
+  WEB -.->|history, test buyer or seller| API
+  WEB -.->|reads only| MAIN
+  SRC --> API
+  API -->|signed prices| GUARD
+  API -->|demo bids, cash_in| BOOK
+  BOOK -->|asks for the price| GUARD
+  BOOK -->|redeems what nobody bought| FUNDS
+  FUNDS -->|asks for the price| GUARD
+  DESK -->|exit| BOOK
+  DESK -->|burns USDC| CIRCLE --> OTHER
+```
+
+*Figure 8. The parts and who calls whom.* If the server is down, selling, buying, cancelling and redeeming still work, as long as the last price is fresh and buyers are in line. History then comes straight from the network and goes back a few days.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Waiting: Placed, what is left after the first match
+  [*] --> Done: Filled at once
+  Waiting --> Waiting: Partly filled
+  Waiting --> Done: Filled
+  Waiting --> Cancelled: The owner cancels
+  Waiting --> Ended: Time is up
+  Ended --> PaidByFund: cash_in, for a sale meant for the fund
+  Ended --> Removed: Cleared from the line
+  Waiting --> Removed: No money or shares behind it
+  Done --> [*]
+  Cancelled --> [*]
+  PaidByFund --> [*]
+  Removed --> [*]
+
+  PaidByFund: Paid by the fund
+```
+
+*Figure 9. The life of an order. The contract enforces every step, not the app.*
+
+### Why Stellar
+
+- **Real funds are here.** BENJI, USDY, USTRY, CETES and TESOURO are Stellar assets. Our tests run against copies of them, with their issuers' own rules.
+- **A sale is one transaction.** Shares, money, fee and even the payment to another network happen together or not at all.
+- **Quantum-safe signatures in contracts.** Since Protocol 30 a contract can check ML-DSA-65 ([guide](https://developers.stellar.org/docs/build/quantum-readiness)). Every price on Ebb needs one.
+- **Circle's own bridge.** CCTP V2 runs on Stellar, so USDC goes to other networks without a wrapped token.
+
+## Evidence on chain
 
 Everything below is a public transaction on Stellar testnet.
 
@@ -585,6 +599,9 @@ Six sales of 5,000 BENJI on 31 December 2026, one per network, at the same momen
 
 ### Deployed contracts
 
+<details>
+<summary>All contract and fund token addresses</summary>
+
 | Contract | Job | Address |
 | --- | --- | --- |
 | ebb_book | Orders, matching, settlement, `cash_in`, and `depth` for lenders | [`CBNMY6JFMUFCFEEQCRBHY53PQCFM6VVJHY4B72HICNIUXWPWK3XG6GQO`](https://stellar.expert/explorer/testnet/contract/CBNMY6JFMUFCFEEQCRBHY53PQCFM6VVJHY4B72HICNIUXWPWK3XG6GQO) |
@@ -614,9 +631,11 @@ Six sales of 5,000 BENJI on 31 December 2026, one per network, at the same momen
 | deJTRSY | Our test version of the fund by Janus Henderson and Centrifuge | [`CAD3Y7FCDAQVBABO3XCDEAZP2FUL4QNPSOLW4YA4XXLFHPGNC4MCXTWV`](https://stellar.expert/explorer/testnet/contract/CAD3Y7FCDAQVBABO3XCDEAZP2FUL4QNPSOLW4YA4XXLFHPGNC4MCXTWV) |
 | deJAAA | Our test version of the fund by Janus Henderson and Centrifuge | [`CDCYQ6XPGBFXJ2ZMQX77DGGW6QMXF3WCHFMC3M5ZZQPJWWUKRODMJEHI`](https://stellar.expert/explorer/testnet/contract/CDCYQ6XPGBFXJ2ZMQX77DGGW6QMXF3WCHFMC3M5ZZQPJWWUKRODMJEHI) |
 
+</details>
+
 As a file: [`deployment.json`](packages/sdk/src/deployment.json), [`story.json`](packages/sdk/src/story.json).
 
-## Honest status: real and simulated
+## Real and simulated
 
 | Part | Status |
 | --- | --- |
@@ -627,20 +646,34 @@ As a file: [`deployment.json`](packages/sdk/src/deployment.json), [`story.json`]
 | The BENJI orders on the Live page and the 120-day numbers | Real, from mainnet. The live reader is [`packages/sdk/src/orders.ts`](packages/sdk/src/orders.ts), the scripts and data of the replay are in `evidence/` |
 | The 19 funds and their issuers (`mock_issuer`, `mock_funds`) | Our own testnet versions, with the tickers, logos and prices of real funds on Stellar. The real issuers are not involved. Stand-ins approve accounts, hand out test shares and pay out. Each fund has its own token, price check and line of buyers in the same contracts |
 | Contract tests against real tokens | The tests also run Ebb against copies of eight real funds from mainnet (BENJI, USDY, USTRY, CETES, TESOURO, KTB, GILTS, EUROB), with Circle's real USDC, their issuers' real rules and real holders' balances. Only the signatures and the place where the fund takes shares back are pretended. See [`contracts/tests/src/mainnet.rs`](contracts/tests/src/mainnet.rs) |
-| Lending (`lend_demo`) | A DEMO market of our own, with test USDC and a made-up interest rate. The loans, the sales and the repayments are real testnet transactions. [What is only a story](#how-lenders-use-this) |
+| Lending (`lend_demo`) | A DEMO market of our own, with test USDC and a made-up interest rate. The loans, the sales and the repayments are real testnet transactions. [What is only a story](#lending-against-fund-shares) |
 | The three price sources | Test keys we hold ourselves. The signature check is real, their independence is not |
 | USDC | Our own test token, not Circle's. CCTP only moves Circle's, so `payout_desk` swaps ours one for one from a reserve we fill. A payment can be as large as the reserve. On mainnet the pairs would trade Circle's USDC, and the swap and the reserve would go |
 | Prices | Real. Every share trades at what the real fund is worth, and the contract gets it from our server: the issuer's own figure or feed, checked against a second source ([the list](#real-prices)). Sources more than 1% apart are refused. BENJI and WTGX keep a share at $1 by their own rules. Our server reads and signs these prices, so the contract still trusts us for them |
 | Charts | A year of history on Home and on each fund's page: trades on Stellar's main network (USTRY, CETES, TESOURO), or DefiLlama (the others). Spiko's funds in euros, pounds and francs are drawn in their own currency, from Spiko's own figures. Younger funds show as many days as there are. For reading only |
 | The buyers and sellers in the demo | Our test accounts, run by `apps/api` |
 
-## Judging map
+### Known limits
+
+- **The issuers are stand-ins.** `mock_issuer` and `mock_funds` play the companies behind the funds. No real issuer is involved.
+- **The first buyers are our test accounts.** `apps/api` keeps them in line, so that a visitor always finds somebody.
+- **On testnet, a payment to another network cannot be more than our reserve holds.** The rest can be received on Stellar.
+- **Lending is a demo.** `lend_demo` is our own small market. No lender uses Ebb yet.
+- **Not audited.** Do not use this with real money.
+- **Regulation is the largest risk.** The BENJI prospectus says transfers between holders are not a public market. Trading at the fund's own price avoids part of the problem, but introducing buyers and sellers can still need a licence.
+- **A real fund has to agree.** BENJI only moves between approved wallets, so its transfer agent would have to approve Ebb's contract, and to take shares back from it for `cash_in`.
+- **Without a buyer, you wait for the fund.** That is no faster than going there yourself, only less work. The app says so before anything is signed.
+- **16 bids per fund, 4 buyers per sale, 3 orders per person.** This bounds what one sale costs and stops one person from blocking the line.
+- **Payouts on other networks depend on Circle.** If its bridge or its API is down, the money arrives later. A payout to a wrong address cannot be undone.
+- **LOBSTR can't trade here.** Its extension only signs for the main network.
+
+## For judges
 
 Event: [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit).
 
 | Criterion | Where to look |
 | --- | --- |
-| **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#proof), and [what is simulated](#honest-status-real-and-simulated) |
+| **Working product** | [The app](https://ebb-finance-six.vercel.app), without a wallet, and [what a lender would see](https://ebb-finance-six.vercel.app/lenders). [Transactions](#evidence-on-chain), and [what is simulated](#real-and-simulated) |
 | **Innovation** | No pool: sellers meet buyers at the fund's own price, and [`cash_in`](contracts/ebb_book/src/lib.rs) sends the rest to the fund. [Two signatures per price source](contracts/nav_guard/src/lib.rs), one of them quantum-safe |
 | **Market fit** | [Real BENJI orders on mainnet](https://ebb-finance-six.vercel.app/live), and a [120-day replay](evidence/README.md): 76 of 98 waiting sellers had a buyer waiting at the same time, and 40 could have been filled completely. [What the issuer gains](#what-the-issuer-gains) |
 | **Code quality** | [664 tests, 490 of 496 mutants caught](#tests), and a [table of what stops what](#why-a-sale-is-safe) |
@@ -652,6 +685,7 @@ Needs Node 26. For the contracts also Rust with the `wasm32v1-none` target and t
 ```sh
 npm ci
 npm run dev                      # the web app, on http://localhost:4000
+npm run dev -w @ebb/docs         # the documentation site, on http://localhost:4200
 
 npm run test:contracts           # contract tests, also against copies of real mainnet tokens
 npm run test:mutants             # break the contracts in hundreds of places and see that a test notices. Needs cargo-mutants
@@ -680,7 +714,7 @@ npm run check:payouts -w @ebb/api  # sell and pay out on all six networks. Needs
 
 The web app talks to `https://api.ebb.eaco1.xyz`. For your own API set `NEXT_PUBLIC_EBB_API` to its address when you run or build the web app, and add the site's address to `EBB_ORIGINS` for the API. [`apps/api/ebb-api.service`](apps/api/ebb-api.service) runs the API on a Linux server.
 
-## Project structure
+### Project structure
 
 ```text
 contracts/
@@ -703,7 +737,9 @@ docs/             which screen calls what, and all errors
 
 Each part has its own guide: [contracts](contracts/README.md), [SDK](packages/sdk/README.md), [server](apps/api/README.md), and [how the app talks to the contracts](docs/API-CONTRACT.md).
 
-## With a real fund
+## What comes next
+
+### With a real fund
 
 This part is a design. No issuer has agreed to it yet.
 
@@ -711,7 +747,15 @@ This part is a design. No issuer has agreed to it yet.
 
 **Who fills the reserve for other networks?** Nobody, because there would be none. Buyers would pay in Circle's own USDC, so the money from the sale is what gets burned and sent on. The reserve exists only on testnet, where buyers pay in our own test dollars and Circle's bridge does not take those.
 
-## Questions we get
+### Roadmap
+
+1. A first issuer who approves the contract, so that `cash_in` reaches a real fund.
+2. An outside audit. Nothing goes to mainnet before it.
+3. Prices signed by the fund's administrator, its transfer agent and an independent source, instead of by us.
+4. Circle's USDC in the pairs, so that the swap and the reserve go.
+5. **Ebb Credit**: borrow against shares while an order waits for the fund, for sellers who cannot wait until it opens. It is not built.
+
+### Questions we get
 
 **Who really pays in `cash_in`?** The fund, by redeeming the shares as it does for any holder. Ebb only delivers them, and for that the issuer has to approve its contract.
 
@@ -725,31 +769,17 @@ This part is a design. No issuer has agreed to it yet.
 
 **What about large orders?** Buyers cover less of them: 32% of the value for sales up to $100,000, and 1% for all sizes, because of one $25 million sale. With `cash_in` the rest goes to the fund.
 
-## Known limits
-
-- **The issuers are stand-ins.** `mock_issuer` and `mock_funds` play the companies behind the funds. No real issuer is involved.
-- **The first buyers are our test accounts.** `apps/api` keeps them in line, so that a visitor always finds somebody.
-- **On testnet, a payment to another network cannot be more than our reserve holds.** The rest can be received on Stellar.
-- **Lending is a demo.** `lend_demo` is our own small market. No lender uses Ebb yet.
-- **Not audited.** Do not use this with real money.
-- **Regulation is the largest risk.** The BENJI prospectus says transfers between holders are not a public market. Trading at the fund's own price avoids part of the problem, but introducing buyers and sellers can still need a licence.
-- **A real fund has to agree.** BENJI only moves between approved wallets, so its transfer agent would have to approve Ebb's contract, and to take shares back from it for `cash_in`.
-- **Without a buyer, you wait for the fund.** That is no faster than going there yourself, only less work. The app says so before anything is signed.
-- **16 bids per fund, 4 buyers per sale, 3 orders per person.** This bounds what one sale costs and stops one person from blocking the line.
-- **Payouts on other networks depend on Circle.** If its bridge or its API is down, the money arrives later. A payout to a wrong address cannot be undone.
-- **LOBSTR can't trade here.** Its extension only signs for the main network.
-
-## Roadmap
-
-1. A first issuer who approves the contract, so that `cash_in` reaches a real fund.
-2. An outside audit. Nothing goes to mainnet before it.
-3. Prices signed by the fund's administrator, its transfer agent and an independent source, instead of by us.
-4. Circle's USDC in the pairs, so that the swap and the reserve go.
-5. **Ebb Credit**: borrow against shares while an order waits for the fund, for sellers who cannot wait until it opens. It is not built.
-
 ## How it was built
 
-The first commit in this repository is from 30 December 2026. We used AI coding assistants for parts of the code, the tests and the documents, and checked the result on testnet.
+| Layer | Built with |
+| --- | --- |
+| Contracts | Rust, Soroban SDK 30.1 |
+| SDK and server | TypeScript 7, Stellar JavaScript SDK 17.5, Node 26 |
+| Web app | Next.js 16, React 19, Tailwind CSS 4 |
+| Motion and 3D | Motion, GSAP, Lenis, three.js |
+| Payouts | Circle CCTP V2 |
+
+The first commit in this repository is from 30 December 2026, and there are more than 70 since. We used AI coding assistants for parts of the code, the tests and the documents, and checked the result on testnet.
 
 ## Licence
 
