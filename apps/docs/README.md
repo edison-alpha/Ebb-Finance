@@ -22,4 +22,4 @@ Facts here come from the code and the [main README](../../README.md). Change the
 
 ## Deploy
 
-Publish `out/` on any static host. At build time, `NEXT_PUBLIC_DOCS_URL` is this site's address (Vercel sets it itself) and `EBB_APP_URL` is the app's. Then give the web app the docs address as `NEXT_PUBLIC_EBB_DOCS`.
+Publish `out/` on any static host. At build time, `NEXT_PUBLIC_DOCS_URL` is this site's address (Vercel sets it itself) and `EBB_APP_URL` is the app's. The web app links to https://docs-taupe-ten.vercel.app; set `NEXT_PUBLIC_EBB_DOCS` there to use another address.
