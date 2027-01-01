@@ -4,7 +4,6 @@
 
 <p align="center">
   <a href="https://ebb-finance-six.vercel.app"><b>Try the app</b></a> &nbsp;·&nbsp;
-  <a href="https://docs-taupe-ten.vercel.app"><b>Read the docs</b></a> &nbsp;·&nbsp;
   <a href="https://ebb-finance-six.vercel.app/proof"><b>Attack a sale</b></a> (no wallet) &nbsp;·&nbsp;
   <a href="https://ebb-finance-six.vercel.app/live"><b>Watch mainnet orders</b></a> &nbsp;·&nbsp;
   <a href="#evidence-on-chain"><b>Check the evidence</b></a> &nbsp;·&nbsp;
@@ -476,7 +475,7 @@ flowchart TB
   WEB["Web app<br/>apps/web"]
   SDK["SDK<br/>packages/sdk"]
   API["Server<br/>apps/api"]
-  SRC["Real prices<br/>Etherfuse, Spiko, Centrifuge<br/>Chainlink, Ondo<br/>Reflector, DefiLlama"]
+  SRC["Real prices<br/>Etherfuse, Chainlink, Ondo<br/>Reflector, DefiLlama"]
   MAIN["Stellar mainnet<br/>real BENJI orders, trades"]
 
   subgraph T["Stellar testnet"]
