@@ -40,6 +40,12 @@ const arrivals: [NetworkId, string][] = [
   ["avalanche", "0x7293186da022389811df8dd8858bcf0b9f66642dfc911d9a40948d6a403c8ceb"],
 ];
 
+/** One order of our own on 31 December 2026, paid in two parts. */
+const split = [
+  { who: "A buyer in line", shares: 4_000, usdc: 3_999.6, tx: "701fbf5058814089065e20b615ae4ad01710c4cfaafc2daf918ebb93946c0958" },
+  { who: "The fund, 75 seconds later", shares: 1_000, usdc: 1_000, tx: "f94764ec62be3df70124af0357eb412b2d164c5fc2778697a6dc5916ca765b13" },
+];
+
 const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 const age = (from: number, now: number) => {
   const minutes = Math.max(0, Math.round((now - from) / 60_000));
@@ -345,6 +351,26 @@ const FullRun = () => (
   </Panel>
 );
 
+/** What happens when there are not enough buyers, in two transactions. */
+const TwoPayers = () => (
+  <Panel className="sm:!p-8">
+    <h2 className="display text-[clamp(28px,3vw,38px)]">One order, two payers</h2>
+    <p className="max-w-[66ch] pt-2 text-[15px] text-muted">On 31 December 2026 a test seller offered 5,000 BENJI at the full price. A buyer took what they could, and the fund paid for the rest.</p>
+    <ol className="pt-6">
+      {split.map((p) => (
+        <li key={p.tx} className="grid gap-x-6 gap-y-1 border-t border-line py-3 text-[15px] sm:grid-cols-[minmax(0,1fr)_130px_150px_auto] sm:items-baseline">
+          <span>{p.who}</span>
+          <span className="tabular text-muted sm:text-right">{money(p.shares, 0)} shares</span>
+          <span className="tabular font-medium sm:text-right">{money(p.usdc)} USDC</span>
+          <Hash value={p.tx} />
+        </li>
+      ))}
+    </ol>
+    <p className="tabular border-t border-line pt-3 text-[15px]">The seller received <span className="font-medium">{money(split[0].usdc + split[1].usdc)} USDC</span>. Ebb’s fee of 0.40 USDC came out of the buyer’s part only.</p>
+    <p className="max-w-[66ch] pt-3 text-[14px] text-muted">Our test fund pays at once. A real one would take about a business day, would have to approve Ebb first, and could refuse. Until it pays, the shares stay with the seller.</p>
+  </Panel>
+);
+
 /** The two questions a fund manager would ask first. */
 const RealFund = () => (
   <Panel className="sm:!p-8">
@@ -373,6 +399,7 @@ export default function ProofPage() {
       <ProofTabs />
       <BadSale />
       <Robot />
+      <TwoPayers />
       {lend && <LoanProof />}
       <Waterline />
       <RealFund />
