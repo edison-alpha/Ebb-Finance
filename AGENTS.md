@@ -10,6 +10,7 @@ Ebb lets people who leave a tokenized fund swap with people who join it, at the 
 | `packages/sdk/` | Every call the app and the server make to the contracts | [packages/sdk/README.md](packages/sdk/README.md) |
 | `apps/api/` | Signs the prices, keeps the demo buyers in line, keeps the history | [apps/api/README.md](apps/api/README.md) |
 | `apps/web/` | The site and the app, in Next.js. Read [its own AGENTS.md](apps/web/AGENTS.md) first: this version differs from what you may know | [docs/API-CONTRACT.md](docs/API-CONTRACT.md) |
+| `apps/docs/` | The documentation site, built from Markdown | [apps/docs/README.md](apps/docs/README.md) |
 | `evidence/` | The 120-day replay of real BENJI orders | [evidence/README.md](evidence/README.md) |
 
 ## Commands

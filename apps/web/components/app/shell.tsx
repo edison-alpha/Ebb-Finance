@@ -36,7 +36,7 @@ function IssuerStatus() {
   return (
     <p className="tabular flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
       <span className={`size-2 rounded-full ${clock?.open ? "bg-mint" : "bg-amber"}`} />
-      {clock ? `Fund ${clock.open ? "open" : "closed"} until ${clock.at}` : "Fund hours"}
+      {clock ? `Test fund ${clock.open ? "open" : "closed"} until ${clock.at}` : "Fund hours"}
     </p>
   );
 }

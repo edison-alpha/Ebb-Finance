@@ -11,7 +11,9 @@ import { links } from "@/lib/site";
 const samples = {
   contract: `// Before you lend: what would these shares fetch now?
 let now = book.depth(&fund, &shares, &max_discount_bps);
-let limit = part_of_the_price.min(now.out);
+// Lend part of the full price, never more than they would fetch. 7 decimals.
+let part = now.shares * now.nav / 10_000_000 * ltv_bps / 10_000;
+let limit = part.min(now.out);
 
 // When the loan goes bad: sell all of them, or nothing.
 book.exit(&market, &fund, &shares, &now.out, &until, &to);`,

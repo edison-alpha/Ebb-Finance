@@ -112,7 +112,7 @@ export function Hero() {
         <StoryTag dot={clock?.open ? "bg-aqua" : "bg-amber"}>
           {clock ? (
             <>
-              Fund {!clock.open && <span className="max-sm:hidden">closed, </span>}
+              Test fund {!clock.open && <span className="max-sm:hidden">closed, </span>}
               {clock.open ? "closes" : "opens"} {clock.at} WIB
               <span className={`ml-2.5 font-medium ${clock.open ? "text-aqua" : "text-amber"}`}>
                 {Number(clock.days) > 0 && `${Number(clock.days)}d `}
