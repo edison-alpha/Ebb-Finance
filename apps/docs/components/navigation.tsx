@@ -1,42 +1,86 @@
 "use client";
 
+import type { IconComponent } from "@moebicon/pro";
+import { BookOpenIcon } from "@moebicon/pro/icons/book-open";
+import { LightbulbIcon } from "@moebicon/pro/icons/lightbulb";
+import { RocketIcon } from "@moebicon/pro/icons/rocket";
+import { WalletIcon } from "@moebicon/pro/icons/wallet";
+import { BankIcon } from "@moebicon/pro/icons/bank";
+import { CoinSwapIcon } from "@moebicon/pro/icons/coin-swap";
+import { TagIcon } from "@moebicon/pro/icons/tag";
+import { CartIcon } from "@moebicon/pro/icons/cart";
+import { SendIcon } from "@moebicon/pro/icons/send";
+import { HandCoinIcon } from "@moebicon/pro/icons/hand-coin";
+import { HistoryIcon } from "@moebicon/pro/icons/history";
+import { GitMergeIcon } from "@moebicon/pro/icons/git-merge";
+import { PercentIcon } from "@moebicon/pro/icons/percent";
+import { ClipboardListIcon } from "@moebicon/pro/icons/clipboard-list";
+import { ChartUpIcon } from "@moebicon/pro/icons/chart-up";
+import { BanknoteIcon } from "@moebicon/pro/icons/banknote";
+import { ShieldCheckIcon } from "@moebicon/pro/icons/shield-check";
+import { CheckCircleIcon } from "@moebicon/pro/icons/check-circle";
+import { AlertTriangleIcon } from "@moebicon/pro/icons/alert-triangle";
+import { SitemapIcon } from "@moebicon/pro/icons/sitemap";
+import { SignatureIcon } from "@moebicon/pro/icons/signature";
+import { TerminalIcon } from "@moebicon/pro/icons/terminal";
+import { PackageIcon } from "@moebicon/pro/icons/package";
+import { ServerIcon } from "@moebicon/pro/icons/server";
+import { WindowIcon } from "@moebicon/pro/icons/window";
+import { BooksIcon } from "@moebicon/pro/icons/books";
+import { HelpCircleIcon } from "@moebicon/pro/icons/help-circle";
+import { GaugeIcon } from "@moebicon/pro/icons/gauge";
+import { MapIcon } from "@moebicon/pro/icons/map";
+import { PaletteIcon } from "@moebicon/pro/icons/palette";
+import { HeadsetIcon } from "@moebicon/pro/icons/headset";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
-import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowUpRightIcon } from "@moebicon/pro/icons/arrow-up-right";
+import { MenuIcon } from "@moebicon/pro/icons/menu";
+import { MoonIcon } from "@moebicon/pro/icons/moon";
+import { SunIcon } from "@moebicon/pro/icons/sun";
+import { CloseIcon } from "@moebicon/pro/icons/close";
 import type { Navigation, SearchEntry } from "@/lib/docs";
 import { Search } from "./search";
 
-/** Slugs with their own glyph in navigation-icons.svg; newer guides borrow the closest one. */
-const ownIcons = new Set([
-  "introduction", "quickstart", "wallet", "markets", "swap", "rebalance", "circles",
-  "activity", "matching", "orders", "setup", "api", "indexer", "help",
-]);
-const borrowed: Record<string, string> = {
-  "why-ebb": "introduction",
-  funds: "markets",
-  sell: "swap",
-  "full-price": "rebalance",
-  buy: "wallet",
-  payouts: "swap",
-  lenders: "circles",
-  discounts: "matching",
-  prices: "markets",
-  "cash-in": "orders",
-  security: "wallet",
-  verification: "matching",
-  errors: "help",
-  architecture: "setup",
-  contracts: "api",
-  sdk: "api",
-  screens: "orders",
-  glossary: "introduction",
-  faq: "help",
-  limitations: "help",
-  roadmap: "activity",
-  brand: "circles",
+const guideIcons: Record<string, IconComponent> = {
+  introduction: BookOpenIcon,
+  "why-ebb": LightbulbIcon,
+  quickstart: RocketIcon,
+  wallet: WalletIcon,
+  funds: BankIcon,
+  sell: CoinSwapIcon,
+  "full-price": TagIcon,
+  buy: CartIcon,
+  payouts: SendIcon,
+  lenders: HandCoinIcon,
+  activity: HistoryIcon,
+  matching: GitMergeIcon,
+  discounts: PercentIcon,
+  orders: ClipboardListIcon,
+  prices: ChartUpIcon,
+  "cash-in": BanknoteIcon,
+  security: ShieldCheckIcon,
+  verification: CheckCircleIcon,
+  errors: AlertTriangleIcon,
+  architecture: SitemapIcon,
+  contracts: SignatureIcon,
+  setup: TerminalIcon,
+  sdk: PackageIcon,
+  api: ServerIcon,
+  screens: WindowIcon,
+  glossary: BooksIcon,
+  faq: HelpCircleIcon,
+  limitations: GaugeIcon,
+  roadmap: MapIcon,
+  brand: PaletteIcon,
+  help: HeadsetIcon,
 };
-const iconFor = (slug: string) => (ownIcons.has(slug) ? slug : (borrowed[slug] ?? "introduction"));
+
+function Glyph({ slug }: { slug: string }) {
+  const Icon = guideIcons[slug] ?? BookOpenIcon;
+  return <Icon className="sidebar-icon" size={18} variant="solid" animate />;
+}
 
 export function Sidebar({ navigation, close }: { navigation: Navigation; close?: () => void }) {
   const current = usePathname().replace(/\/$/, "");
@@ -52,9 +96,7 @@ export function Sidebar({ navigation, close }: { navigation: Navigation; close?:
               aria-current={current === href.slice(0, -1) ? "page" : undefined}
               onClick={close}
             >
-              <svg className="sidebar-icon" width={18} height={18} viewBox="0 0 24 24" aria-hidden="true">
-                <use href={`/navigation-icons.svg#${iconFor(slug)}`} />
-              </svg>
+              <Glyph slug={slug} />
               <span className="sidebar-label">{label}</span>
             </Link>
           ))}
@@ -83,7 +125,7 @@ export function Header({ navigation, entries, appUrl }: HeaderProps) {
   const launch = (
     <a className="launch" href={appUrl} target="_blank" rel="noreferrer">
       Open app
-      <ArrowUpRight size={16} />
+      <ArrowUpRightIcon size={16} />
     </a>
   );
   return (
@@ -91,7 +133,7 @@ export function Header({ navigation, entries, appUrl }: HeaderProps) {
       <div className="top">
         <div className="brand-area">
           <button className="icon menu" aria-label="Open menu" onClick={() => drawer.current?.showModal()}>
-            <Menu />
+            <MenuIcon />
           </button>
           <Link className="brand" href="/" aria-label="Ebb Docs home">
             <span />
@@ -101,8 +143,8 @@ export function Header({ navigation, entries, appUrl }: HeaderProps) {
         <Search entries={entries} />
         <div className="actions">
           <button className="icon theme" aria-label="Toggle color theme" onClick={toggleTheme}>
-            <Moon className="moon" />
-            <Sun className="sun" />
+            <MoonIcon className="moon" />
+            <SunIcon className="sun" />
           </button>
           {launch}
         </div>
@@ -118,7 +160,7 @@ export function Header({ navigation, entries, appUrl }: HeaderProps) {
             <div className="drawer-top">
               {launch}
               <button className="icon" aria-label="Close menu" onClick={dismiss}>
-                <X />
+                <CloseIcon />
               </button>
             </div>
             <Sidebar navigation={navigation} close={dismiss} />

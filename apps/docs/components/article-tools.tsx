@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react";
+import { ArrowUpRightIcon } from "@moebicon/pro/icons/arrow-up-right";
+import { CheckIcon } from "@moebicon/pro/icons/check";
+import { ChevronDownIcon } from "@moebicon/pro/icons/chevron-down";
+import { CopyIcon } from "@moebicon/pro/icons/copy";
 
 export function CopyPage({ markdown }: { markdown: string }) {
   const [label, setLabel] = useState("Copy page");
@@ -90,7 +93,7 @@ export function CopyPage({ markdown }: { markdown: string }) {
     >
       <div className="copy-pill">
         <button type="button" className="copy" onClick={copy} aria-live="polite" title="Copy page as Markdown">
-          {label === "Copied" ? <Check size={15} /> : <Copy size={15} />}
+          {label === "Copied" ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
           {label}
         </button>
         <button
@@ -112,7 +115,7 @@ export function CopyPage({ markdown }: { markdown: string }) {
             setOpen(true);
           }}
         >
-          <ChevronDown size={16} />
+          <ChevronDownIcon size={16} />
         </button>
       </div>
       {open && (
@@ -126,7 +129,7 @@ export function CopyPage({ markdown }: { markdown: string }) {
               closeMenu();
             }}
           >
-            <span className="page-action-icon"><Copy size={15} /></span>
+            <span className="page-action-icon"><CopyIcon size={15} /></span>
             Copy as Markdown
           </button>
           {assistants.map(({ name, href, logo, newTab }) => (
@@ -143,7 +146,7 @@ export function CopyPage({ markdown }: { markdown: string }) {
                 <img src={`/assistants/${logo}.svg`} className={`assistant-logo ${logo}`} alt="" width={18} height={18} />
               </span>
               Open in {name}
-              <ArrowUpRight size={15} className="page-action-external" />
+              <ArrowUpRightIcon size={15} className="page-action-external" />
             </a>
           ))}
         </div>

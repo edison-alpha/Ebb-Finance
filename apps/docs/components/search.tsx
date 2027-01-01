@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CornerDownLeft, FileText, Search as Lens, X } from "lucide-react";
+import { CornerDownLeftIcon } from "@moebicon/pro/icons/corner-down-left";
+import { FileTextIcon } from "@moebicon/pro/icons/file-text";
+import { SearchIcon } from "@moebicon/pro/icons/search";
+import { CloseIcon } from "@moebicon/pro/icons/close";
 import type { SearchEntry } from "@/lib/docs";
 
 export function Search({ entries }: { entries: SearchEntry[] }) {
@@ -45,7 +48,7 @@ export function Search({ entries }: { entries: SearchEntry[] }) {
   return (
     <>
       <button className="search" onClick={open} aria-label="Search documentation">
-        <Lens size={18} />
+        <SearchIcon size={18} />
         <span>Search documentation...</span>
         <kbd>⌘ K</kbd>
       </button>
@@ -62,7 +65,7 @@ export function Search({ entries }: { entries: SearchEntry[] }) {
         }}
       >
         <div className="search-box">
-          <Lens size={20} />
+          <SearchIcon size={20} />
           <input
             ref={input}
             type="text"
@@ -93,7 +96,7 @@ export function Search({ entries }: { entries: SearchEntry[] }) {
             }}
           />
           <button aria-label="Close search" className="icon" onClick={close}>
-            <X />
+            <CloseIcon />
           </button>
         </div>
         <div className="results" role="listbox" id="results" aria-label="Results" key={query}>
@@ -108,12 +111,12 @@ export function Search({ entries }: { entries: SearchEntry[] }) {
               aria-selected={active === i}
               onMouseMove={() => setActive(i)}
             >
-              <FileText size={18} />
+              <FileTextIcon size={18} />
               <span>
                 <small>{context}</small>
                 {title}
               </span>
-              {active === i && <CornerDownLeft size={16} />}
+              {active === i && <CornerDownLeftIcon size={16} />}
             </Link>
           ))}
         </div>

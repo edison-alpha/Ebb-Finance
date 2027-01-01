@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ChevronRight, CircleHelp, List } from "lucide-react";
+import { ArrowLeftIcon } from "@moebicon/pro/icons/arrow-left";
+import { ArrowRightIcon } from "@moebicon/pro/icons/arrow-right";
+import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
+import { HelpCircleIcon } from "@moebicon/pro/icons/help-circle";
+import { ListIcon } from "@moebicon/pro/icons/list";
 import { pages } from "@/lib/docs";
 import { CopyPage, Outline } from "./article-tools";
 import { DOCS_SITE, UPDATED, docUrl } from "@/lib/seo";
@@ -44,7 +48,7 @@ export function Article({ page }: { page: (typeof pages)[number] }) {
           <div className="article-bar">
             <div className="crumb">
               {page.group}
-              <ChevronRight size={14} />
+              <ChevronRightIcon size={14} />
               {page.title}
             </div>
             <CopyPage markdown={page.markdown} />
@@ -57,7 +61,7 @@ export function Article({ page }: { page: (typeof pages)[number] }) {
         <nav aria-label="Read more" className="pagination">
           {previous && (
             <Link href={previous.href}>
-              <ArrowLeft />
+              <ArrowLeftIcon />
               <span>
                 <small>Previous</small>
                 {previous.title}
@@ -70,20 +74,20 @@ export function Article({ page }: { page: (typeof pages)[number] }) {
                 <small>Next</small>
                 {next.title}
               </span>
-              <ArrowRight />
+              <ArrowRightIcon />
             </Link>
           )}
         </nav>
       </main>
       <aside className="outline">
         <div className="outline-title">
-          <List size={16} />
+          <ListIcon size={16} />
           On this page
         </div>
         <Outline anchors={page.anchors} key={page.slug} />
         {page.slug !== "help" && (
           <Link className="help" href="/help/">
-            <CircleHelp size={16} />
+            <HelpCircleIcon size={16} />
             Get help
           </Link>
         )}
