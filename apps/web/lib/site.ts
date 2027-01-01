@@ -23,8 +23,8 @@ export const links = {
   lend: "/lenders",
   lendCode: "https://github.com/edison-alpha/Ebb-Finance/blob/main/contracts/lend_demo/src/lib.rs",
   lendTests: "https://github.com/edison-alpha/Ebb-Finance/blob/main/contracts/tests/src/lend.rs",
-  /** The site in apps/docs, once it has an address. */
-  docs: process.env.NEXT_PUBLIC_EBB_DOCS || "https://github.com/edison-alpha/Ebb-Finance/blob/main/README.md",
+  /** The site in apps/docs. */
+  docs: process.env.NEXT_PUBLIC_EBB_DOCS || "https://docs-taupe-ten.vercel.app",
   live: "/live",
   source: "https://github.com/edison-alpha/Ebb-Finance",
   robot: "https://github.com/edison-alpha/Ebb-Finance/actions/workflows/proof.yml",
