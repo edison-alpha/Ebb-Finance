@@ -9,7 +9,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "lucide-react": "1.88.0",
+    "@moebicon/pro": "file:../web/vendor/moebicon-pro-0.4.3.tgz",
     "marked": "^16.4.2",
     "next": "^16.5.3",
     "react": "^19.3.1",
