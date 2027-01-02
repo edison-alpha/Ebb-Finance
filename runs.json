@@ -1,0 +1,1804 @@
+[
+ {
+  "at": 1798904621973,
+  "ok": true,
+  "seconds": 152.561,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53319346748",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 7.1,
+    "tx": "e06cf40ace42f3ec1c617bf641ddd40a7cbf9febe600670778adc9b0737ae06b"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "c200c32cedbd7c053de6266761768bc785ec7a2a8570f2cfc0a1acc17a7de515"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.1,
+    "tx": "0472727e9a3a6d736c70c058ed280f74b6eb85ddd5313d9b20aaf7897a8f6521"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10.5,
+    "tx": "0103e7cf03f1bdbb86b11cc86c9bb35f222eb48f2c96c39e34e07c7276948cec"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.1,
+    "tx": "24f6506b53d0949117ef2fa1c6b78c57461cb9ff1aa3ad3940329fa557c7f8d4"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 5.7,
+    "tx": "d2e274e1f749fa8221d95854b4a482a0d673a38e3a5fe15c7b5b0ff51ad86b19"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.7,
+    "tx": "2bf64fa0ff93ce214ad8b53d0a3f4ab18af24358104e442d84ee5288ddc47be7"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.8
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.7
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.4,
+    "tx": "decc9ce338a86e5b4ce63afb757a20563c9d32e8745790cc34b0a0dd19e21aaf",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.8,
+    "tx": "306d357f6fa7d767ed5a93b1e8b669cd6ba6d8d2640b05469d65a8f33f7e3ccb"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.5,
+    "tx": "363b63cc2d82491e2416d2a6163be61b432113f053d1c2f35ec6a8de617d721f",
+    "liquidation": {
+     "loan": "53",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "526"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 14.7,
+    "tx": "52e4cf63a300aec385304a6afb359f3a5503b0ac0a11abf3186abd382f19b8a9",
+    "network": "base",
+    "arrived": "0xfe219da5e41e460e49b95e7ca93cfd05ca2c628908454f5e8ecd76ef8abbbcab"
+   }
+  ]
+ },
+ {
+  "at": 1798893838879,
+  "ok": true,
+  "seconds": 147.302,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53299055378",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 10.9,
+    "tx": "229467c623bb277c6f5208b12448c4a3cb8c1658806dbff6ac6dfedd61e22d63"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.4,
+    "tx": "46e052c34e0431d946fa37ac2bb5c09fb4bf19eb54f245d8f9fcae15366808e4"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.6,
+    "tx": "0cb062f46512b9651f29a772addd6f730c74700b84505507de86ed6854829186"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6.4,
+    "tx": "d891f06050c1493ab4f6891a7f9441a8ae45b7848ae57b6f6b81c1a7bb0d75a6"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3.6,
+    "tx": "5a20f53e3d9365ef9bea6bf9a7a1ef8507930c1de929d9470ee6150e3856518e"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.3,
+    "tx": "e7e87df31d3425f2e9e934abb95799941a31211f05993f54836d1ef40bdb2229"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.8
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 2.4,
+    "tx": "a386b67171431e8a0b6b46c60b4ec612df3ca979710c52d42baeaf8dd9a0cd94"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 10.1
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.5
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.9,
+    "tx": "c8bd54d7417233d00ee72a0885abedc43be0e939b163b3c7024e835412299c85",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 5.6,
+    "tx": "9af768b0fb1db3f6b2c35252f24afbbb9efa9f4d1b466f2f5a8658ddbfc6f3e4"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 69.4,
+    "tx": "7c011a2e6bf67d3ed202dd9339dab50f0c828eefeaa9f65cdd0e4a2a246367d1",
+    "liquidation": {
+     "loan": "52",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "513"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 12.1,
+    "tx": "056e91abc61abf1231c7328eb99b444fb8dc3381eb4f7b751c53868b94627775",
+    "network": "base",
+    "arrived": "0x349bacbb8a667149566f20352914d73b7f5a22bc2e7b0f92a78123952c306bde"
+   }
+  ]
+ },
+ {
+  "at": 1798883054401,
+  "ok": true,
+  "seconds": 150.016,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53280074328",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 10.2,
+    "tx": "01ba5c0f56dac688391e5364ee99eee3f2a37163271c9aae52f17d886c682306"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.5,
+    "tx": "43d7a2c983ae3b983494d12ebed8cb4380ddd56c67d12d7b57c7929cb09568dc"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.7,
+    "tx": "c52272d780c9bed94d9d1ced68bfd5d11edfdba036e7e3e084886253d298ccb0"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6.2,
+    "tx": "e3ecdcec2a9d7a10e0f7881723bcfc8229c8f968fbd2b8bd830c70d92647edfc"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3.7,
+    "tx": "291e45c3cc28d50c7a2930f4445dab81183344fb49a4bef8dd37027e9887b389"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.3,
+    "tx": "f7e1afbee5c38e71317b47698d7307e7b979722ea1c782e1abd02cd2c2ff3678"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.5,
+    "tx": "04db0308a3dece7b2c8d04e1627a85894df39dcdaa35071e29215b92750d8cec"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.1
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.4
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 8,
+    "tx": "8311f09f2d182ff2a3f69df010da91964c9d68430751f2341efd43722df2cb23",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 5.6,
+    "tx": "af613ccdf31f97fbedcd286ae056d92793f04624882b1dd93534965c0f144e37"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 69.4,
+    "tx": "452dd0c18c814f08301aa433effe3121ff32cd2c9515aaa4ccc9c8d3bdb80b0b",
+    "liquidation": {
+     "loan": "51",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "501"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.3,
+    "tx": "e6f35e87c6e1ca28be44e20d85bbee3213cef09c4abb17c4fbb0428daf3d6d75",
+    "network": "base",
+    "arrived": "0x24fc2322282ec5524060f97c6647d7161f87d65f87640fe7e5b0710b28b6b3dc"
+   }
+  ]
+ },
+ {
+  "at": 1798872364376,
+  "ok": true,
+  "seconds": 155.077,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53261951671",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 9.6,
+    "tx": "5cbfed14f645932a05940289a083ba7b6f5c257b0fa0a2b13803fadf4ee76149"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "ba24d12b1bea3568f59a881719376841042a962719dc2ad6bc2b13ff792c0b21"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.2,
+    "tx": "c8a6915b84092e1bb33ff7c1833e0ad32ed0fddad08edc80d08dbe4f78e45081"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 5.9,
+    "tx": "e2936d0eb3ba172636ed0a7fc638597f63c3c12d29b8d8bef4c8b0dc0cf8fbe8"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.2,
+    "tx": "338ec6f74dae342102fd7750f0623a9a951045d124538b625fc1aecaa8af8fe0"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 10.9,
+    "tx": "8f5de70810585e4e352fcde361951f6ad0488b915dd1de49f9faa1681f806169"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 2.6,
+    "tx": "8b349085aded5637f0bb847569b7ca7d83bc85d023e3dcdbfdda757c2ba1fad9"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.9
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.6
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.6,
+    "tx": "4672e5744f58c655c56ea1f8ff892466d928a448d5521736772cf238d5405b50",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.9,
+    "tx": "2155faaf01fafe88800749fd4d7655f408cc2f60d38089e3b0793f927a45659e"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 69.6,
+    "tx": "872c1962050975ff6cacee0dd14426c4d67b411a4d375b38b72fe24dd8918d3a",
+    "liquidation": {
+     "loan": "50",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "474"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.5,
+    "tx": "a9eb7074eff55e6391475a24f2b858f00604459be27f1e8e74bbae1a37adeeb2",
+    "network": "base",
+    "arrived": "0x3ffd49b9c0f29000cfbc47fa5989df2a21cd35579892ceb1a3ec4380319f151b"
+   }
+  ]
+ },
+ {
+  "at": 1798861440523,
+  "ok": true,
+  "seconds": 150.637,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53243696209",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 8.7,
+    "tx": "3527793cf478ae47adaac549265d89a97a9958bda3c4d95aeea153ae12ed16ee"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "6f736ddf9af4ce600230f9b9e37c9b762e72e0ee8ac6e4ccd39a1b614eadc9e6"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5,
+    "tx": "15b768200146a6952f760d3e66debf13c2a0ef50ec3df8757c091112e3e50f06"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 9.7,
+    "tx": "fc743cc02478ac80c74ac0b0a96546fc5ee8422d23a93c8201b466ae37f5b794"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4,
+    "tx": "eb864ce3a1f349f1c83741e8f1dac346bbe3cac85fabafd1a8200737813ea021"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.5,
+    "tx": "058132be8c113aeae84aca6a025136b4e61c8f47f659567bc041a64866e09101"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.7,
+    "tx": "583cff1c51e19071ca5c6ef409645ff60c2f96c3f2184882fa0f12e4f8ed8606"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 8.9
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.7
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.4,
+    "tx": "f9df8f47a67b6e0ccda6726f289ad62cf2ae40442f60d84c6ee3454a6bc77f45",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.9,
+    "tx": "1422f80c84bef4359ff9c8b75b05b42918783fe723033599f254b03ddf692dd3"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.5,
+    "tx": "1699f384b5fb894d101c2b561459b1423b79efc0b956865bfb6c3084670964bd",
+    "liquidation": {
+     "loan": "49",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "458"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 11.8,
+    "tx": "c188120b6d7c8767dde8b5845716dc535b8240353bc9bda0d0b8f3dd068be646",
+    "network": "base",
+    "arrived": "0x574fb45dbd36ca0fae993eb78f3c7e6df7a69c8e6e9973ed7b757b04345037f7"
+   }
+  ]
+ },
+ {
+  "at": 1798850990978,
+  "ok": true,
+  "seconds": 149.522,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53225335837",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 8.3,
+    "tx": "5d35dabf2923424890ecb48e67d5444082ecba00591d43bc99226d8c98529db3"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "23eec110b75aea57f4c8f12df6432c3ddef1dd3408d72605b0af5c0cb701d8f1"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.1,
+    "tx": "4cecbc2cc6d8d26a8cb61b9203e62f39a4fb5cca31a196a1bd9eace12a6753d8"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6,
+    "tx": "465af2403c95895948ba4d0db4045eaebe27accdaf5d32363514c9d14567f21d"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.1,
+    "tx": "893fb8331d4fc78d8164c304aabe26a4227141a77eb5835a4b687a7d765a7782"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 5.7,
+    "tx": "4a47d0ea7adb8163090fbe18f7deabd0bef173979cac702d1499b9d37b29b6c3"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 2.6,
+    "tx": "75752ed4170c1eeb6da9076c49f4c1c17757458ad1c4c53ea62c043500a99b2e"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 10.1
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.6
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.5,
+    "tx": "b40308604676be1827fcb063c53fc1c8ed321e9ef5e243a03e913b95093c3ecb",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.9,
+    "tx": "5fe2ffd8463360e110c54cc518db426e79afe46352cc54288115ceb377eddde0"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.6,
+    "tx": "67d8d56e1e2e18b696bc0fb3104084d23e89c80214c27ae30a06f5b2b4abae61",
+    "liquidation": {
+     "loan": "48",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "446"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.8,
+    "tx": "9aa674d4544e3112568915b33bf9b61751a57f03acee6f060b32334634210a34",
+    "network": "base",
+    "arrived": "0x4765f640c110abdbb539c60d57634f659f0afcfe599d9fcb0cb7de9f3ce959d7"
+   }
+  ]
+ },
+ {
+  "at": 1798839863606,
+  "ok": true,
+  "seconds": 155.807,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53204194318",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 10.6,
+    "tx": "b1618b570d0a5f2057d489a400505a54d46f18413da6c970b7d584214b753235"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.5,
+    "tx": "980490105a5ac46e568496b08612ae6091808291b6fc0732965cc3d52345f455"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.6,
+    "tx": "be5ae799d46535495828eb1fdb1da46af50d228fea714872b935faf17ddd69e1"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6.4,
+    "tx": "45fd35806e5ade786f840158e53099ac4c539ca20cf887829620207d8f5e4d6e"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3.7,
+    "tx": "2b9c4128438fe7c0805901fb42cd3a934453eb2f76222ffe68e388bf5a5e56d4"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.1,
+    "tx": "81067346df5e1c59cdc8b133244479e9e6c8edd53332b2d51a7a428ac83404be"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.5,
+    "tx": "01061f1b20508c78fb2d42125c084c7c1de369fa9c5f1d9a0b9084a2091184f5"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.1
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.4
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 9,
+    "tx": "c9c3f91f87709177560694ec4d6480b22b77541522a7a69043dd99c41c0ff736",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 10,
+    "tx": "5ba62c3ffe4f1fbee8d74f8962dc056165c2d0991bcfe02469165f343df4b078"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 69.4,
+    "tx": "de4a33e5d9c96263f4d6372d5b2524212b0d1e87f9d8da48fc1b08bf7288c261",
+    "liquidation": {
+     "loan": "47",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "434"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.4,
+    "tx": "a22405ef9eae6ce623fa9f5219707c2edebe4faadf0ecfec449cd6253b3f3d45",
+    "network": "base",
+    "arrived": "0x121770fed8e962c82cbab2d7f1f894ab81925c8f9ae1e628d325c37325728837"
+   }
+  ]
+ },
+ {
+  "at": 1798829053100,
+  "ok": true,
+  "seconds": 156.963,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53182500765",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 11.3,
+    "tx": "55b73104e65c1784cc3cfc6072eb3d50882831d465ee649fe9d99874c8f18b7b"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "fe83afc8bbf4c89327468190255b4b7cc014c29f604a51f463c3f1a48ac20f5c"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.1,
+    "tx": "0f05d2b7412c012568386cfdbe3e5d3bd2410f2d778658948a7e22fef6e33448"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 11.6,
+    "tx": "b4a5e181085f08a978070700082142707526ce8e464666953b4b0667771eb621"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3,
+    "tx": "7dc577ce054c00c5da87d2357ad2bdbac3d962f797775c190ad7fdb3d18ddfb1"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.8,
+    "tx": "ef0688d78c8dcb7683c0b5a0b9b10cdee2656e4bf70259e4701701ee69eb133a"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 2.6,
+    "tx": "0592e13cab35cbc0f3a30f20014c54dcd804e77cb8c3c0b8ef352d856e7156c2"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.7
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.5
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.5,
+    "tx": "7a91b00b2e5b5c3d9fb9d5277f0562d186d073da72db853082e2a3027e784852",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.9,
+    "tx": "354d6733de57a562fb0a266e7894806cadbeedcd340e1cdf2cc2b9b94857ff5f"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.7,
+    "tx": "087405d5a999a8db8c5ef90cabc93c26d65b26f8b43fe6288121341e58d81e0a",
+    "liquidation": {
+     "loan": "46",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "422"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.6,
+    "tx": "358f51c34f9502e7e31cc623e814f31e8112a53ea632259fa08ce0276b7a3ccf",
+    "network": "base",
+    "arrived": "0x86b96c5d76a8ca4438185eab439602a46fe59d5bb47b01e2a4b81703d8364b89"
+   }
+  ]
+ },
+ {
+  "at": 1798825858670,
+  "ok": true,
+  "seconds": 157.215,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53176002458",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 10.7,
+    "tx": "5b06e0313832cacae17217de8cae04147a846e9723299cf0ca32269a11b24084"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.1,
+    "tx": "1aafa9690855e03aa52b5868cb8a636c50c518c87e2e6159f3537673435438ec"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.2,
+    "tx": "c3174c225343b19a32dcd50662534e3af44dfc3cfd2f1e68a18662e23cc7bf3c"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 9.9
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 5.3,
+    "tx": "b5136e5c2c4f58978a41c71690b9c0512377977889c81754587ec904aa2452cf"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 5.6,
+    "tx": "d12378e8914f60736928dd59afeee2a323f8149cffc1af2c31036c4ce1e4c36a"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.8
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.1,
+    "tx": "4638ad40cb8060e5ca9dffa6acb27854e7b6ced2e3e3cd27f7e4a0f989fed104"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.4
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.1
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 9.3,
+    "tx": "6db2674d2af3113cfb154ca3abc66fa722bd46494de15d4a8484ad53c02cb557",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 5.2,
+    "tx": "8ca85f01b0df8f7c85cde8a1cb89166c05f25a68942d54b4485b67ace45ebae3"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.3,
+    "tx": "ee9e710d90d6fa2ce98de350c6703ecea0efec73fb1113c08fd5dc82a9105bb3",
+    "liquidation": {
+     "loan": "45",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "406"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 16.5,
+    "tx": "2f4b258353848c56d1c92967c0d27a2746f6c15e2477443d59ad05058a40efd0",
+    "network": "base",
+    "arrived": "0xb804438c950780f87b16e772f83ea445fb37c44bfd3e602618e9b9775477314a"
+   }
+  ]
+ },
+ {
+  "at": 1798824725396,
+  "ok": true,
+  "seconds": 155.564,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53160646444",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 8.4,
+    "tx": "62533cbd6aee8ec2ce9ad9ef0d3223eb3106532e9571cb3d042cc20141e3e950"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 5.2,
+    "tx": "ded2bdb273f66d8e2bc48bc3247408e11affca58dd61dec9ad14533b203a3911"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.3,
+    "tx": "c0515ac2f3cb665856975fe1a89ffcc1490a72415762494072ebc914c3ce37ad"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10.3,
+    "tx": "8904174465399db28541fbd56342110b979d0bf31a70186c65a03ec27d21410c"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.2,
+    "tx": "137e7c29d9a4762daf0ce941a69ed7460bc24a27d97c92c1b563b27fd29cb063"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.1,
+    "tx": "0f80358984e2a7a0abca5bd481eb96ddfacd7a3a8c29d2e639855a7e3fd8d85e"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.8
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.2,
+    "tx": "86fc6ac26c475da3a170818edc04a6af9bd03c40e18d7cf7496f315335336b1e"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.4
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.1
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 8.4,
+    "tx": "c24a1ace3dc10757e95400d6e4aff3b6b26f6e100333cd845172bf6fca0b43fd",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 5.3,
+    "tx": "99467d23b648da8aedbeaec45b408edfa726ffacdf78b79be0f350b9ae34683d"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.4,
+    "tx": "e92cde8d5fee984de6481dd5319cd456d6afdffc7c40eb670a705f865ed8c638",
+    "liquidation": {
+     "loan": "42",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "368"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 16.8,
+    "tx": "e6d9a398a186a8b18ca192d78113ac508c8a2577612a5bd61a17104ee65ea35b",
+    "network": "base",
+    "arrived": "0xa8af4cf3354cf17b340c4db437df4da156dee5691c28b8af588e9eb697a8a97d"
+   }
+  ]
+ },
+ {
+  "at": 1798818262716,
+  "ok": false,
+  "seconds": 30.47,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53160646444",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 5.9,
+    "tx": "7ebfb63bee0c1189862cc010b3bf9cf9ec5a04e4e553781f9f2aab2dfe22340e"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 5.1,
+    "tx": "c8bc8bd3bc2fd553faf55b0783df069d74d32267795eb477cf0e786903334f63"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 10.4,
+    "tx": "f8d62fa39e210c54ad40232a01cf780b6dac9f3c851a8c9d41fd7cd4e2cd4abe"
+   }
+  ],
+  "error": "/demo/meet: {\"error\":\"This order was already filled or cancelled.\",\"code\":102}"
+ },
+ {
+  "at": 1798807419943,
+  "ok": true,
+  "seconds": 149.475,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53140131487",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 8.8,
+    "tx": "7b0d39c5fac9a31dffe6dfd249178465c8e23d42388a49608578be5c797793f1"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "4b41e73569246729585762812a6797028ea9a777ecdbc5117e315b3845b37bb0"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.1,
+    "tx": "e430431578b2f6eb8e17527305be586d30e9b4b40320f6ad33cf0f3e5661b88b"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6,
+    "tx": "9ee5544668ed3d6cf2efdcfbc0690a754309f703b183533f8d8a80bfde47e19d"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3,
+    "tx": "6eb2d6f047276c52b8c6c27991f0bc4ed0c7933d2f7e5d8c041b82f8b4e8bfe7"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.2,
+    "tx": "200084f1dfdc54928e48f536e9db21a6bda498d03465b7929017c0e9328a4b0e"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.8,
+    "tx": "ac32f693bee7aaa65fa7ccdf303eea0b0e1efe52b4a2bd87b2547fc0dbf16a96"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 8.8
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.4
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.4,
+    "tx": "4261a4675251a9c75a45caaf7c057ca52f598076e4353648d0b949142a1157e4",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 5.9,
+    "tx": "f72df1f8214dfc304f168fd5b8ed2c0cef9c8b9339c873a4219d0d32b8bd7dfe"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 69.3,
+    "tx": "1e49da997badddb4a20133103d9f3d19e6c9d121b545345afc79de7a5ac03d92",
+    "liquidation": {
+     "loan": "41",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "345"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.7,
+    "tx": "756c74e482a662de8e86664350e0f924cb831f29bbcb00b8a0891364fd1597e7",
+    "network": "base",
+    "arrived": "0x0cbd2996b9be0490b578ea2974bae5570ff938706eae357767cfbd188fd7fb3e"
+   }
+  ]
+ },
+ {
+  "at": 1798796647682,
+  "ok": true,
+  "seconds": 153.069,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53120977560",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 11.3,
+    "tx": "38589c51c8b031d94484293133fc674d618d11daaf60d2c9da9d87e8e031ef07"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "5210ff7decc77f9fb5241807ec3466d4ad6bf39629015831a697beeaca8d488c"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.1,
+    "tx": "56b4d9dbc9c2fbee185fb9451bb8ce5144cfbeb6c584733f9be39208fda16734"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10.3,
+    "tx": "4c2fc0f11589c9d054752182afd30b348368f7c63d5d98713189eecf54382196"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4,
+    "tx": "930fd73900d307daca694b8d997c599abfc1c5f0af6b779503d20bceae9104aa"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 5.5,
+    "tx": "42b9818ec44d1fea746c5d8f5f8a5913bb10d6462d1ffe702c3764c1cba1ec91"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.7,
+    "tx": "2821e60eaaeef9de9b3afdf2ea76937ad3fbb3127ca170b592594cca9a9119e5"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.9
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.4
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.4,
+    "tx": "8cd059d57486d723e46372104a8bacd86fdc3c74c683411fccfe5f5c5296f028",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.9,
+    "tx": "b58bcd21f363e328cbb6c1c882781da9d943a17df12a79c1d2989019a5f96445"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.5,
+    "tx": "d54f56a0515af63bba64bf64eb430052c10b4fe9a8afba7e488d39bbf886c7ea",
+    "liquidation": {
+     "loan": "40",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "333"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 11.5,
+    "tx": "a9bfdf65b48cb7781f61725f453ec0fd63505489eaa08690ff78b0c3d08591ce",
+    "network": "base",
+    "arrived": "0xa9d348e02131f8eb2f4c89b655a48df5519273dcddf2ebccc7d86d2421812f47"
+   }
+  ]
+ },
+ {
+  "at": 1798786078890,
+  "ok": false,
+  "seconds": 34.722,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53102706896",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 9.8,
+    "tx": "73a0d838c9de6f14b89d048b329aafdc45fd3b52852fe90098ae5684c9807057"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 5.2,
+    "tx": "a365f6fb1c5ab597be656cc5d1ff3b165e014022f65292a41e3b45753fe869a4"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 9.4,
+    "tx": "56234ba77e45633343a7ffeb424fbeac1fde5b87e80ce863cdd77106920dcfa2"
+   }
+  ],
+  "error": "/demo/meet: {\"error\":\"This order was already filled or cancelled.\",\"code\":102}"
+ },
+ {
+  "at": 1798775060460,
+  "ok": true,
+  "seconds": 151.467,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53083925412",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 8.2,
+    "tx": "d0e145c5459b9fee657a239c3fe9cca708512f35891f632269de60aed8e7a60f"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 5.2,
+    "tx": "9ae7a62a57185b553d1cb604d30e12fc752961d1d4d2d10ec2df6e5b569237ad"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.2,
+    "tx": "bb73ca7599a2770881d2ae4f8f0aaf23f8c4c4d7289e806787ed7689284ead41"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6.4,
+    "tx": "1574190d0497d5960c3c8d85dd7edb3484a63fb1821c9d580e38ac7881c4d7be"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.3,
+    "tx": "8cea3982c1b784d352366c500d2d217444544dc0a07cfff1bcf466eb76c8dce8"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 5.4,
+    "tx": "1d99c8dde7d84f3f1daa5b3d9000a8426c6589f6d7fd6c171b70546c8b4c779a"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.8
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.2,
+    "tx": "991f0756163d2cc2f1f7c5360254dbfd7a19e18731509c2c8cbe6f65d2f34d3b"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.4
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.1
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 9.4,
+    "tx": "3c6c5922f764a159fbf6b912cce634b09cc8749029681c2cc04ad1931de069b4",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 10.4,
+    "tx": "f614d0f80a47ecdc4c7b10078db55894e4c9ace8fcc68f0efc586989d31f5f3f"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.3,
+    "tx": "40394845ba74a455815fa6bc39a93b49ce48f40f51358575324ed2dd0d70ef61",
+    "liquidation": {
+     "loan": "37",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "303"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 12.7,
+    "tx": "78f24c54ff94d26b8cde62c913d326069625e75f8971f0be35ad5ba95a1cc3b3",
+    "network": "base",
+    "arrived": "0x2092ddfaa12c40d7c694035c2eafb00cc0a44bda857bc038ef0a41db8e84d392"
+   }
+  ]
+ },
+ {
+  "at": 1798764920222,
+  "ok": true,
+  "seconds": 154.145,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53065372247",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 8.6,
+    "tx": "b057160399015eaa6e9f59b252ec937709cf5ea185152c9c96650558e2719b3d"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "bf87a9c87bc9c1e3ba668225858a91d6a5f5c44c1ca08b9dd6e1dca44eb6f337"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.1,
+    "tx": "f4422a4b1e80a46bf85e6a516449c5bfd53c1e4fb5fea7383b12e4cf108d0256"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 6.2,
+    "tx": "32411359ffc63f96e423f80e422919a963e597037e09846b54a24c805a36b2df"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.2,
+    "tx": "971e788af3a8de0fc565c8327dbfe2af927f1eec6e69bbc8e20c806f67f861d9"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 10.5,
+    "tx": "26bccb142d46650f793c1d97d4c694ee5c8d7a2a4b17042b2bfe5f5ab4ca3602"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.7,
+    "tx": "bb8eb00f133e01d2b0ec92dfa05433546a3c873ed269a3537047d153a3108889"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.3
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 8.7,
+    "tx": "a525db92c62d47feecd04f5ad257a2a4e2f5e747431443a11097d997bb377394",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 5,
+    "tx": "c5f954bcbb29de9d7cb153e3489ecf8a1dd06a8ff93c9714996fc42c5202c355"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 69.6,
+    "tx": "f9b71f97e9fd5bcc4d04e1b612e8e3034b8a9ac7ff4ac3fd03f14f939f2253c4",
+    "liquidation": {
+     "loan": "36",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "290"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.6,
+    "tx": "fbc67c742e8a779732c3f515e868a1549654e2566f217343a59016afcab4f40b",
+    "network": "base",
+    "arrived": "0x9b0ece01fd718f69a072118eb946139681844a6147a2233d556f9c61976f594d"
+   }
+  ]
+ },
+ {
+  "at": 1798753462859,
+  "ok": true,
+  "seconds": 157.036,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53043122995",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 10.6,
+    "tx": "df44fa4ae719e2a4b056e2ae138b7458ec83daf31a0c4adf6e71a47db32dbae8"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.8,
+    "tx": "a37192eb5d284c3fab93d9ef87917cfb39f1fb27a4bed68f08ca93d3099a76f4"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.2,
+    "tx": "2f75e815338e5e213cb30483671e930aa893e1e8d35232b833bcb5938897964d"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10,
+    "tx": "3b85b9bc63bf3002d37c8d74ee8c2882843d0791c80b76396208352db7db8233"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.1,
+    "tx": "709a2df5fbd3aa54b20bf3a922e24d063de65f3cbeb774a513d55598a3e1fe3f"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 5.8,
+    "tx": "155b52f707516e1b64b51555796741a343911666167a9c51d154a8916432c9a9"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.7,
+    "tx": "db2292bcbb284ef8bb4143607a14ad6614c688b9feac631069b9bd5fadb7c1c0"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 10
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.3
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 7.4,
+    "tx": "ef20c6a9112480f74695686c0aa745e7d0be322cdb3b5ede4fec1142c98576d4",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.9,
+    "tx": "0069c6ad9eaa0c790419cd7cfda6c43812c439d81430445b1a2c5cb8a73e47b3"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.5,
+    "tx": "4dfb25793878a1190efe60a9b101780ad45393baba3b597cf97852d6a3a18c66",
+    "liquidation": {
+     "loan": "35",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "278"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 15.8,
+    "tx": "510d26e602353e9077fe7c94d1566a2b2d403ef34147a67e15e1ccfba9e61405",
+    "network": "base",
+    "arrived": "0x7e60cf9c004c6f2f17d073091a02186b1395edf485c73edac7dfcd4bca82a703"
+   }
+  ]
+ },
+ {
+  "at": 1798743294017,
+  "ok": true,
+  "seconds": 156.114,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53019185640",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 9.5,
+    "tx": "c5168e5903169afd45c638b96f65c52948067e257508414c154bb5bd96d84840"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 5.2,
+    "tx": "0dce85e4accb1ea32adbf2e9e2a8e2c2e436726a247a6b03bce535a17de4e6b8"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.2,
+    "tx": "3a1e98d38b60a9b4985e151e21cbd9f0793a1e94c5677c871dab929de777b0a6"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10.4,
+    "tx": "f112f00368441a7a1e2a6d88bb94183a4da1e83c81ecd882faf291c33b643d99"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 4.4,
+    "tx": "f92756fe92fe459cdf1da9fba0b6bff2cec072d8c2d8fbb999d8639d5ac1216a"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 10.9,
+    "tx": "f0bc2e0ae2b080dc73c2911b8a90ad9fbb0ca83ba5b387683463937f0b687c6a"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.8
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.2,
+    "tx": "3859bc86863c622afb98891bc6c319b4ccd16b598fc4d558cbf8b7780f929949"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.5
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.1
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 9.4,
+    "tx": "f9b86fd4c3956222e96b739734621dfa369f8294509a97f43077edfb6a24e4c3",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.2,
+    "tx": "e4960998e580957073c187edecfdb095b72e92a0975dcc400d37a4372fd0a199"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.3,
+    "tx": "ade11c754f9ef1bbae7912f301699dd4f2a4b299e638a885cb9cf4ccf2df6d3b",
+    "liquidation": {
+     "loan": "24",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "182"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 11.6,
+    "tx": "45a76959838d0a1117e9edf3fe489e235c86383f443c416795dd685c150e2737",
+    "network": "base",
+    "arrived": "0x754ecf8a33f28969b36ab3fdbc71615c3b890cc0e404a5e54f458f17b9492310"
+   }
+  ]
+ },
+ {
+  "at": 1798742626959,
+  "ok": false,
+  "seconds": 20.34,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53019185640",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 6.4,
+    "tx": "fc12b5a3f64773f6bfbf2f79408ac5a39e6277f094d15d567a5c4d0e70053562"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 5.2,
+    "tx": "377f8f316003eaee98361a26a8902f6c4443a563859a83ecd1cd1dc485df4638"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.3,
+    "tx": "67fe2b59c3b05426f4a2179a293d916a49d8ee9725743a3c176e6c6e6242568f"
+   }
+  ],
+  "error": "/demo/meet: {\"error\":\"Your wallet does not hold enough for this order.\",\"code\":302}"
+ },
+ {
+  "at": 1798740024035,
+  "ok": true,
+  "seconds": 157.453,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/53012976266",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 10.4,
+    "tx": "03b85d0b4a967c952595d39becf095732a9f6d91e33c67ffe0f2d065af4f24e9"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.5,
+    "tx": "b5a700c6f0b1dcd560602ca551fef65bb3edd183f10eab8132d4bf45e974da23"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 4.8,
+    "tx": "c4f9b6dea0a5245fe3beca518032bd3b8f3d3c35541067073c1aa429399e84fe"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10.3,
+    "tx": "fc3d62fc9a0f7646636eca99fa50cf10a1f4987af91c1580b7880887b00aae74"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3.7,
+    "tx": "3a20fc25fe82602f9002cfd92d7cf27932d79c44cad96d4b216a018a1b5faec5"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.2,
+    "tx": "a1f54667ac564c33f51e2684b0cb99caa02a1b5a4e0e1ff84656b50bb28c0d97"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.7
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.5,
+    "tx": "8f89274a688b1db59a63d9726cb5ec8263671c1b5ad51d426bbd3e8252571fc4"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 9.2
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.1
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares past a buyer the fund has frozen",
+    "seconds": 9.1,
+    "tx": "8488d6f2f93090c9b7e999330c71f2fc6d36a2a1c3100f0ab5e2e769c754a666",
+    "passedOver": true
+   },
+   {
+    "name": "borrow USDC against 100 shares",
+    "seconds": 4.6,
+    "tx": "54639020c59ab1c3a8f64aacb3db3c60a5ef7e3a62d1f3130d5c87032aa1a544"
+   },
+   {
+    "name": "wait until the loan is bad, then have it liquidated",
+    "seconds": 70.6,
+    "tx": "b310ec8d766605d126b20a0aa642bd949378c5cda702e0ec8a07582b570160aa",
+    "liquidation": {
+     "loan": "7",
+     "shares": 100,
+     "owed": 90.1395,
+     "out": 99.99,
+     "atNav": 100,
+     "repaid": 90.1395,
+     "toOwner": 9.8505,
+     "badDebt": 0,
+     "sale": "120"
+    }
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 17.4,
+    "tx": "65415d528414db2081a467386a8193bbe7533bc7b67cc25be30117c27d304f8a",
+    "network": "base",
+    "arrived": "0x7cb00a542dd5bbe38d4f1f978b3b20fde58a401ef3fda7db15ff5e13e4ac0486"
+   }
+  ]
+ },
+ {
+  "at": 1798733358712,
+  "ok": true,
+  "seconds": 70.186,
+  "url": "https://github.com/edison-alpha/Ebb-Finance/actions/runs/52996736960",
+  "steps": [
+   {
+    "name": "open an account",
+    "seconds": 9.7,
+    "tx": "2ca11e73863a13437401a4a66758a0ebc174e342bb067ea18d5f28699ecdec99"
+   },
+   {
+    "name": "ask for a price",
+    "seconds": 0.1
+   },
+   {
+    "name": "sell 10,000 shares",
+    "seconds": 4.5,
+    "tx": "3cfcf6276e6d3756384459017116e1157523b154038cbebcfe2ef8a05679ca4a"
+   },
+   {
+    "name": "stand in line to sell",
+    "seconds": 5.7,
+    "tx": "1f9c718c446b98a51448b99519271de9f2f3296082b39b7502b0f840573cf59f"
+   },
+   {
+    "name": "a test buyer takes it",
+    "seconds": 10.2,
+    "tx": "77432cb561fcb08863473dd05d7dc777473cdb78f1182f8ca63a5f9686ae12e0"
+   },
+   {
+    "name": "stand in line to buy",
+    "seconds": 3.8,
+    "tx": "163695e27fd8e6d7908e47c906661dfbdcbe370ca9b8ef6cf13fa30b4be6a0a5"
+   },
+   {
+    "name": "a test seller takes it",
+    "seconds": 6.7,
+    "tx": "59e01e66db6d2f492283a0e7e8ca786cec85f7b2fe68ad807a929a857397247b"
+   },
+   {
+    "name": "read the history",
+    "seconds": 0.8
+   },
+   {
+    "name": "cash the shares in at the fund",
+    "seconds": 3.5,
+    "tx": "12eecf7e0699abf7cfd12a33175586f4e901ce1c282e67332590fdf7351adb95"
+   },
+   {
+    "name": "place and cancel an order",
+    "seconds": 8.3
+   },
+   {
+    "name": "read the history without the API",
+    "seconds": 0.4
+   },
+   {
+    "name": "6 bad sales, each refused for its own reason",
+    "seconds": 0
+   },
+   {
+    "name": "sell 100 shares and send the money to Base",
+    "seconds": 14.2,
+    "tx": "d71178a03757a788ce8eb3db5cc171671ce0f61551fe8ac1fa61e58fa268eb72",
+    "network": "base",
+    "arrived": "0xd20b2af77668614e0caafd16f28968d25d261ff32dc4218789b544a17b97b7bc"
+   }
+  ]
+ }
+]
