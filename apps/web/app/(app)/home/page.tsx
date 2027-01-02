@@ -19,9 +19,9 @@ import { links } from "@/lib/site";
 
 /** What every price on this page is for, in USDC. */
 const VALUE = 10_000;
-const card = "rounded-card border border-line bg-card";
+const card = "rounded-card bg-card";
 const title = "text-[19px] font-medium leading-snug tracking-[-0.02em]";
-const button = "btn flex min-h-12 items-center justify-center rounded-[14px] px-3 text-[15px] font-medium";
+const button = "btn flex min-h-12 items-center justify-center rounded-full px-3 text-[15px] font-medium";
 
 export default function HomePage() {
   const ebb = useEbb();
@@ -46,7 +46,7 @@ export default function HomePage() {
           <div className="flex-1 px-5 py-4 sm:px-6"><Book wait={q?.waitDays ?? 1} /></div>
           <div className="grid grid-cols-2 gap-2 p-4 pt-1 sm:px-6 sm:pb-6">
             <Link href={`/exit?amount=${shares}`} className={`${button} btn-brand bg-brand text-white hover:bg-brand-hover`}>Sell {code}</Link>
-            <Link href="/earn" className={`${button} btn-raised bg-raised hover:bg-[#404040]`}>Buy {code}</Link>
+            <Link href="/earn" className={`${button} btn-raised bg-raised hover:bg-[#3a3a3a]`}>Buy {code}</Link>
           </div>
         </div>
       </section>

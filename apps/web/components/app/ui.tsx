@@ -31,7 +31,7 @@ export function Page({ title, body, back, aside, children }: { title: string; bo
 }
 
 export function Panel({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <section className={`rounded-card border border-line bg-card p-4 sm:p-6 ${className}`}>{children}</section>;
+  return <section className={`rounded-card bg-card p-4 sm:p-6 ${className}`}>{children}</section>;
 }
 
 /** Holds the place of a figure that is still being read, so nobody takes a zero for an answer. */
@@ -39,13 +39,13 @@ export const Skeleton = ({ className = "h-[0.8em] w-[4em]" }: { className?: stri
   <span role="status" className={`inline-block max-w-full animate-pulse rounded-[8px] bg-white/14 align-middle ${className}`}><span className="sr-only">Loading</span></span>
 );
 
-/** A few large numbers side by side on ultramarine, split by hairlines. */
-export function Figures({ items }: { items: [label: string, value: ReactNode][] }) {
+/** A few large numbers side by side: each in a tile of its own, or `plain`, split by hairlines. */
+export function Figures({ items, plain }: { items: [label: string, value: ReactNode][]; plain?: boolean }) {
   return (
-    <dl className="tabular grid grid-cols-2 items-end gap-x-5 gap-y-4 sm:flex sm:gap-0 sm:divide-x sm:divide-white/25">
+    <dl className={`tabular grid grid-cols-2 ${plain ? "items-end gap-x-5 gap-y-4 sm:flex sm:gap-0 sm:divide-x sm:divide-white/25" : "gap-3 sm:flex"}`}>
       {items.map(([label, value]) => (
-        <div key={label} className="sm:px-7 sm:first:pl-0 sm:last:pr-0">
-          <dt className="text-[13px] text-white/85">{label}</dt>
+        <div key={label} className={plain ? "sm:px-7 sm:first:pl-0 sm:last:pr-0" : "rounded-[24px] bg-white/[0.045] px-5 py-4 sm:flex-1"}>
+          <dt className="text-[13px] text-white/70">{label}</dt>
           <dd className="pt-0.5 text-[clamp(21px,2.3vw,30px)] leading-tight tracking-[-0.03em]">{value}</dd>
         </div>
       ))}
@@ -66,7 +66,7 @@ export function Pair({ trade: { side, fund } }: { trade: Pick<Trade, "side" | "f
 
 const tones = {
   brand: "btn-brand bg-brand text-white hover:bg-brand-hover",
-  paper: "btn-raised bg-raised text-text hover:bg-[#404040]",
+  paper: "btn-raised bg-raised text-text hover:bg-[#3a3a3a]",
 };
 
 export function Action({ tone = "brand", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: keyof typeof tones }) {
@@ -82,16 +82,16 @@ export function Action({ tone = "brand", className = "", ...props }: ButtonHTMLA
 export function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
   const id = useId();
   return (
-    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-[14px] bg-paper p-1">
+    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-paper p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative isolate flex min-h-11 items-center justify-center gap-2 rounded-[11px] px-2 text-center text-[14px] leading-tight transition-colors ${value === o.value ? "font-medium" : "text-muted hover:text-text"}`}
+          className={`relative isolate flex min-h-11 items-center justify-center gap-2 rounded-full px-2 text-center text-[14px] leading-tight transition-colors ${value === o.value ? "font-medium" : "text-muted hover:text-text"}`}
         >
-          {value === o.value && <Pill id={id} radius={11} className="bg-raised" />}
+          {value === o.value && <Pill id={id} radius={22} className="bg-raised" />}
           {o.label}
         </button>
       ))}
@@ -154,7 +154,7 @@ export function Dialog({ open, onClose, title, cover, wide, children }: { open: 
       onClick={(e) => e.target === ref.current && onClose()}
       data-lenis-prevent
       // On a phone it is a sheet against the bottom edge, where the thumb is.
-      className={`surface m-auto ${wide ? "w-[min(520px,calc(100vw-24px))]" : "w-[min(440px,calc(100vw-24px))]"} rounded-[20px] border border-line bg-card p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm max-sm:mx-0 max-sm:mb-0 max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-none max-sm:overscroll-contain max-sm:rounded-b-none max-sm:rounded-t-[24px] max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]`}
+      className={`surface m-auto ${wide ? "w-[min(520px,calc(100vw-24px))]" : "w-[min(440px,calc(100vw-24px))]"} rounded-[24px] bg-card p-0 text-text backdrop:bg-ink/55 backdrop:backdrop-blur-sm max-sm:mx-0 max-sm:mb-0 max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-none max-sm:overscroll-contain max-sm:rounded-b-none max-sm:rounded-t-[24px] max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]`}
     >
       {open && (
         <>
@@ -241,7 +241,7 @@ export function AmountField({ id, label, value, onChange, token, foot, balance, 
       onPointerLeave={() => setNear(false)}
       onFocus={() => setNear(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setNear(false)}
-      className={`rounded-[20px] p-4 ring-inset transition-shadow sm:p-5 ${outlined ? "bg-ink" : "bg-paper"} ${invalid ? "ring-2 ring-[#d9493f]" : `focus-within:ring-2 focus-within:ring-link ${outlined ? "ring-1 ring-line" : ""}`}`}>
+      className={`rounded-[24px] p-4 ring-inset transition-shadow sm:p-5 ${outlined ? "bg-card" : "bg-paper"} ${invalid ? "ring-2 ring-[#d9493f]" : `focus-within:ring-2 focus-within:ring-link`}`}>
       <div className="flex min-h-6 items-center justify-between gap-3 text-[14px] text-muted">
         <label htmlFor={id}>{label}</label>
         {outlined ? !!balance && <Shares show={near || touch} onPick={use} /> : all}
@@ -277,7 +277,7 @@ export function TokenTag({ children }: { children: ReactNode }) {
 export function More({ label, value, children }: { label: ReactNode; value?: ReactNode; children: ReactNode }) {
   return (
     <details className="more group">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[12px] text-[15px] [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[16px] text-[15px] [&::-webkit-details-marker]:hidden">
         <span className="flex-1 text-muted">{label}</span>
         {value && <span className="tabular">{value}</span>}
         <ChevronDownIcon size={18} className="shrink-0 text-muted transition-transform duration-300 group-open:rotate-180" />
@@ -289,7 +289,7 @@ export function More({ label, value, children }: { label: ReactNode; value?: Rea
 
 export function Notice({ tone, children }: { tone: "good" | "bad"; children: ReactNode }) {
   return (
-    <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }} role={tone === "bad" ? "alert" : "status"} className={`rounded-[14px] px-4 py-3 text-[14px] ${tone === "bad" ? "bg-bad-soft text-bad" : "bg-mint-soft text-good"}`}>
+    <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }} role={tone === "bad" ? "alert" : "status"} className={`rounded-[20px] px-4 py-3 text-[14px] ${tone === "bad" ? "bg-bad-soft text-bad" : "bg-mint-soft text-good"}`}>
       {children}
     </motion.p>
   );

@@ -12,7 +12,7 @@ const tabs = [
 export function ProofTabs() {
   const path = usePathname();
   return (
-    <nav aria-label="Proof" className="grid grid-cols-2 gap-1 rounded-[14px] bg-paper p-1 sm:w-[340px]">
+    <nav aria-label="Proof" className="grid grid-cols-2 gap-1 rounded-full bg-paper p-1 sm:w-[340px]">
       {tabs.map((t) => {
         const on = path.startsWith(t.href);
         return (
@@ -20,7 +20,7 @@ export function ProofTabs() {
             key={t.href}
             href={t.href}
             aria-current={on ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-center rounded-[11px] px-2 text-[14px] font-medium transition-colors ${on ? "bg-raised" : "text-muted hover:text-text"}`}
+            className={`flex min-h-11 items-center justify-center rounded-full px-2 text-[14px] font-medium transition-colors ${on ? "bg-raised" : "text-muted hover:text-text"}`}
           >
             {t.label}
           </Link>

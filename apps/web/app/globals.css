@@ -38,34 +38,36 @@
   --ease-ebb: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The app is black, and blue is for what can be pressed or measured. Page, card, box inside a card, chip inside
+/* The app is near black, and blue is for what can be pressed or measured. Page, card, box inside a card, chip inside
    a box: each step is one shade lighter. Green, amber and red only ever mean good, careful and bad. */
 [data-app] {
   color-scheme: dark;
-  --color-ink: #0d0d0d;
-  --color-card: #161616;
-  --color-ultra: #161616;
-  --color-paper: #212121;
-  --color-raised: #323232;
-  --color-line: #2c2c2c;
+  --color-ink: #131313;
+  --color-card: #1c1c1c;
+  --color-ultra: #1c1c1c;
+  --color-paper: #252525;
+  --color-raised: #303030;
+  --color-line: #292929;
   --color-text: #f7f7f7;
   --color-muted: #a8a8a8;
   --color-brand: #4a36f0;
   --color-brand-hover: #5b48ff;
-  --color-link: #aaa2ff;
-  --color-aqua: #aaa2ff;
+  --color-link: #97abff;
+  --color-aqua: #97abff;
   --color-mint-soft: #12301f;
   --color-good: #62e0a0;
   --color-bad: #ff9d95;
   --color-bad-soft: #3a1717;
   --color-warn: #ffc27a;
   --color-warn-soft: #35260f;
+  --radius-control: 24px;
+  --radius-card: 28px;
   & .grain::before {
     display: none;
   }
 }
 :root:has([data-app]) {
-  background: #0d0d0d;
+  background: #131313;
 }
 
 /* On wide screens everything is drawn at nine tenths of its size. Phones and tablets
@@ -147,7 +149,7 @@
     display: none;
   }
   &::-webkit-scrollbar-track {
-    background: #0d0d0d;
+    background: #131313;
   }
   /* Keeps clear of a card's round corners. */
   & dialog::-webkit-scrollbar-track {
@@ -474,12 +476,12 @@ html.lenis body {
   &::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 99px;
-    background: linear-gradient(90deg, #6b59ff var(--at), #323232 var(--at));
+    background: linear-gradient(90deg, #6b59ff var(--at), #303030 var(--at));
   }
   &::-moz-range-track {
     height: 6px;
     border-radius: 99px;
-    background: linear-gradient(90deg, #6b59ff var(--at), #323232 var(--at));
+    background: linear-gradient(90deg, #6b59ff var(--at), #303030 var(--at));
   }
   &::-webkit-slider-thumb {
     appearance: none;

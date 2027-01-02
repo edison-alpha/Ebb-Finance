@@ -38,7 +38,7 @@ export function Toasts() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 48, transition: { duration: 0.18 } }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="pointer-events-auto flex w-full items-start gap-3 rounded-[20px] border border-line bg-card p-3 pl-4 text-text shadow-[0_16px_40px_#000000a6] sm:w-[380px]"
+            className="pointer-events-auto flex w-full items-start gap-3 rounded-[24px] border border-line bg-card p-3 pl-4 text-text shadow-[0_16px_40px_#000000a6] sm:w-[380px]"
           >
             <span aria-hidden className={`mt-1.5 grid size-8 shrink-0 place-items-center rounded-full ${now.tone === "good" ? "bg-mint-soft text-good" : "bg-bad-soft text-bad"}`}>
               {now.tone === "good" ? <CheckIcon size={16} strokeWidth={2.6} animate /> : <AlertTriangleIcon size={16} />}

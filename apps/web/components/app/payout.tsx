@@ -62,7 +62,7 @@ export function AddressField({ network, value, onChange, says }: { network: Netw
   const enter = (raw: string) => onChange(raw.replace(/\s/g, ""));
   const paste = () => navigator.clipboard.readText().then(enter, () => {}).finally(() => field.current?.focus());
   return (
-    <div className={`rounded-[20px] bg-paper p-4 ring-2 ring-inset transition-shadow sm:px-5 ${bad ? "ring-[#d9493f]" : "ring-transparent focus-within:ring-link"}`}>
+    <div className={`rounded-[24px] bg-paper p-4 ring-2 ring-inset transition-shadow sm:px-5 ${bad ? "ring-[#d9493f]" : "ring-transparent focus-within:ring-link"}`}>
       <label htmlFor={id} className="text-[14px] text-muted">Your address on {chainName(network)}</label>
       <div className="mt-1 flex min-h-8 items-center gap-3">
         <textarea
@@ -158,7 +158,7 @@ function Trip({ payout, onAgain, onClose }: { payout: Payout; onAgain?: () => vo
       <div className="flex flex-col gap-1">
         <Action className="!min-h-[54px] !text-[16px]" onClick={onClose}><Fresh text={onItsWay(payout) ? "Close" : "Done"} /></Action>
         {!onItsWay(payout) && onAgain && (
-          <button type="button" onClick={onAgain} className="min-h-11 rounded-[12px] text-[15px] text-link hover:underline">Send more</button>
+          <button type="button" onClick={onAgain} className="min-h-11 rounded-[20px] text-[15px] text-link hover:underline">Send more</button>
         )}
         {trade && !onAgain && <Link href={`/claims/${trade}`} className="inline-flex min-h-11 items-center justify-center text-[15px] text-link hover:underline">See the receipt of the sale</Link>}
       </div>
@@ -200,9 +200,9 @@ function Networks({ to, onPick }: { to: NetworkId; onPick: (to: NetworkId) => vo
       <legend className="pb-2 text-[14px] text-muted">To this network</legend>
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
         {everyNetwork.map((n) => (
-          <label key={n} className={`relative isolate flex min-h-[66px] cursor-pointer sm:min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-[16px] bg-paper text-[12px] font-medium transition-[background-color,color,scale] active:scale-[0.96] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link ${n === to ? "" : "text-muted hover:bg-raised hover:text-text"}`}>
+          <label key={n} className={`relative isolate flex min-h-[66px] cursor-pointer sm:min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-paper text-[12px] font-medium transition-[background-color,color,scale] active:scale-[0.96] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link ${n === to ? "" : "text-muted hover:bg-raised hover:text-text"}`}>
             <input type="radio" name={id} checked={n === to} onChange={() => onPick(n)} className="sr-only" />
-            {n === to && <Pill id={id} radius={16} className="border border-link bg-link/14" />}
+            {n === to && <Pill id={id} radius={20} className="border border-link bg-link/14" />}
             <ChainIcon name={n} size={28} />
             {chainName(n)}
           </label>
@@ -328,10 +328,10 @@ export function PayoutRow({ trade, onOpen }: { trade: Trade; onOpen: () => void 
   if (!client.at.payout) return null;
   const sent = payouts.filter((p) => p.trade === trade.id);
   return (
-    <div className="flex flex-col rounded-[20px] bg-paper p-1.5">
+    <div className="flex flex-col rounded-[24px] bg-paper p-1.5">
       {/* A sale that was paid out elsewhere has left nothing here to send. */}
       {!sent.some((p) => p.tx === trade.tx) && (
-        <button type="button" onClick={onOpen} className="group flex min-h-[60px] items-center gap-3.5 rounded-[15px] px-3 py-2 text-left transition-colors hover:bg-raised">
+        <button type="button" onClick={onOpen} className="group flex min-h-[60px] items-center gap-3.5 rounded-[20px] px-3 py-2 text-left transition-colors hover:bg-raised">
           <span aria-hidden className="flex shrink-0 *:ring-2 *:ring-paper [&>*+*]:-ml-2">{(["base", "ethereum", "arbitrum"] as const).map((n) => <ChainIcon key={n} name={n} size={26} />)}</span>
           <span className="flex-1">
             <span className="block text-[15px] font-medium">Send it to another network</span>

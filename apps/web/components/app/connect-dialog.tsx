@@ -11,10 +11,10 @@ import { useEbb } from "@/lib/app/store";
 import { askAddress, type Connector, connectors } from "@/lib/app/wallets";
 
 const Logo = ({ src }: { src: string }) => (
-  <Image src={src} alt="" width={44} height={44} className="size-11 shrink-0 rounded-[13px] bg-white ring-1 ring-ink/10" />
+  <Image src={src} alt="" width={44} height={44} className="size-11 shrink-0 rounded-[14px] bg-white ring-1 ring-ink/10" />
 );
 
-const tile = "flex min-h-[76px] w-full items-center gap-3 rounded-[18px] bg-paper p-3 text-left transition-colors duration-200";
+const tile = "flex min-h-[76px] w-full items-center gap-3 rounded-[24px] bg-paper p-3 text-left transition-colors duration-200";
 
 /** The visitor's own Stellar wallets. Connecting only reads the public address. */
 function Wallets({ asking, setAsking, onDone }: { asking: string; setAsking: (name: string) => void; onDone: () => void }) {
@@ -129,7 +129,7 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
           type="button"
           disabled={ebb.opening}
           onClick={() => { void ebb.connect(); onClose(); }}
-          className="btn btn-brand flex min-h-[68px] items-center gap-3.5 rounded-[18px] bg-brand px-4 py-3 text-left text-white hover:bg-brand-hover"
+          className="btn btn-brand flex min-h-[68px] items-center gap-3.5 rounded-[24px] bg-brand px-4 py-3 text-left text-white hover:bg-brand-hover"
         >
           <EbbMark size={30} className="shrink-0" />
           <span>

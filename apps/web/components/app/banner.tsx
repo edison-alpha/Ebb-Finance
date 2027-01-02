@@ -12,7 +12,7 @@ import { ChainIcon, FundToken } from "@/components/icons/brand";
 import { fundTakes, moment, money, type Quote } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 
-const button = "btn inline-flex min-h-12 items-center justify-center rounded-[14px] px-5 text-[15px] font-medium text-white";
+const button = "btn inline-flex min-h-12 items-center justify-center rounded-full px-5 text-[15px] font-medium text-white";
 const go = `${button} btn-brand bg-brand hover:bg-brand-hover`;
 const quiet = `${button} btn-glass bg-white/12 hover:bg-white/20`;
 
@@ -87,7 +87,7 @@ export function Banner({ shares, q, now }: { shares: number; q: Quote | null; no
                 <h1 className="text-[16px] text-muted">Your account</h1>
                 <p className="tabular pt-1.5 text-[clamp(50px,7vw,88px)] font-light leading-none tracking-[-0.05em]">{ebb.counted && ebb.loaded ? money(ebb.worth + ebb.usdc, 0) : <Skeleton className="h-[0.7em] w-[4.2em]" />}</p>
               </header>
-              <Figures items={[["Shares in all funds", ebb.counted && ebb.loaded ? `$${money(ebb.worth, 0)}` : <Skeleton key="shares" />], ["Digital dollars", ebb.counted ? `${money(ebb.usdc, 0)} USDC` : <Skeleton key="usdc" />], ["Orders waiting", ebb.counted && ebb.loaded ? String(ebb.orders.length) : <Skeleton key="orders" className="h-[0.8em] w-[1.5em]" />]]} />
+              <Figures plain items={[["Shares in all funds", ebb.counted && ebb.loaded ? `$${money(ebb.worth, 0)}` : <Skeleton key="shares" />], ["Digital dollars", ebb.counted ? `${money(ebb.usdc, 0)} USDC` : <Skeleton key="usdc" />], ["Orders waiting", ebb.counted && ebb.loaded ? String(ebb.orders.length) : <Skeleton key="orders" className="h-[0.8em] w-[1.5em]" />]]} />
             </>
           )}
           <div className="flex flex-wrap gap-2.5">

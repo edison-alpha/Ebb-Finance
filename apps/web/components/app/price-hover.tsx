@@ -64,7 +64,7 @@ export function PriceHover({ code, below, className = "", children }: { code: st
     >
       {children}
       {at && (
-        <div ref={card} id={id} role="tooltip" popover="manual" style={{ left: at.left, top: at.top, width: WIDTH }} className="price-hover pointer-events-none fixed m-0 rounded-[20px] border border-line bg-card p-4 text-left font-normal text-text shadow-[0_16px_40px_#000000a6]">
+        <div ref={card} id={id} role="tooltip" popover="manual" style={{ left: at.left, top: at.top, width: WIDTH }} className="price-hover pointer-events-none fixed m-0 rounded-[24px] border border-line bg-card p-4 text-left font-normal text-text shadow-[0_16px_40px_#000000a6]">
           <div className="flex items-center gap-2.5">
             <FundToken code={code} size={30} />
             <span className="min-w-0 leading-tight">

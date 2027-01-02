@@ -8,7 +8,7 @@ import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
 import { AddressField, PayoutDialog, PayoutRow, shortTo, useDelivery, usePayoutLimit } from "@/components/app/payout";
 import { chainName, FundPicker, NetworkPicker, UsdcOn } from "@/components/app/token";
-import { Flip, mainButton, OpenFor, OutBox, PriceOf, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
+import { Flip, mainButton, OpenFor, OutBox, PriceOf, Route, Swapped, TradeCard, type Trading, ViewFund, Way } from "@/components/app/trade-side";
 import { Action, AmountField, Dialog, Hash, More, Notice, Row, Segmented } from "@/components/app/ui";
 import type { Chain } from "@/components/icons/brand";
 import { deliveryFee, type Destination, EbbError, evmAddress, feeCap, type LiveQuote, payoutReserve, QUIET_FUND } from "@ebb/sdk";
@@ -178,9 +178,9 @@ export function Sell({ t }: { t: Trading }) {
           dim={!valid}
           token={mode === "now" ? <NetworkPicker to={payTo} onPick={setPayTo} /> : <UsdcOn chain="stellar" />}
         /></Swapped>
-        <Reveal show={!!away} gap={4}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}</Reveal>
-        <Reveal show={tooMuch} gap={4}>
-          <div role="status" className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-[15px] text-warn">
+        <Reveal show={!!away} gap={12}>{away && <AddressField network={away} value={to} onChange={(raw) => { setTypedTo(raw); act.clear(); }} says={cap ? `One signature sells and sends. Circle delivers it for ${money(cap)} USDC at most.` : "One signature sells and sends."} />}</Reveal>
+        <Reveal show={tooMuch} gap={12}>
+          <div role="status" className="flex flex-col gap-3 rounded-[24px] bg-warn-soft p-4 text-[15px] text-warn">
             <p>{limit !== null && tooLarge(limit)}</p>
             <div className="flex flex-wrap gap-2">
               {fits >= MIN_ORDER && <Action tone="paper" onClick={() => setText(String(fits))}>Sell {money(fits, 0)} {code}</Action>}
@@ -189,15 +189,15 @@ export function Sell({ t }: { t: Trading }) {
           </div>
         </Reveal>
 
-      <Reveal show={!!error} gap={4}><Notice tone="bad">{error}</Notice></Reveal>
+      <Reveal show={!!error} gap={12}><Notice tone="bad">{error}</Notice></Reveal>
 
-      <fieldset className="grid grid-cols-2 gap-1">
+      <fieldset className="grid grid-cols-2 gap-3">
         <legend className="sr-only">How to sell</legend>
         <Way name="mode" checked={mode === "now"} onPick={() => { setMode("now"); act.clear(); }} title="Sell now" body={short ? "Not enough buyers" : "Paid right away"} />
         <Way name="mode" checked={mode === "queue"} onPick={() => { setMode("queue"); act.clear(); }} title="Full price" body={rest === "nobody" ? "When a buyer comes" : rest === "soon" ? "Paid in 2 minutes" : takes ? `Paid by ${moment(takes)}` : "Buyers first, then the fund"} />
       </fieldset>
 
-      <Reveal show={mode === "queue"} gap={4}>
+      <Reveal show={mode === "queue"} gap={12}>
         <div className="flex flex-col gap-2 px-1 py-2">
           <h2 className="text-[14px] text-muted">If no buyer comes, the fund pays</h2>
           <Segmented<Rest>
@@ -218,8 +218,8 @@ export function Sell({ t }: { t: Trading }) {
         </div>
       </Reveal>
 
-      <Reveal show={blocked} gap={4}>
-        <div className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-[15px] text-warn">
+      <Reveal show={blocked} gap={12}>
+        <div className="flex flex-col gap-3 rounded-[24px] bg-warn-soft p-4 text-[15px] text-warn">
           <p>
             <span className="font-medium">Buyers want {money(depth, 0)} {code} right now.</span> Sell that much now, or get full price for all of it{takes ? ` by ${moment(takes)}` : " when the fund opens"}.
           </p>
@@ -229,6 +229,8 @@ export function Sell({ t }: { t: Trading }) {
           </div>
         </div>
       </Reveal>
+
+      <Route side="sell" away={away} />
 
       {trading ? (
         <Action
@@ -251,6 +253,7 @@ export function Sell({ t }: { t: Trading }) {
           paidBy ? "The shares stay in your wallet until a buyer or the fund pays for them." : <>Your order <OpenFor t={t} />. The shares stay in your wallet.</>
         )}
       </p>
+      <ViewFund />
       <div className="px-2"><PriceOf />{buyers}</div>
 
       <Dialog open={!!review} onClose={() => setReview(null)} title={review?.mode === "queue" ? "Review order" : "Review sale"}>
@@ -313,7 +316,7 @@ export function Sell({ t }: { t: Trading }) {
               </div>
             )}
             {receipt.waiting > 0 && (
-              <p className="tabular rounded-[16px] bg-paper p-4 text-[15px]">
+              <p className="tabular rounded-[20px] bg-paper p-4 text-[15px]">
                 {money(receipt.waiting)} {code} waits for a full-price buyer{receipt.fundAt ? `. If nobody comes, the fund pays for it at ${moment(receipt.fundAt)}` : ""}. It is still in your wallet.
               </p>
             )}

@@ -53,7 +53,7 @@ export default function FundsPage() {
       <section aria-label="All funds" className="flex flex-col gap-4 pt-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <DropPick label="Sort by" icon={<FilterIcon size={18} />} value={sort} options={ebb.connected ? sorts : sorts.filter((s) => s.value !== "held")} onPick={setSort} />
-          <label className="flex min-h-11 items-center gap-2.5 rounded-[13px] border border-line bg-card px-3.5 transition-colors focus-within:border-link max-sm:w-full sm:ml-auto sm:w-[280px]">
+          <label className="flex min-h-11 items-center gap-2.5 rounded-full bg-card ring-inset focus-within:ring-2 focus-within:ring-link px-3.5 transition-colors max-sm:w-full sm:ml-auto sm:w-[280px]">
             <SearchIcon size={18} className="shrink-0 text-muted" />
             <span className="sr-only">Search funds</span>
             <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search funds" autoComplete="off" spellCheck={false} className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[14px] [&::-webkit-search-cancel-button]:hidden" />
@@ -61,7 +61,7 @@ export default function FundsPage() {
         </div>
 
         <div>
-          <div aria-hidden className={`${columns} rounded-[14px] bg-card px-5 py-3 text-[13px] text-muted max-md:hidden`}>
+          <div aria-hidden className={`${columns} rounded-[20px] bg-card px-5 py-3 text-[13px] text-muted max-md:hidden`}>
             <span>Fund</span><span className="text-right">Full price</span><span>Real fund’s price</span><span className="text-right">Pays a year</span><span className="text-right">Ready to buy</span><span className="text-right max-lg:hidden">You hold</span>
           </div>
           {found.length ? (
@@ -74,7 +74,7 @@ export default function FundsPage() {
                 const quiet = (says: string) => <span className="text-[13px] text-muted">{says}</span>;
                 return (
                   <li key={code}>
-                    <Link href={`/fund/${code.toLowerCase()}`} className={`tabular ${columns} min-h-[72px] rounded-[14px] px-4 py-2.5 text-[15px] transition-colors hover:bg-card focus-visible:!-outline-offset-2 sm:px-5`}>
+                    <Link href={`/fund/${code.toLowerCase()}`} className={`tabular ${columns} min-h-[72px] rounded-[20px] px-4 py-2.5 text-[15px] transition-colors hover:bg-card focus-visible:!-outline-offset-2 sm:px-5`}>
                       <span className="flex min-w-0 items-center gap-3">
                         <span aria-hidden className="shrink-0"><FundToken code={code} size={38} /></span>
                         <span className="min-w-0">

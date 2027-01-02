@@ -32,7 +32,7 @@ export function Book({ wait }: { wait: number }) {
     return (
       <div className="flex flex-col gap-4">
         <p className="text-[14px] text-muted">Reading the line from the network…</p>
-        {[0, 1, 2].map((i) => <span key={i} aria-hidden className="h-[52px] animate-pulse rounded-[12px] bg-paper" />)}
+        {[0, 1, 2].map((i) => <span key={i} aria-hidden className="h-[52px] animate-pulse rounded-[20px] bg-paper" />)}
       </div>
     );
   }
@@ -96,7 +96,7 @@ export function Ebbing({ now, atOpening }: { now: number; atOpening: number }) {
   if (!clock) return null;
   const flat = now - atOpening < 0.005;
   return (
-    <div className="tabular rounded-[16px] bg-paper p-4">
+    <div className="tabular rounded-[20px] bg-paper p-4">
       {clock.open || flat ? (
         <p className="text-[14px] text-muted">
           The discount is <span className="font-medium text-text">{pctText(now)}</span> now
@@ -161,7 +161,7 @@ export function Orders({ wait }: { wait: number }) {
   };
 
   return (
-    <section aria-label="Orders waiting" className="rounded-card border border-line bg-card p-4 sm:p-6">
+    <section aria-label="Orders waiting" className="rounded-card bg-card p-4 sm:p-6">
       <h2 className="text-[17px] font-medium">Your open orders</h2>
       <p className="pt-1 text-[14px] text-muted">Everything stays in your wallet until someone trades with you.</p>
       <p className="pt-1 text-[14px] text-muted">Nobody there yet? This is a test network, so one of our own test accounts can fill your order.</p>
@@ -184,11 +184,11 @@ export function Orders({ wait }: { wait: number }) {
               </span>
               <span className="flex flex-wrap gap-2">
                 {ended ? (
-                  <Action tone="paper" disabled={act.busy} onClick={() => cash(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("cash") ? waitingFor(ebb.wallet) : "Collect it myself"}</Action>
+                  <Action tone="paper" disabled={act.busy} onClick={() => cash(o)} className="!min-h-11 !rounded-full !px-4 !text-[14px]">{doingThis("cash") ? waitingFor(ebb.wallet) : "Collect it myself"}</Action>
                 ) : (
-                  <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-[13px] !px-4 !text-[14px]">{doingThis("meet") ? "A test account is trading…" : "Fill with a test account"}</Action>
+                  <Action tone="paper" disabled={act.busy} onClick={() => meet(o)} className="!min-h-11 !rounded-full !px-4 !text-[14px]">{doingThis("meet") ? "A test account is trading…" : "Fill with a test account"}</Action>
                 )}
-                <button type="button" disabled={act.busy} onClick={() => cancel(o)} className="min-h-11 rounded-[13px] px-4 text-[14px] font-medium text-muted enabled:hover:bg-paper enabled:hover:text-text">
+                <button type="button" disabled={act.busy} onClick={() => cancel(o)} className="min-h-11 rounded-full px-4 text-[14px] font-medium text-muted enabled:hover:bg-paper enabled:hover:text-text">
                   {doingThis("cancel") ? waitingFor(ebb.wallet) : "Cancel"}
                 </button>
               </span>

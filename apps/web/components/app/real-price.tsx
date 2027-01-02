@@ -206,12 +206,12 @@ export function Facts({ code, name, all }: { code: string; name: string; /** Als
 export function RealPriceCard() {
   const { code, name } = useEbb().fund;
   return (
-    <section aria-label={`The real ${code}`} className="grid rounded-card border border-line bg-card *:min-w-0 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <section aria-label={`The real ${code}`} className="grid rounded-card bg-card *:min-w-0 lg:grid-cols-[minmax(0,1fr)_360px]">
       <PriceChart code={code} />
       <div className="flex flex-col border-line px-5 pb-5 pt-5 max-lg:border-t sm:px-6 lg:border-l">
         <h2 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">About {code}</h2>
         <Facts code={code} name={name} />
-        <Link href={`/fund/${code}`} className="btn btn-raised mt-auto flex min-h-12 items-center justify-center rounded-[14px] bg-raised px-3 text-[15px] font-medium hover:bg-[#404040]">All about {code}</Link>
+        <Link href={`/fund/${code}`} className="btn btn-raised mt-auto flex min-h-12 items-center justify-center rounded-full bg-raised px-3 text-[15px] font-medium hover:bg-[#3a3a3a]">All about {code}</Link>
       </div>
     </section>
   );
