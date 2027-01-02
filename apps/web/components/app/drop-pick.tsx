@@ -18,14 +18,14 @@ export function DropPick<T extends string>({ label, icon, value, options, onPick
   };
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-label={`${label}: ${options.find((o) => o.value === value)?.label}`} aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[13px] border border-line bg-card px-3.5 text-[14px] font-medium transition-colors hover:bg-paper">
+      <button type="button" aria-label={`${label}: ${options.find((o) => o.value === value)?.label}`} aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-card px-3.5 text-[14px] font-medium transition-colors hover:bg-paper">
         <span aria-hidden className="text-muted">{icon}</span>
         {options.find((o) => o.value === value)?.label}
         <ChevronDownIcon size={16} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       <Drop open={open} from="left" role="group" aria-label={label} className="z-20 min-w-[200px] p-1.5">
           {options.map((o) => (
-            <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => pick(o.value)} className="flex min-h-11 w-full items-center justify-between gap-6 whitespace-nowrap rounded-[12px] px-3 text-left text-[14px] transition-colors hover:bg-paper">
+            <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => pick(o.value)} className="flex min-h-11 w-full items-center justify-between gap-6 whitespace-nowrap rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-paper">
               {o.label}
               {o.value === value && <CheckIcon size={16} className="text-link" />}
             </button>

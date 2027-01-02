@@ -22,7 +22,7 @@ import { client, useEbb } from "@/lib/app/store";
 import { connectors, shortAddress } from "@/lib/app/wallets";
 import { useMedia } from "@/lib/use-media";
 
-const act = "btn flex min-h-11 items-center justify-center gap-2 rounded-[13px] px-3 py-1.5 text-[14px] font-medium leading-tight transition-colors";
+const act = "btn flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-[14px] font-medium leading-tight transition-colors";
 
 /** What moved last. */
 function Recent({ onTrip, onClose }: { onTrip: (tx: string) => void; onClose: () => void }) {
@@ -142,7 +142,7 @@ export function AccountButton() {
         aria-haspopup={ebb.connected ? undefined : "dialog"}
         onClick={() => setOpen(!open)}
         disabled={!ebb.ready || (ebb.opening && !ebb.connected)}
-        className="!min-h-11 !gap-2 !rounded-[13px] !px-3.5 !text-[14px]"
+        className="!min-h-11 !gap-2 !rounded-full !px-3.5 !text-[14px]"
       >
         <WalletIcon size={18} variant="solid" animate="press" className={ebb.wallet ? "max-sm:hidden" : undefined} />
         <span className="whitespace-nowrap">{ebb.opening ? "Setting up…" : !ebb.connected ? "Connect" : ebb.wallet ? shortAddress(ebb.wallet.address) : "Account"}</span>
@@ -153,7 +153,7 @@ export function AccountButton() {
           <div id="account-menu" className="-mx-4 -mb-4 -mt-3">{inside}</div>
         </Dialog>
       ) : (
-        <Drop open={menu} from="right" id="account-menu" className="scroller z-40 max-h-[calc(100*var(--dvh)-172px)] lg:max-h-[calc(100*var(--dvh)-92px)] w-[min(316px,calc(100*var(--vw)-32px))] overflow-y-auto overscroll-contain !rounded-[20px]">
+        <Drop open={menu} from="right" id="account-menu" className="scroller z-40 max-h-[calc(100*var(--dvh)-172px)] lg:max-h-[calc(100*var(--dvh)-92px)] w-[min(316px,calc(100*var(--vw)-32px))] overflow-y-auto overscroll-contain !rounded-[24px]">
           {inside}
         </Drop>
       )}

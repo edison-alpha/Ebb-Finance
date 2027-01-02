@@ -6,7 +6,7 @@ import { Book, orderDays, Orders } from "@/components/app/book";
 import { Fresh, Reveal } from "@/components/app/moves";
 import { OpenAccount } from "@/components/app/open-account";
 import { FundPicker, UsdcOn } from "@/components/app/token";
-import { Flip, mainButton, OpenFor, OutBox, PriceOf, Swapped, TradeCard, type Trading, Way } from "@/components/app/trade-side";
+import { Flip, mainButton, OpenFor, OutBox, PriceOf, Route, Swapped, TradeCard, type Trading, ViewFund, Way } from "@/components/app/trade-side";
 import { Action, AmountField, Dialog, More, Notice, Panel, Row, Segmented } from "@/components/app/ui";
 import { day, MIN_ORDER, money, openButton, pctText, priceText, type Trade, waitDays } from "@/lib/app/model";
 import { useAct, useEbb, waitingFor } from "@/lib/app/store";
@@ -26,7 +26,7 @@ function Bought({ trades }: { trades: Trade[] }) {
   const several = open.length > 1;
   const gone = (amount: number) => amount > ebb.shares + 1e-6;
   const button = (id: string, amount: number, label: string) => (
-    <Action tone="paper" disabled={act.busy || gone(amount)} onClick={() => { setDoing(id); void act.run(() => ebb.redeem(code, amount)); }} className="shrink-0 !min-h-11 !rounded-[13px] !px-4 !text-[14px]">
+    <Action tone="paper" disabled={act.busy || gone(amount)} onClick={() => { setDoing(id); void act.run(() => ebb.redeem(code, amount)); }} className="shrink-0 !min-h-11 !rounded-full !px-4 !text-[14px]">
       {act.busy && doing === id ? waitingFor(ebb.wallet) : label}
     </Action>
   );
@@ -125,14 +125,16 @@ export function Buy({ t }: { t: Trading }) {
         <Flip t={t} />
         <Swapped t={t} from="above"><OutBox label="You get once someone sells" amount={gets} worth={gets === null ? null : gets === "0" ? "$0.00" : `$${money(amount / (1 - bps / 10_000))}`} dim={gets === "0"} token={<FundPicker />} /></Swapped>
 
-      <Reveal show={!!error} gap={4}><Notice tone="bad">{error}</Notice></Reveal>
+      <Reveal show={!!error} gap={12}><Notice tone="bad">{error}</Notice></Reveal>
 
-      <fieldset className="grid grid-cols-2 gap-1">
+      <fieldset className="grid grid-cols-2 gap-3">
         <legend className="sr-only">Your price</legend>
         <Way name="price" checked={mode === "nav"} onPick={() => { setMode("nav"); }} title="Pay full price" body="Your order goes first" />
         <Way name="price" checked={mode === "tide"} onPick={() => { setMode("tide"); }} title="Ask for a discount" body={mode === "tide" ? `${pctText(bps)} off, goes later` : "Your order goes later"} />
       </fieldset>
-      <Reveal show={mode === "tide"} gap={4}><Segmented label="Discount you ask for" value={base} onChange={setBase} options={[{ value: "1", label: "0.01%" }, { value: "3", label: "0.03%" }, { value: "5", label: "0.05%" }]} /></Reveal>
+      <Reveal show={mode === "tide"} gap={12}><Segmented label="Discount you ask for" value={base} onChange={setBase} options={[{ value: "1", label: "0.01%" }, { value: "3", label: "0.03%" }, { value: "5", label: "0.05%" }]} /></Reveal>
+
+      <Route side="buy" />
 
       {trading ? (
         <Action className={mainButton} aria-busy={act.busy} disabled={act.busy || !ebb.counted || !ebb.loaded || !amount || !!error} onClick={() => { act.clear(); setReview(true); }}>
@@ -144,6 +146,7 @@ export function Buy({ t }: { t: Trading }) {
         <p className="px-2 pt-2 text-center text-[13px] text-muted">
           {trading ? <>Your order <OpenFor t={t} />. You pay only when someone sells.</> : ebb.empty ? "Test money, free. You approve it once." : "No wallet? Pick Instant account in the next window."}
         </p>
+      <ViewFund />
       <div className="px-2">
         <PriceOf />
         <More label={`Who is buying ${code}`}>

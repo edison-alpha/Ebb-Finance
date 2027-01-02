@@ -130,7 +130,7 @@ function BadSale() {
           </div>
         </header>
 
-        <div className="overflow-hidden rounded-[22px] bg-card text-text">
+        <div className="overflow-hidden rounded-[24px] bg-card text-text">
           <div className="flex items-baseline justify-between gap-4 px-5 pb-2 pt-5">
             <h2 className="text-[17px] font-medium">Sale slip</h2>
             <p className="text-[13px] text-muted">Pick a line to spoil</p>
@@ -198,7 +198,7 @@ function Copy({ value, name }: { value: string; name: string }) {
   }, [copied]);
   const copy = () => navigator.clipboard.writeText(value).then(() => setCopied(true), () => {});
   return (
-    <button type="button" onClick={copy} aria-label={copied ? `${name} address copied` : `Copy the ${name} address`} className="-my-2.5 grid size-11 place-items-center rounded-[12px] hover:bg-paper">
+    <button type="button" onClick={copy} aria-label={copied ? `${name} address copied` : `Copy the ${name} address`} className="-my-2.5 grid size-11 place-items-center rounded-[16px] hover:bg-paper">
       {copied ? <CheckIcon size={15} className="text-good" /> : <CopyIcon size={15} />}
     </button>
   );
@@ -259,7 +259,7 @@ function Waterline() {
   const hash = (id: string) => (code ? (code[id] ? short(code[id]) : undefined) : failed ? "not available" : "…");
   const list = "grid gap-x-8 gap-y-7 sm:grid-cols-2";
   return (
-    <section id="contracts" className="scroll-mt-28 overflow-hidden rounded-card border border-line bg-card">
+    <section id="contracts" className="scroll-mt-28 overflow-hidden rounded-card bg-card">
       <div className="px-5 pb-6 pt-6 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-6">
           <h2 className="display text-[clamp(28px,3vw,38px)]">Above the water, it is real</h2>

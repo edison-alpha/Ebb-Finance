@@ -5,7 +5,7 @@ import { EbbProvider } from "@/lib/app/store";
 import { PricesProvider } from "@/lib/use-prices";
 
 export const metadata: Metadata = { title: "Ebb Finance app" };
-export const viewport: Viewport = { themeColor: "#0d0d0d" };
+export const viewport: Viewport = { themeColor: "#131313" };
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (

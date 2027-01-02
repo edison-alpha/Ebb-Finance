@@ -50,9 +50,9 @@ const Amount = ({ side, className = "" }: { side: Side; className?: string }) =>
 /** One line of the table. Pressing it anywhere opens its receipt; only the transaction goes to the explorer. */
 function Line({ item: i, place, view, onOpen }: { item: Item; /** Its place among the rows that came in together. */ place: number; /** What is filtered on. The rows slide to their new places when it changes. */ view: string; onOpen: () => void }) {
   const says = saysItem(i);
-  const cover = "absolute inset-0 rounded-[14px] focus-visible:!-outline-offset-2";
+  const cover = "absolute inset-0 rounded-[20px] focus-visible:!-outline-offset-2";
   return (
-    <motion.li layout="position" layoutDependency={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: place * 0.03, layout: { duration: 0.3, ease } }} className={`tabular relative ${columns} min-h-[68px] rounded-[14px] px-4 py-2.5 text-[15px] transition-colors hover:bg-card sm:px-5`}>
+    <motion.li layout="position" layoutDependency={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: place * 0.03, layout: { duration: 0.3, ease } }} className={`tabular relative ${columns} min-h-[68px] rounded-[20px] px-4 py-2.5 text-[15px] transition-colors hover:bg-card sm:px-5`}>
       {i.payout ? <button type="button" aria-label={says} onClick={onOpen} className={cover} /> : <Link href={`/claims/${i.id}`} aria-label={says} className={cover} />}
       <span className="pointer-events-none text-[14px] text-muted max-md:hidden">
         {day(i.at)}
@@ -116,7 +116,7 @@ export default function ActivityPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <DropPick label="Type" icon={<FilterIcon size={18} />} value={type} options={types} onPick={(v) => { setType(v); setShown(STEP); }} />
           <DropPick label="Time" icon={<CalendarDaysIcon size={18} />} value={time} options={times} onPick={(v) => { setTime(v); setShown(STEP); }} />
-          <label className="flex min-h-11 items-center gap-2.5 rounded-[13px] border border-line bg-card px-3.5 transition-colors focus-within:border-link max-sm:w-full sm:ml-auto sm:w-[280px]">
+          <label className="flex min-h-11 items-center gap-2.5 rounded-full bg-card ring-inset focus-within:ring-2 focus-within:ring-link px-3.5 transition-colors max-sm:w-full sm:ml-auto sm:w-[280px]">
             <SearchIcon size={18} className="shrink-0 text-muted" />
             <span className="sr-only">Search activity</span>
             <input type="search" value={text} onChange={(e) => { setText(e.target.value); setShown(STEP); }} placeholder="Search activity" autoComplete="off" spellCheck={false} className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[14px] [&::-webkit-search-cancel-button]:hidden" />
@@ -124,13 +124,13 @@ export default function ActivityPage() {
         </div>
 
         <div>
-          <div aria-hidden className={`${columns} rounded-[14px] bg-card px-5 py-3 text-[13px] text-muted max-md:hidden`}>
+          <div aria-hidden className={`${columns} rounded-[20px] bg-card px-5 py-3 text-[13px] text-muted max-md:hidden`}>
             <span>Time</span><span>Type</span><span>Amount</span><span>Transaction</span>
           </div>
           {!ebb.ready || (ebb.connected && !ebb.counted) ? (
             <div role="status" className="flex flex-col gap-2 pt-2.5">
               <span className="sr-only">Loading your activity…</span>
-              {[0, 1, 2, 3].map((i) => <span key={i} aria-hidden className="h-[60px] animate-pulse rounded-[14px] bg-card" />)}
+              {[0, 1, 2, 3].map((i) => <span key={i} aria-hidden className="h-[60px] animate-pulse rounded-[20px] bg-card" />)}
             </div>
           ) : items.length ? (
             <ul className="pt-1.5">{items.slice(0, shown).map((i, n) => <Line key={`${i.type}-${i.id}`} item={i} place={n % STEP} view={`${type} ${time} ${want}`} onOpen={() => setTrip(i.tx)} />)}</ul>

@@ -1,16 +1,19 @@
 "use client";
 
 import { ORDER_DAYS, type OrderDays } from "@ebb/sdk";
+import { ChevronRightIcon } from "@moebicon/pro/icons/chevron-right";
 import { SettingsIcon } from "@moebicon/pro/icons/settings";
 import { SwapVerticalIcon } from "@moebicon/pro/icons/swap-vertical";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { orderDays } from "@/components/app/book";
 import { Drop, ease, Fresh, Pill } from "@/components/app/moves";
 import { Prices } from "@/components/app/real-price";
 import { amountSize, Dialog, More, Segmented, Skeleton } from "@/components/app/ui";
 import { useDismiss } from "@/components/app/use-dismiss";
+import { type Chain, ChainIcon, EbbMark, FundToken } from "@/components/icons/brand";
+import { chainName } from "@/components/app/token";
 import { priceText } from "@/lib/app/model";
 import { useEbb } from "@/lib/app/store";
 import { useMedia } from "@/lib/use-media";
@@ -62,7 +65,7 @@ function SideTabs({ t }: { t: Trading }) {
             type="button"
             aria-pressed={on}
             onClick={() => !on && t.turn(side, "tabs")}
-            className={`relative isolate min-h-11 rounded-full px-4.5 text-[16px] font-medium transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
+            className={`relative isolate min-h-11 rounded-full px-5 text-[16px] font-medium transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
           >
             {on && <Pill id="side" radius={22} className="bg-raised" />}
             {side === "sell" ? "Sell" : "Buy"}
@@ -135,19 +138,58 @@ export function PriceOf() {
 }
 
 /** The one thing to press, as wide and as round as the boxes above it. */
-export const mainButton = "!min-h-[58px] !rounded-[20px] !text-[17px]";
+export const mainButton = "!min-h-[58px] !rounded-[24px] !text-[17px]";
+
+/** The way a trade goes: from what is given, through Ebb, to what arrives, and on to another network if one is picked. */
+export function Route({ side, away }: { side: Side; away?: Chain | null }) {
+  const { code } = useEbb().fund;
+  const shares = { name: code, icon: <FundToken code={code} size={22} /> };
+  const usdc = { name: "USDC", icon: <ChainIcon name="usdc" size={22} /> };
+  const ebb = { name: "Ebb", icon: <span className="grid size-[22px] place-items-center rounded-full bg-brand text-white"><EbbMark size={14} /></span> };
+  const stops = side === "sell" ? [shares, ebb, usdc] : [usdc, ebb, shares];
+  if (away) stops.push({ name: chainName(away), icon: <ChainIcon name={away} size={22} /> });
+  return (
+    <div className="flex min-h-[52px] items-center gap-3 rounded-[24px] bg-card px-4 text-[14px]">
+      <span className="shrink-0 text-muted">Route</span>
+      <ol aria-label="Route" className="flex min-w-0 flex-1 items-center gap-2">
+        {stops.map((s, i) => (
+          <Fragment key={s.name}>
+            {i > 0 && <li aria-hidden className="h-px min-w-2 flex-1 bg-raised" />}
+            <li className="flex min-w-0 items-center gap-1.5 font-medium">
+              {s.icon}
+              {/* Four stops do not fit on a narrow phone with their names. */}
+              <span className={away ? "truncate max-sm:sr-only" : "truncate"}>{s.name}</span>
+            </li>
+          </Fragment>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** To the fund's own page. */
+export function ViewFund() {
+  const { code } = useEbb().fund;
+  return (
+    <Link href={`/fund/${code}`} className="flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-3 text-[14px] text-muted transition-colors hover:text-text">
+      <FundToken code={code} size={22} />
+      View {code}
+      <ChevronRightIcon size={16} />
+    </Link>
+  );
+}
 
 /** The trade in the middle of the page: loose boxes, with the two sides and the settings above them. */
 export function TradeCard({ t, children, below }: { t: Trading; children: ReactNode; below?: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5">
       <h1 className="sr-only">{t.side === "sell" ? "Sell fund shares" : "Buy fund shares"}</h1>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <SideTabs t={t} />
           <Settings t={t} />
         </div>
-        <section aria-label="Trade" className="flex flex-col gap-1">{children}</section>
+        <section aria-label="Trade" className="flex flex-col gap-3">{children}</section>
       </div>
       {below}
     </div>
@@ -166,7 +208,7 @@ export function Flip({ t }: { t: Trading }) {
       aria-label={label}
       title={label}
       onClick={() => t.turn(other, "flip")}
-      className="relative z-10 -my-[26px] grid size-12 place-items-center self-center rounded-[16px] border-4 border-ink bg-paper text-text transition-[background-color,scale] hover:bg-raised active:scale-90"
+      className="relative z-10 -my-[30px] grid size-12 place-items-center self-center rounded-[20px] border-4 border-ink bg-card text-text transition-[background-color,scale] hover:bg-raised active:scale-90"
     >
       <motion.span initial={t.pressed === "flip" ? { rotate: -180 } : false} animate={{ rotate: 0 }} transition={{ duration: 0.45, ease }}><SwapVerticalIcon size={20} strokeWidth={2.2} /></motion.span>
     </button>
@@ -184,7 +226,7 @@ export const Swapped = ({ t, from, children }: { t: Trading; from: "above" | "be
 /** What comes out. Null stands for a figure that is still being worked out. */
 export function OutBox({ label, corner, amount, worth, dim, token }: { label: string; corner?: ReactNode; amount: string | null; worth: string | null; dim: boolean; token: ReactNode }) {
   return (
-    <div className="rounded-[20px] bg-paper p-4 sm:p-5">
+    <div className="rounded-[24px] bg-card p-4 sm:p-5">
       <p className="min-h-6 text-[14px] text-muted">{label}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
         <span aria-live="polite" className={`tabular min-w-0 truncate ${amountSize(amount ?? "")} tracking-[-0.035em] ${dim ? "text-muted/50" : ""}`}>{amount === null ? <Skeleton className="h-[0.8em] w-32" /> : <Fresh text={amount} className="truncate" />}</span>
@@ -198,13 +240,16 @@ export function OutBox({ label, corner, amount, worth, dim, token }: { label: st
   );
 }
 
-/** One of two ways to trade, side by side. */
+/** One of two ways to trade, side by side. The one picked has a blue edge and a filled dot. */
 export function Way({ name, checked, onPick, title, body }: { name: string; checked: boolean; onPick: () => void; title: string; body: ReactNode }) {
   return (
-    <label className="tabular relative isolate flex min-h-[64px] cursor-pointer flex-col justify-center gap-0.5 rounded-[20px] border border-line px-4 py-2.5 transition-colors hover:bg-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link">
+    <label className="tabular relative isolate flex min-h-[72px] cursor-pointer flex-col justify-center gap-1 rounded-[24px] bg-card px-4 py-3 transition-colors hover:bg-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link">
       <input type="radio" name={name} checked={checked} onChange={onPick} className="sr-only" />
-      {checked && <Pill id={name} radius={20} className="-inset-px border border-link bg-link/14" />}
-      <span className="text-[15px] font-medium leading-tight">{title}</span>
+      {checked && <Pill id={name} radius={24} className="inset-0 border border-brand-hover/45 bg-brand/10" />}
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-[15px] font-medium leading-tight">{title}</span>
+        <span aria-hidden className={`size-4 shrink-0 rounded-full transition-[border-width,background-color] ${checked ? "border-[4px] border-brand-hover bg-white" : "border border-raised"}`} />
+      </span>
       <span className="text-[13px] leading-tight text-muted">{body}</span>
     </label>
   );

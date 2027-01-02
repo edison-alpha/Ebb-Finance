@@ -61,14 +61,14 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
         aria-label={label}
         aria-haspopup="dialog"
         onClick={() => { setText(""); setOpen(true); }}
-        className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-transparent bg-raised py-1.5 pl-2 pr-3 text-[15px] font-medium transition-[background-color,scale] hover:bg-[#404040] active:scale-[0.97] in-[[data-outlined]]:border-line in-[[data-outlined]]:bg-ink in-[[data-outlined]]:hover:bg-paper"
+        className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-transparent bg-raised py-1.5 pl-2 pr-3 text-[15px] font-medium transition-[background-color,scale] hover:bg-[#3a3a3a] active:scale-[0.97] in-[[data-outlined]]:border-line in-[[data-outlined]]:bg-ink in-[[data-outlined]]:hover:bg-paper"
       >
         <Face icon={picked.icon(28)} code={picked.code} chain={picked.chain} />
         <ChevronDownIcon size={16} className="shrink-0 text-muted" />
       </button>, "shrink-0")}
       <Dialog open={open} onClose={() => setOpen(false)} title={title} wide={!!search}>
         {search && (
-          <label className="flex min-h-12 items-center gap-3 rounded-[14px] bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-link">
+          <label className="flex min-h-12 items-center gap-3 rounded-full bg-paper px-4 ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-link">
             <SearchIcon size={18} className="shrink-0 text-muted" />
             <span className="sr-only">{search}</span>
             <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={search} autoComplete="off" spellCheck={false} className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
@@ -82,7 +82,7 @@ function TokenPicker<T extends string>({ label, title, value, options, onPick, s
                 type="button"
                 aria-pressed={o.value === value}
                 onClick={() => { onPick(o.value); setOpen(false); }}
-                className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[12px] px-3 py-2 text-left transition-colors ${o.value === value ? "bg-link/14" : "hover:bg-paper"}`}
+                className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[16px] px-3 py-2 text-left transition-colors ${o.value === value ? "bg-link/14" : "hover:bg-paper"}`}
               >
                 <Badged icon={o.icon(36)} chain={o.chain} large />
                 <span className="min-w-0 flex-1">

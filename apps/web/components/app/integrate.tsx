@@ -53,10 +53,10 @@ export function Integrate() {
             <a href={`${links.docs}#how-lenders-use-this`} target="_blank" rel="noreferrer" className={link}>How it works</a>
           </p>
         </div>
-        <div className="flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-line bg-ink">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-[28px] bg-ink">
           <div className="flex items-center justify-between gap-3 border-b border-line p-2">
             <div className="min-w-0 flex-1 sm:max-w-[300px]"><Segmented label="Where the call comes from" value={pick} onChange={setPick} options={[{ value: "contract", label: "Contract" }, { value: "app", label: "App" }]} /></div>
-            <button type="button" aria-label={copied ? "Copied" : "Copy this code"} onClick={() => navigator.clipboard.writeText(samples[pick]).then(() => setCopied(true), () => {})} className="grid size-11 shrink-0 place-items-center rounded-[12px] text-muted transition-colors hover:bg-paper hover:text-text">
+            <button type="button" aria-label={copied ? "Copied" : "Copy this code"} onClick={() => navigator.clipboard.writeText(samples[pick]).then(() => setCopied(true), () => {})} className="grid size-11 shrink-0 place-items-center rounded-[16px] text-muted transition-colors hover:bg-paper hover:text-text">
               {copied ? <CheckIcon size={17} className="text-good" /> : <CopyIcon size={17} />}
             </button>
           </div>

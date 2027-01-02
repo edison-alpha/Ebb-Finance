@@ -111,7 +111,7 @@ function Now() {
               </>
             )}
           </div>
-          <Link href={`/exit?amount=${swap >= MIN_ORDER ? swap : 10_000}`} className="btn btn-brand inline-flex min-h-12 items-center justify-center rounded-[14px] bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-hover">
+          <Link href={`/exit?amount=${swap >= MIN_ORDER ? swap : 10_000}`} className="btn btn-brand inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-hover">
             {swap >= MIN_ORDER ? `Make this $${money(swap, 0)} swap on testnet` : "Make a swap on testnet"}
           </Link>
         </div>

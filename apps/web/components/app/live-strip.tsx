@@ -12,7 +12,7 @@ export function LiveStrip({ className = "" }: { className?: string }) {
   const empty = line && line.sellers.length + line.buyers.length === 0;
   const both = line && line.sellers.length > 0 && line.buyers.length > 0;
   return (
-    <section aria-label="Waiting for the real BENJI fund" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-line bg-card p-5 sm:px-6 ${className}`}>
+    <section aria-label="Waiting for the real BENJI fund" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-card p-5 sm:px-6 ${className}`}>
       <FundToken code="BENJI" size={40} />
       <div className="min-w-0 flex-1 basis-[240px]" aria-live="polite">
         <p className="text-[16px] font-medium leading-snug">

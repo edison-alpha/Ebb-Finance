@@ -57,7 +57,7 @@ export const saysItem = (i: Item) => `${i.title}: ${i.gave.text} ${i.payout ? `t
 
 /** The last few in short rows. A payment opens its trip, a trade its receipt. */
 export function ActivityRows({ items, onTrip, onClose }: { items: Item[]; onTrip: (tx: string) => void; onClose?: () => void }) {
-  const row = "flex min-h-12 w-full items-center gap-3 rounded-[12px] px-2 py-1 text-left transition-colors hover:bg-paper";
+  const row = "flex min-h-12 w-full items-center gap-3 rounded-[16px] px-2 py-1 text-left transition-colors hover:bg-paper";
   return items.map((i, n) => {
     const inside = (
       <>

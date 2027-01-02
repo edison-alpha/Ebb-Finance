@@ -14,9 +14,9 @@ import { fundTakes, moment, money, priceText, waitDays, when } from "@/lib/app/m
 import { client, useEbb } from "@/lib/app/store";
 import { useNow } from "@/lib/app/use-now";
 
-const card = "rounded-card border border-line bg-card";
+const card = "rounded-card bg-card";
 const title = "text-[19px] font-medium leading-snug tracking-[-0.02em]";
-const button = "btn flex min-h-12 flex-1 items-center justify-center rounded-[14px] px-6 text-[15px] font-medium";
+const button = "btn flex min-h-12 flex-1 items-center justify-center rounded-full px-6 text-[15px] font-medium";
 
 /** Everything about one fund: its price and where that comes from, the real fund's chart and figures, and who buys it here. */
 export default function FundPage() {
@@ -61,7 +61,7 @@ export default function FundPage() {
         </div>
         <div className="flex w-full gap-2 sm:w-auto sm:min-w-[300px]">
           <Link href={`/exit?amount=${shares}`} className={`${button} btn-brand bg-brand text-white hover:bg-brand-hover`}>Sell {code}</Link>
-          <Link href="/earn" className={`${button} btn-raised bg-raised hover:bg-[#404040]`}>Buy {code}</Link>
+          <Link href="/earn" className={`${button} btn-raised bg-raised hover:bg-[#3a3a3a]`}>Buy {code}</Link>
         </div>
       </header>
 

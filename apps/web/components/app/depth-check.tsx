@@ -154,13 +154,13 @@ export function DepthCheck() {
   const at = shares ? Math.min(HIGH, Math.max(LOW, Math.log10(shares))) : LOW;
 
   return (
-    <section aria-label="Depth check" className="overflow-hidden rounded-[28px] border border-line bg-card">
+    <section aria-label="Depth check" className="overflow-hidden rounded-[28px] bg-card">
       <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-10 lg:p-8">
         <div className="flex min-w-0 flex-col">
           <h1 className="display max-w-[14ch] text-[clamp(38px,4.6vw,60px)]">Who would buy the collateral on a Sunday?</h1>
           <p className="max-w-[52ch] pt-3 text-[16px] leading-[1.5] text-muted">Before you lend against fund shares, ask Ebb what they would fetch right now. The answer comes straight from the contract.</p>
 
-          <div className="mt-6 rounded-[20px] bg-ink p-4 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-link sm:p-5">
+          <div className="mt-6 rounded-[24px] bg-ink p-4 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-link sm:p-5">
             <label htmlFor="collateral" className="text-[14px] text-muted">Collateral, in shares</label>
             <div className="mt-1 flex items-center gap-3">
               <input {...input} id="collateral" className={`tabular w-full min-w-0 bg-transparent leading-[1.25] tracking-[-0.035em] outline-none placeholder:text-muted ${shown.length > 7 ? "text-[clamp(20px,6vw,40px)]" : "text-[clamp(28px,8vw,40px)]"}`} />

@@ -24,7 +24,7 @@ export function Drop({ open, from, className = "", children, ...props }: HTMLMot
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: -6, pointerEvents: "none", transition: { duration: 0.14 } }}
           transition={{ duration: 0.24, ease }}
-          className={`absolute top-full mt-2 rounded-[18px] border border-line bg-card shadow-[0_16px_40px_#000000a6] ${from === "left" ? "left-0 origin-top-left" : "right-0 origin-top-right"} ${className}`}
+          className={`absolute top-full mt-2 rounded-[24px] border border-line bg-card shadow-[0_16px_40px_#000000a6] ${from === "left" ? "left-0 origin-top-left" : "right-0 origin-top-right"} ${className}`}
         >
           {children}
         </motion.div>

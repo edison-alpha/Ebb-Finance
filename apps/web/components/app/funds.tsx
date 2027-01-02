@@ -39,9 +39,9 @@ export function FundCards({ value, now }: { value: number; now: number | null })
                 type="button"
                 aria-pressed={on}
                 onClick={() => ebb.pick(code)}
-                className="tabular relative isolate flex size-full flex-col gap-4 rounded-[20px] border border-line bg-card p-4 text-left transition-colors hover:bg-paper sm:p-5"
+                className="tabular relative isolate flex size-full flex-col gap-4 rounded-[24px] bg-card p-4 text-left transition-colors hover:bg-paper sm:p-5"
               >
-                {on && <Pill id="fund" radius={20} className="!-inset-px border border-link bg-link/12" />}
+                {on && <Pill id="fund" radius={24} className="!-inset-px border border-link bg-link/12" />}
                 <span className="flex w-full items-center gap-3">
                   <span aria-hidden className="shrink-0"><FundToken code={code} size={38} /></span>
                   <span className="min-w-0 leading-tight max-sm:pr-4 sm:pr-20">
@@ -61,7 +61,7 @@ export function FundCards({ value, now }: { value: number; now: number | null })
               </button>
               </PriceHover>
               {/* Beside the button, not in it: it goes somewhere else. */}
-              <Link href={`/fund/${code}`} aria-label={`${code}: price and details`} className="tabular absolute right-2.5 top-3 flex min-h-11 items-center gap-0.5 rounded-[12px] px-2 text-[15px] transition-colors hover:bg-raised max-sm:right-1 max-sm:top-2 sm:top-4">
+              <Link href={`/fund/${code}`} aria-label={`${code}: price and details`} className="tabular absolute right-2.5 top-3 flex min-h-11 items-center gap-0.5 rounded-full px-2 text-[15px] transition-colors hover:bg-raised max-sm:right-1 max-sm:top-2 sm:top-4">
                 <span className="max-sm:hidden">{ebb.priceOf(code) ? priceText(ebb.navOf(code)) : <Skeleton className="h-3.5 w-14" />}</span><ChevronRightIcon size={16} className="text-muted" />
               </Link>
             </li>
@@ -69,7 +69,7 @@ export function FundCards({ value, now }: { value: number; now: number | null })
         })}
       </ul>
       {ebb.funds.length > FIRST && (
-        <Link href="/funds" className="btn btn-raised flex min-h-12 items-center self-center rounded-[14px] bg-raised px-6 text-[15px] font-medium hover:bg-[#404040]">{`See all ${ebb.funds.length} funds`}</Link>
+        <Link href="/funds" className="btn btn-raised flex min-h-12 items-center self-center rounded-full bg-raised px-6 text-[15px] font-medium hover:bg-[#3a3a3a]">{`See all ${ebb.funds.length} funds`}</Link>
       )}
       <p className="text-[13px] text-muted">Ebb’s testnet versions of real funds, at the real price of a share. Their issuers are not involved.</p>
     </section>

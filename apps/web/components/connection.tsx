@@ -73,7 +73,7 @@ export function Connection() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
               transition={spring}
-              className="pointer-events-auto flex min-h-11 items-center gap-2.5 rounded-full border border-white/15 bg-[#161616] px-5 text-[14px] font-medium text-white shadow-[0_16px_40px_#00000080]"
+              className="pointer-events-auto flex min-h-11 items-center gap-2.5 rounded-full border border-white/15 bg-[#1c1c1c] px-5 text-[14px] font-medium text-white shadow-[0_16px_40px_#00000080]"
             >
               <span aria-hidden className="signal size-2 rounded-full bg-amber" /> You are offline
             </motion.button>
@@ -84,7 +84,7 @@ export function Connection() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 32, scale: 0.96, transition: { duration: 0.18 } }}
               transition={spring}
-              className="pointer-events-auto flex w-full max-w-[440px] items-center gap-4 rounded-[26px] border border-white/15 bg-[#161616] p-3 pr-4 text-white shadow-[0_24px_60px_#000000a6]"
+              className="pointer-events-auto flex w-full max-w-[440px] items-center gap-4 rounded-[26px] border border-white/15 bg-[#1c1c1c] p-3 pr-4 text-white shadow-[0_24px_60px_#000000a6]"
             >
               <Buoy back={online} />
               <div className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function Connection() {
                 <p className="pt-0.5 text-[14px] leading-snug text-[#b9b9b9]">{online ? "The figures are being read again." : "The figures may be old. We keep looking for a signal."}</p>
                 {!online && (
                   <div className="flex gap-1 pt-1.5">
-                    <button type="button" disabled={asking} onClick={again} className="min-h-11 min-w-[92px] rounded-full bg-white px-4 text-[14px] font-medium text-[#0d0d0d] transition-[scale,opacity] active:scale-[0.97] disabled:opacity-70">{asking ? "Looking…" : "Try now"}</button>
+                    <button type="button" disabled={asking} onClick={again} className="min-h-11 min-w-[92px] rounded-full bg-white px-4 text-[14px] font-medium text-[#131313] transition-[scale,opacity] active:scale-[0.97] disabled:opacity-70">{asking ? "Looking…" : "Try now"}</button>
                     <button type="button" onClick={() => setSmall(true)} className="min-h-11 rounded-full px-4 text-[14px] font-medium text-[#b9b9b9] transition-colors hover:text-white">Hide</button>
                   </div>
                 )}
